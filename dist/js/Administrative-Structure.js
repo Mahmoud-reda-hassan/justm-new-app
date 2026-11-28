@@ -139,9 +139,18 @@ $(document).ready(function () {
     }
     function paintAll(){paintNav();paintMain();}
 
+    var opening = false;
     function openEditor(id, name){
         id = (!id || id === 'new') ? 'new' : String(id);
-        var data = sendRequest(urlControl,{'CONTROL':'permissionArray','data_id':id,'format':'json'});
+        if(opening) return;
+        opening = true;
+        // طلب غير متزامن: الصفحة لا تتجمد أثناء تحميل الصلاحيات
+        $('#btnNew,#peAdd,.pe-e').addClass('disabled').css('opacity',.6);
+        $.ajax({url:urlControl, type:'POST', dataType:'json', data:{'CONTROL':'permissionArray','data_id':id,'format':'json'}})
+         .done(function(data){ opening=false; $('#btnNew,#peAdd,.pe-e').removeClass('disabled').css('opacity',''); showEditor(id, name, data); })
+         .fail(function(){ opening=false; $('#btnNew,#peAdd,.pe-e').removeClass('disabled').css('opacity',''); Toast_fire(['e','تعذر تحميل الصلاحيات']); });
+    }
+    function showEditor(id, name, data){
         if(!data || typeof data!=='object' || !data.per){ Toast_fire(['e','تعذر تحميل الصلاحيات']); return; }
         PE = {id:id, per:data.per, lang:data.lang||{}, cur:0, q:'', onlySel:false, name:name||''};
         PE.secs = buildSections(PE.per, PE.lang);
@@ -155,28 +164,43 @@ $(document).ready(function () {
          '<div class="pe-foot"><span class="pe-hint"><i class="fa-solid fa-circle-info"></i> الصلاحيات الجديدة تسري على المستخدمين بعد إعادة دخولهم.</span><span class="pe-msg" id="peMsg"></span><div style="display:flex;gap:10px"><button type="button" class="pe-btn pe-cancel" id="peCancel">إلغاء</button><button type="button" class="pe-btn pe-save" id="peSave"><i class="fa-solid fa-floppy-disk"></i> حفظ الوظيفة</button></div></div></div>');
         $('#peName').val(PE.name);
         paintAll();
-        $('html,body').animate({scrollTop:0},150);
+        window.scrollTo(0,0);
     }
     function closeEditor(){ $('#permEditor').remove(); $('#tbl').closest('.card').show(); $('#peListHead,.pe-stats,.pe-ltools').show(); PE=null; }
 
     $(document).on('click','#btnNew',function(){ openEditor($(this).attr('data-id'), $(this).attr('data-name')||''); });
     $(document).on('click','#peCancel',closeEditor);
-    $(document).on('click','#peNav a',function(){ PE.cur=parseInt($(this).attr('data-i'),10); PE.q=''; $('#peQ').val(''); PE.onlySel=false; $('.pe-pill').removeClass('on').first().addClass('on'); paintAll(); });
-    $(document).on('input','#peQ',function(){ PE.q=$(this).val(); paintAll(); });
+    $(document).on('click','#peNav a',function(){ PE.cur=parseInt($(this).attr('data-i'),10); PE.q=''; $('#peQ').val(''); PE.onlySel=false; $('.pe-pill').removeClass('on').first().addClass('on'); $('#peNav a').removeClass('on'); $(this).addClass('on'); paintMain(); });
+    var qTimer;
+    $(document).on('input','#peQ',function(){ var v=$(this).val(); clearTimeout(qTimer); qTimer=setTimeout(function(){ PE.q=v; paintAll(); },180); });
     $(document).on('click','.pe-pill',function(){ $('.pe-pill').removeClass('on'); $(this).addClass('on'); PE.onlySel = $(this).attr('data-f')==='sel'; paintAll(); });
+    // تحديث سريع بدون إعادة رسم الصفحة كلها
+    function refreshScreen(k){
+        var $s=$('.pe-scr[data-k="'+k.replace(/"/g,'\\"')+'"]'); if(!$s.length) return;
+        var acts=Object.keys(PE.per[k]), c=0; acts.forEach(function(a){ if(on(PE.per[k][a])) c++; });
+        $s.find('.t small').text(c+' من '+acts.length+' مفعّل');
+        $s.find('.pe-all').text(c===acts.length?'إلغاء الكل':'تحديد الكل');
+    }
+    function setSwitch($lbl, v){ $lbl.toggleClass('on', v).find('input').prop('checked', v); }
     $(document).on('change','#peMain input.q',function(){
-        PE.per[$(this).attr('data-k1')][$(this).attr('data-k2')] = $(this).is(':checked');
-        $('#peMsg').text(''); var y=window.scrollY; paintAll(); window.scrollTo(0,y);
+        var k=$(this).attr('data-k1'), v=$(this).is(':checked');
+        PE.per[k][$(this).attr('data-k2')] = v;
+        setSwitch($(this).closest('.pe-sw'), v);
+        refreshScreen(k); paintNav(); $('#peMsg').text('');
     });
     $(document).on('click','.pe-all',function(){
         var k=$(this).attr('data-k'), acts=Object.keys(PE.per[k]), all=acts.every(function(a){return on(PE.per[k][a]);});
-        acts.forEach(function(a){PE.per[k][a]=!all;}); $('#peMsg').text(''); var y=window.scrollY; paintAll(); window.scrollTo(0,y);
+        acts.forEach(function(a){PE.per[k][a]=!all;});
+        $(this).closest('.pe-scr').find('.pe-sw').each(function(){ setSwitch($(this), !all); });
+        refreshScreen(k); paintNav(); $('#peMsg').text('');
     });
     $(document).on('click','.pe-secall',function(){
         var sec=PE.secs[parseInt($(this).attr('data-i'),10)], all=true;
         sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){if(!on(PE.per[x.k][a]))all=false;});});});
-        sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){PE.per[x.k][a]=!all;});});});
-        var y=window.scrollY; paintAll(); window.scrollTo(0,y);
+        sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){PE.per[x.k][a]=!all;}); });});
+        $(this).closest('.pe-sec').find('.pe-sw').each(function(){ setSwitch($(this), !all); });
+        $(this).closest('.pe-sec').find('.pe-scr').each(function(){ refreshScreen($(this).attr('data-k')); });
+        paintNav(); $('#peMsg').text('');
     });
     $(document).on('input','#peName',function(){ $(this).removeClass('bad'); $('#peNameErr').text(''); });
     $(document).on('click','#peSave',function(){

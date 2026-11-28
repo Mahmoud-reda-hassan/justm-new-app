@@ -112,3 +112,7 @@ table.pe-list thead th::before,table.pe-list thead th::after{display:none!import
  table.pe-list td.pe-c1{grid-area:cb;width:auto}table.pe-list td.pe-c2{grid-area:nm}table.pe-list td.pe-c3{grid-area:users}table.pe-list td.pe-c4{grid-area:chips}table.pe-list td.pe-c5{grid-area:acts;width:auto}
  .pe-listcard .dataTables_info{display:none}.pe-listcard .dataTables_paginate{float:none;text-align:center;background:#fff;border:1px solid var(--line);border-radius:16px}
 }
+/* أداء: لا نرسم الشاشات خارج الرؤية، ونعزل إعادة الحساب */
+.pe-scr{content-visibility:auto;contain-intrinsic-size:auto 90px}
+.pe-sw{contain:layout paint}
+@media (prefers-reduced-motion:reduce){.pe-sw .k,.pe-sw .k:after{transition:none}}

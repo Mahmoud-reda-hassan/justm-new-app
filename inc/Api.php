@@ -1,18 +1,35 @@
 <?php
+$__tp = array('start' => microtime(true));
 ob_start("ob_gzhandler");
 include_once(__dir__.'/../config.php');
-include_once(ABSPATH.'/inc/Classes/user_permission.php');
+include_once(ABSPATH.'/inc/Classes/user_permission.php'); // session_start() هنا (قد ينتظر قفل الجلسة)
+$__tp['session'] = microtime(true);
 include_once(ABSPATH.'/inc/auth_system.php'); // تحميل ملف التشفير
 include_once(ABSPATH.'/inc/Databases/dbconn.php');
 include_once(ABSPATH.'/inc/Classes/secure/TrafficGuard.php');
 
 $Database 	= new dbconn();
 $db        	= $Database->getConnection(DB_HOST,DB_PORT,DB_USER,DB_PASSWORD,DB_NAME,DB_CHARSET);
+$__tp['db'] = microtime(true);
 
 $trafficGuard = new TrafficGuard($db);
 $trafficContext = $trafficGuard->check(
     $_SESSION['USER_ID'] ?? null
 );
+$__tp['guard'] = microtime(true);
+// تشخيص الأداء: يظهر في المتصفح (Network > الطلب > Timing / Response Headers: Server-Timing)
+register_shutdown_function(function () use (&$__tp) {
+	if (headers_sent()) { return; }
+	$t = microtime(true);
+	$ms = function ($a, $b) { return round(max(0, $b - $a) * 1000); };
+	$first = isset($_SERVER['REQUEST_TIME_FLOAT']) ? (float)$_SERVER['REQUEST_TIME_FLOAT'] : $__tp['start'];
+	header('Server-Timing: boot;dur=' . $ms($first, $__tp['start']) .
+		', session;dur=' . $ms($__tp['start'], $__tp['session']) .
+		', dbconnect;dur=' . $ms($__tp['session'], $__tp['db']) .
+		', guard;dur=' . $ms($__tp['db'], $__tp['guard']) .
+		', handler;dur=' . $ms($__tp['guard'], $t) .
+		', total;dur=' . $ms($first, $t), false);
+});
 if (!$trafficContext['allowed']) {
 
     http_response_code(429);
@@ -148,6 +165,11 @@ if(isset($_SESSION) && count($_SESSION)>0 && isset($_SESSION['USER_ID']) && !emp
     }
 }
 $http_RQM = $_SERVER['REQUEST_METHOD'];
+// طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
+$__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
+if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData'), true) && session_status() === PHP_SESSION_ACTIVE) {
+	session_write_close();
+}
 /*=======================================
 	$Database => USERS TABLE
 ========================================*/
