@@ -422,7 +422,7 @@ $(document).on("click", '.edit-btn', function() {
 });
 function edittel(tel_id, cli_tel, whatsapp, telegram, defultTel) {
     Swal.fire({
-        title: 'إضافة رقم هاتف جديد',
+        title: 'تعديل رقم الهاتف',
         //type: 'success',
         html: '<div id="swl-tel" style="font-size:15px"><div>',
         //'<div class="form-group"><label class="col-sm-2 d-flex justify-content-start" for="COM_TEL">الهاتف</label><input type="number" class="form-control phone1 cli req" id="cli_tel" name="clitel" placeholder="ادخل رقم الهاتف" required></div>',

@@ -449,6 +449,21 @@
         });
     });
 
+    /* ---------- نوافذ الشاشة بنفس الشكل (هاتف/عنوان/اسم/...) ---------- */
+    if (typeof Swal !== 'undefined' && !Swal.__shopWrapped) {
+        var _fire = Swal.fire;
+        Swal.fire = function (a) {
+            try {
+                if (a && typeof a === 'object' && $('#sreachform:visible,#editClientData:visible,#addorderform:visible').length) {
+                    a.customClass = $.extend({}, a.customClass);
+                    if ((' ' + (a.customClass.popup || '') + ' ').indexOf(' shop-swal ') < 0) a.customClass.popup = ((a.customClass.popup || '') + ' shop-swal').trim();
+                }
+            } catch (e) { }
+            return _fire.apply(this, arguments);
+        };
+        Swal.__shopWrapped = true;
+    }
+
     /* ---------- شاشة البحث عن العميل ---------- */
     function dressSearch() {
         var $f = $('#fchcil'); if (!$f.length || $('#sfHead').length) return;
