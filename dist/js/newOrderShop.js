@@ -102,7 +102,7 @@
         $('#ordertotal').text(tot.toFixed(2));
         $('#shopCount').text(n);
         $('#shopBarCount').text(n);
-        $('#shopBarTotal').text(money(tot) + ' ج');
+        $('#shopBarTotal').text(money(n > 0 ? tot : 0) + ' ج');$('#shopTopCount').text(n);
     }
     function cartHtml(items) {
         var html = '';
@@ -332,7 +332,7 @@
         document.body.classList.add('shop-ui');
         var $wrap = $form.children('.overlay-wrapper').first();
         var $layout = $('<div id="shopLayout"></div>');
-        var $main = $('<section id="shopMain" aria-label="المنتجات"><div class="shop-tools"><input id="shopSearch" type="search" placeholder="🔍 ابحث باسم المنتج أو الكود" autocomplete="off"></div>' +
+        var $main = $('<section id="shopMain" aria-label="المنتجات"><div class="shop-tools"><input id="shopSearch" type="search" placeholder="🔍 ابحث باسم المنتج أو الكود" autocomplete="off"><button type="button" id="shopTopCart" class="shop-top-cart" aria-label="السلة">🛒<span id="shopTopCount">0</span></button></div>' +
             '<div id="shopCats" class="shop-cats"></div><div id="shopGrid" class="shop-grid">' + new Array(6 + 1).join('<div class="shop-sk"></div>') + '</div></section>');
         var $side = $('<aside id="shopSide"><div class="shop-side-h"><b>السلة</b> <span class="shop-cnt"><span id="shopCount">0</span> قطعة</span><button type="button" id="shopSideClose" aria-label="إغلاق">✕</button></div></aside>');
         $wrap.before($layout);
@@ -344,7 +344,7 @@
         $(document).on('input', '#shopSearch', function () { SH.q = this.value; paintGrid(); });
         $(document).on('click', '#shopCats .shop-chip', function () { SH.cat = $(this).data('cat'); paintCats(); paintGrid(); });
         $(document).on('click', '#shopGrid .shop-card:not(.is-out)', function () { openSheet($(this).data('pid')); });
-        $(document).on('click', '#shopBar', function () { $('#shopSide').addClass('open'); $('body').addClass('shop-lock'); });
+        $(document).on('click', '#shopBar, #shopTopCart', function () { $('#shopSide').addClass('open'); $('body').addClass('shop-lock'); });
         $(document).on('click', '#shopSideClose', function () { $('#shopSide').removeClass('open'); $('body').removeClass('shop-lock'); });
         repaintCart();
         // نبدأ التحميل عند ظهور نموذج الأمر (بعد اختيار العميل)
