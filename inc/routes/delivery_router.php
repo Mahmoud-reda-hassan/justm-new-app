@@ -28,7 +28,8 @@ return [
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","sreach_client.js"]
+        "js" => ["selectProduct.js","sreach_client.js","newOrderShop.js"],
+        "css" => ["neworder-shop.css"]
     ],
     "DelegatesShipmentReport" => [
         "view" => "DelegatesReport",

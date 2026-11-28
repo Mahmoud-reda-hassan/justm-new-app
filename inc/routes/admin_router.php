@@ -114,13 +114,15 @@ return [
     "NewOrder" => [
         "view" => "Neworder",
         "title" => "أمر جديد",
-        "js" => ["selectProduct.js","sreach_client.js"],
+        "js" => ["selectProduct.js","sreach_client.js","newOrderShop.js"],
+        "css" => ["neworder-shop.css"],
         "permission" => $perm['NewOrder']['Create_Order']
     ],
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","sreach_client.js"],
+        "js" => ["selectProduct.js","sreach_client.js","newOrderShop.js"],
+        "css" => ["neworder-shop.css"],
         "permission" => $perm['NewOrder']['Create_Order']
     ],
     "Orderlist0" => [
