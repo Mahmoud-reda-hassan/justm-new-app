@@ -77,7 +77,7 @@
             var on = String(SH.grp) === g;
             h += '<button type="button" class="shop-chip' + (on ? ' on' : '') + '" data-grp="' + esc(g) + '">' + esc(groups[g]) + (on && kids[g] ? ' <i class="fa-solid fa-angles-left"></i>' : '') + '</button>';
             if (on && kids[g]) {
-                h += '<span class="shop-sep"></span><button type="button" class="shop-chip sub' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">الكل</button>';
+                h += '<span class="shop-sep"></span>';
                 Object.keys(kids[g]).forEach(function (c) {
                     h += '<button type="button" class="shop-chip sub' + (String(SH.cat) === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(kids[g][c]) + '</button>';
                 });
@@ -486,7 +486,7 @@
         $('#itemorder #addPorduct td label').text('+ إضافة صنف');
         $(document).on('input', '#shopSearch', function () { SH.q = this.value; paintGrid(); });
         $(document).on('click', '#shopCats .shop-chip', function () {
-            if ($(this).is('[data-grp]')) { SH.grp = String($(this).data('grp')); SH.cat = 'all'; } else { SH.cat = String($(this).data('cat')); }
+            if ($(this).is('[data-grp]')) { SH.grp = String($(this).data('grp')); SH.cat = 'all'; } else { var c = String($(this).data('cat')); SH.cat = (SH.cat === c) ? 'all' : c; }
             paintCats(); paintGrid();
         });
         $(document).on('click', '#shopGrid .shop-card:not(.is-out)', function () { openSheet($(this).data('pid')); });
