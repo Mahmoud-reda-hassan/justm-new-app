@@ -54,6 +54,7 @@ return [
         "view" => "Administrative-Structure",
         "title" => "الهيكل الإدارى",
         "js" => ["Administrative-Structure.js"],
+        "css" => ["admin-structure.css"],
         "permission" => $perm['Administrative-Structure']['View']
     ],
     "Branches" => [

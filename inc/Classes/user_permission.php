@@ -303,6 +303,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "Administrative-Structure";
 	            				$this->title= "الهيكل الإدارى";
 	            				array_push($this->js_footer,"Administrative-Structure.js");
+	            				array_push($this->css,"admin-structure.css");
 	            		} else if ($usc['Admin']['Branches']['View'] == "true" && $_GET["Go"] === "Branches"){
 	            				$this->Pagelink = "Branches";
 	            				$this->title= "الفروع";

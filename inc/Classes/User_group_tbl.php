@@ -149,7 +149,8 @@ class User_group_tbl {
             echo json_encode($arr);
         }
     }
-    public function user_permission_array() {
+    public $format = 'html';
+    private function buildPermissionData() {
 
         $sqlQuery = "SELECT * FROM ". $this->Tablename ." WHERE USER_GRUOP_ID = ? ";
         $sqlQueryEx = "SELECT * FROM order_exists";
@@ -786,7 +787,19 @@ class User_group_tbl {
             $perfinal['Admin'] = $per1['Admin'];
         }
 
-        $per = $perfinal;
+        return [$perfinal, $per1, $langPer];
+    }
+    public function user_permission_array() {
+        list($per, $per1, $langPer) = $this->buildPermissionData();
+        if ($this->format === 'json') {
+            // للشاشة الجديدة: الصلاحيات الحالية + أسماؤها (القيم true/false)
+            $out = array('per' => $per['Admin'], 'lang' => array());
+            foreach ($langPer as $lk => $lv) {
+                if (is_string($lv) && $lv !== '') { $out['lang'][$lk] = trim($lv); }
+            }
+            echo json_encode($out);
+            return;
+        }
         $htmlperm = '<nav class="mt-2 text-left"><ul id="ulPerm" class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="true">';
         foreach ($per['Admin'] as $key1 => $value1) {
             if (array_key_exists($key1, $per1['Admin'])) {

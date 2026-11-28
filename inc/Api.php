@@ -500,6 +500,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 	    if($UserScript['Admin']['Administrative-Structure']['Addnew'] == "true" || $UserScript['Admin']['Administrative-Structure']['Update'] == "true"){
 			$UserGroup_tbl = new User_group_tbl($db);
 			$UserGroup_tbl->user_group_id = $_POST['data_id'];
+			$UserGroup_tbl->format = (isset($_POST['format']) && $_POST['format'] === 'json') ? 'json' : 'html';
 			$UserGroup_tbl->user_permission_array();
 	    } else {
 			ResponseData('not_permission_view');

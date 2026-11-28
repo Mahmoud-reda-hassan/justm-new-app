@@ -24,140 +24,175 @@ $(document).ready(function () {
         
     });
     //tblGET(urlApi+'?CONTROL=getlistUserGroup');
-    $(document).on('click',
-        '#btnNew',
-        function () {
-            let title="",
-				html="",
-				ajaxpar = {"CONTROL":"","data-id":$(this).attr('data-id'),"uname":$(this).attr('data-name'),"script" :{'Admin':{}}},
-				permArr = sendRequest(urlControl,params={'CONTROL':'permissionArray','data_id':$(this).attr('data-id')}),
-				name="";
-            if($(this).attr('data-id')=="new"){
-                title="اضافة وظيفة جديده";
-                ajaxpar["CONTROL"] = "AddUserGroup";
-            } else {
-                title= "تعديل وظيفة";
-                name = $(this).attr('data-name');
-                ajaxpar["CONTROL"] = "updateUserGroup";
-            }
-          
-			html = `<div class="form-group text-left">
-                        <label class="text-left">من فضلك ادخل الاسم الوظيفة</label>
-        			    <input id="USER_GRUOP_NAME" type="text" class="form-control req" value="${name}" placeholder="اسم الوظيفة">
-        			</div>
-        			<div class='form-group text-left'>
-                        <label class='text-left'>من فضلك قم بتحديد الصلاحيات :</label>
-        			    <div>${permArr}</div>
-        			</div>`;
-			Swal.fire({
-				title		        : title ,
-				html		        : html ,
-				//type		        : '',
-				allowOutsideClick	: false,
-				showCancelButton	: true,
-			//	confirmButtonColor	: '#3085d6',
-			//	cancelButtonColor	: '#d33',
-				confirmButtonText	: 'حفظ',
-				cancelButtonText	: 'إلغاء',
-				scrollbarPadding    : true,
-				showLoaderOnConfirm : true,
-				focusConfirm		: true,
-				didOpen: () => {
-					$("#USER_GRUOP_NAME").change(function(){
-						if(! $(this).val()){
-							$(this).addClass('is-invalid');
-						} else {
-							$(this).addClass('is-valid');
-						}
-					});
-					
-				}, 
-				preConfirm: function (){
-		            let ti=0;
-		            $('#ulPerm li .q').each(function(){
-		                
-					    let e = $(this),
-		                    k1=e.attr('data-k1'),
-		                    k2=e.attr('data-k2');
-						if(!ajaxpar['script']['Admin'][k1]){
-							ajaxpar['script']['Admin'][k1]={};
-						}
-		                if(e.is(':checked')){
-		                    ajaxpar['script']['Admin'][k1][k2]=true;
-							ti++;
-		                } else {
-		                    ajaxpar['script']['Admin'][k1][k2]=false;
-		                }
-		            });
-					ajaxpar['uname'] = $("#USER_GRUOP_NAME").val();
-                    let msg=""
-					if(ajaxpar['uname'] === ""){
-					    msg+="<li>من فضلك قم بإدخال اسم الوظيفة .</li>";
-					}
-					if(ti===0){
-					    msg+="<li>من فضلك قم بتحديد صلاحية واحده على الاقل</li>";
-					}
-					if(msg!==""){
-					    Swal.showValidationMessage("<ul>"+msg+"</ul>");
-					    return false;
-					}
-					let datareturn = sendRequest(urlControl,ajaxpar)
-					if(datareturn[2]=="23000"){
-					    Swal.showValidationMessage("هناك وظيفة اخرى مسجله بنفس الاسم");
-					}
-					return datareturn;
-				}
-			}).then((result) => {
-				if(result.value){
-					table.ajax.reload();
-                    Toast_fire(result.value);
-				};
-			});
+
+    /* ============ محرر الصلاحيات (بدون SweetAlert2) ============ */
+    // ترتيب الأقسام والشاشات = ترتيب المنيو الجانبي
+    var MENU = [
+        {t:'لوحة التحكم', i:'fa-gauge', g:[{h:'', s:[['dashboard','لوحة التحكم']]}]},
+        {t:'الطلبات والدعم', i:'fa-headset', g:[
+            {h:'', s:[['orderlist_ex0','تتبع طلبات العملاء']]},
+            {h:'المراجعة والتأكيد (حالات الطلب)', s:[['orderlist_ex1'],['orderlist_ex2'],['orderlist_ex3'],['orderlist_ex4'],['orderlist_ex13'],['orderlist_ex5'],['orderlist_ex6']]},
+            {h:'خدمات الدعم', s:[['SupportAfterSales','خدمة ما بعد البيع'],['SupportOrders','طلبات المنسقين والعملاء'],['orderlist_ex12','طلبات اتصال المندوبين'],['orderlist_os2']]}]},
+        {t:'المبيعات', i:'fa-cart-shopping', g:[{h:'بيع مباشر', s:[['NewOrder','إنشاء أمر بيع'],['selseReport','تقرير حركة المبيعات والتسليمات']]}]},
+        {t:'المنتجات', i:'fa-box-open', g:[{h:'', s:[['Product-Categories','الأقسام'],['ProductOption','خيارات المنتجات'],['Products','عرض المنتجات']]}]},
+        {t:'المخازن', i:'fa-warehouse', g:[
+            {h:'التجهيز والشحن', s:[['orderlist_ex7','طلبات قيد التجهيز'],['orderlist_ex8','طلبات تم التجهيز'],['orderlist_ex9','طلبات قيد الشحن'],['OrdersCustody','تسوية عهدة المندوبين'],['orderlist_ex10']]},
+            {h:'المعاملات المخزنية', s:[['StockReceipt','إذن استلام مخزني'],['StockIssue','إذن صرف مخزني'],['StockTransfer','إذن تحويل مخزني'],['CourierReopen','رد أوامر المندوب للمخزن']]},
+            {h:'جرد ومطابقة', s:[['StockAudit','جرد ومطابقة المخزون']]},
+            {h:'تقارير', s:[['CriticalItemsReport','تقرير الأصناف الحرجة'],['DelegatesShipmentReport','تقرير حركة عهدة المندوبين'],['DelegatesInventoryReport','تقرير حركة الاستلامات المخزنية'],['suppliersQtyReport','تقرير استلامات الموردين']]}]},
+        {t:'الحسابات', i:'fa-coins', g:[
+            {h:'الموظفين والشركاء', s:[['PaymentsReceipt','استلام عهدة المندوبين']]},
+            {h:'الشؤون المالية', s:[['PaymentDisbursement','إذن صرف نقدية'],['CashReceiptVouchers','إذن استلام نقدية']]},
+            {h:'تقارير', s:[['AccountStatementSupplier','كشف حساب مورد'],['AccountStatementClient','كشف حساب عميل'],['AccountStatementMarketer','كشف حساب مسوق'],['AccountStatementDelivery','كشف حساب موظف شحن'],['Reports','تقارير عامة'],['GlLedger','الأستاذ العام']]}]},
+        {t:'الإعدادات', i:'fa-gears', g:[
+            {h:'إعدادات جغرافية', s:[['Countries','الدول'],['Gov','المحافظات'],['City','المدن'],['Local-Shipping','إعداد الشحن المحلي'],['International-Shipping','إعداد الشحن الدولي']]},
+            {h:'إعدادات عامة', s:[['Enterprise','المؤسسة'],['Administrative-Structure','الهيكل الإداري'],['Branches','بيانات الفروع'],['Warehouse','بيانات المخازن'],['Users','المستخدمين'],['Clients','بيانات العملاء'],['Suppliers','بيانات الموردين'],['ShippingCompanies','شركات الشحن']]}]},
+        {t:'صلاحيات خاصة', i:'fa-user-shield', g:[{h:'', s:[['UserSpecificPermissions','صلاحيات مخصصة للمستخدم']]}]}
+    ];
+    var DANGER = {'Delete':1,'Delete_order':1,'Cancel order':1,'customer not contacted':1};
+    function esc(x){return $('<div>').text(x==null?'':String(x)).html();}
+    function on(v){return v===true||v==='true'||v===1||v==='1';}
+
+    var PE = null; // حالة المحرر
+
+    function buildSections(per, lang){
+        var used = {}, secs = [];
+        MENU.forEach(function(sec){
+            var groups = [];
+            sec.g.forEach(function(g){
+                var scr = [];
+                g.s.forEach(function(x){
+                    var k = x[0];
+                    if(!per[k]) return;
+                    used[k]=1;
+                    scr.push({k:k, n: x[1] || (lang[k] || k)});
+                });
+                if(scr.length) groups.push({h:g.h, s:scr});
+            });
+            if(groups.length) secs.push({t:sec.t, i:sec.i, g:groups});
+        });
+        var rest = Object.keys(per).filter(function(k){return !used[k];});
+        if(rest.length) secs.push({t:'أخرى', i:'fa-ellipsis', g:[{h:'', s:rest.map(function(k){return {k:k,n:lang[k]||k};})}]});
+        return secs;
+    }
+    function actLabel(k2){ return (PE.lang[k2] && PE.lang[k2]!==false) ? PE.lang[k2] : k2; }
+
+    function counts(sec){
+        var c=0,t=0;
+        sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){t++; if(on(PE.per[x.k][a])) c++;});});});
+        return [c,t];
+    }
+    function total(){
+        var c=0,t=0; PE.secs.forEach(function(s){var r=counts(s);c+=r[0];t+=r[1];}); return [c,t];
+    }
+    function paintNav(){
+        $('#peNav').html(PE.secs.map(function(s,i){
+            var r=counts(s);
+            return '<a data-i="'+i+'" class="'+(i===PE.cur && !PE.q?'on':'')+'"><i class="fa-solid '+s.i+'"></i>'+esc(s.t)+'<span class="c '+(r[0]?'some':'')+'">'+r[0]+'/'+r[1]+'</span></a>';
+        }).join(''));
+        var r=total(); $('#peSum').html('<i class="fa-solid fa-shield-halved"></i> '+r[0]+' من '+r[1]+' صلاحية');
+    }
+    function scrHtml(x){
+        var acts=Object.keys(PE.per[x.k]), c=0;
+        acts.forEach(function(a){if(on(PE.per[x.k][a]))c++;});
+        return '<div class="pe-scr" data-k="'+esc(x.k)+'"><div class="t"><b>'+esc(x.n)+'</b><small>'+c+' من '+acts.length+' مفعّل</small><button type="button" class="pe-all" data-k="'+esc(x.k)+'">'+(c===acts.length?'إلغاء الكل':'تحديد الكل')+'</button></div><div class="pe-acts">'+
+            acts.map(function(a){var v=on(PE.per[x.k][a]);
+                return '<label class="pe-sw '+(v?'on':'')+(DANGER[a]?' dng':'')+'"><input type="checkbox" class="q" data-k1="'+esc(x.k)+'" data-k2="'+esc(a)+'" '+(v?'checked':'')+'><span class="k"></span>'+esc(actLabel(a))+'</label>';}).join('')+'</div></div>';
+    }
+    function paintMain(){
+        var q=$.trim(PE.q).toLowerCase(), h='', any=false;
+        PE.secs.forEach(function(sec,i){
+            if(!q && !PE.onlySel && i!==PE.cur) return;
+            var body='';
+            sec.g.forEach(function(g){
+                var inner='';
+                g.s.forEach(function(x){
+                    var hit=!q || (x.n+' '+g.h+' '+sec.t).toLowerCase().indexOf(q)>-1 || Object.keys(PE.per[x.k]).some(function(a){return actLabel(a).toLowerCase().indexOf(q)>-1;});
+                    if(!hit) return;
+                    if(PE.onlySel && !Object.keys(PE.per[x.k]).some(function(a){return on(PE.per[x.k][a]);})) return;
+                    inner+=scrHtml(x);
+                });
+                if(inner) body+=(g.h?'<div class="pe-grp">'+esc(g.h)+'</div>':'')+inner;
+            });
+            if(body){any=true;h+='<div class="pe-sec"><h3><i class="fa-solid '+sec.i+'"></i>'+esc(sec.t)+'<button type="button" class="pe-secall" data-i="'+i+'">تحديد الكل / إلغاء</button></h3>'+body+'</div>';}
+        });
+        $('#peMain').html(h || '<div class="pe-empty"><i class="fa-regular fa-face-meh fa-2x"></i><p>لا توجد نتائج مطابقة</p></div>');
+    }
+    function paintAll(){paintNav();paintMain();}
+
+    function openEditor(id, name){
+        var data = sendRequest(urlControl,{'CONTROL':'permissionArray','data_id':id,'format':'json'});
+        if(!data || typeof data!=='object' || !data.per){ Toast_fire(['e','تعذر تحميل الصلاحيات']); return; }
+        PE = {id:id, per:data.per, lang:data.lang||{}, cur:0, q:'', onlySel:false, name:name||''};
+        PE.secs = buildSections(PE.per, PE.lang);
+        var $card = $('#tbl').closest('.card');
+        $card.hide();
+        $('#permEditor').remove();
+        $card.after(
+         '<div id="permEditor"><div class="pe-top"><div><div class="pe-crumb">الإعدادات ‹ الهيكل الإداري</div><h2>'+(id==='new'?'إضافة وظيفة جديدة':'تعديل وظيفة')+'</h2></div>'+
+         '<div class="pe-name"><div><i class="fa-solid fa-id-badge" style="color:#007bff"></i><input id="peName" type="text" placeholder="اسم الوظيفة" maxlength="100"></div><div class="pe-err" id="peNameErr"></div></div><div class="pe-sum" id="peSum"></div></div>'+
+         '<div class="pe-layout"><div class="pe-nav" id="peNav"></div><div><div class="pe-tools"><div class="pe-search"><i class="fa-solid fa-magnifying-glass"></i><input id="peQ" placeholder="ابحث عن شاشة أو صلاحية..."></div><span class="pe-pill on" data-f="all"><i class="fa-solid fa-list"></i> الكل</span><span class="pe-pill" data-f="sel"><i class="fa-solid fa-check"></i> المحدد فقط</span></div><div id="peMain"></div></div></div>'+
+         '<div class="pe-foot"><span class="pe-hint"><i class="fa-solid fa-circle-info"></i> الصلاحيات الجديدة تسري على المستخدمين بعد إعادة دخولهم.</span><span class="pe-msg" id="peMsg"></span><div style="display:flex;gap:10px"><button type="button" class="pe-btn pe-cancel" id="peCancel">إلغاء</button><button type="button" class="pe-btn pe-save" id="peSave"><i class="fa-solid fa-floppy-disk"></i> حفظ الوظيفة</button></div></div></div>');
+        $('#peName').val(PE.name);
+        paintAll();
+        $('html,body').animate({scrollTop:0},150);
+    }
+    function closeEditor(){ $('#permEditor').remove(); $('#tbl').closest('.card').show(); PE=null; if(window.table) table.columns.adjust(); }
+
+    $(document).on('click','#btnNew',function(){ openEditor($(this).attr('data-id'), $(this).attr('data-name')||''); });
+    $(document).on('click','#peCancel',closeEditor);
+    $(document).on('click','#peNav a',function(){ PE.cur=parseInt($(this).attr('data-i'),10); PE.q=''; $('#peQ').val(''); PE.onlySel=false; $('.pe-pill').removeClass('on').first().addClass('on'); paintAll(); });
+    $(document).on('input','#peQ',function(){ PE.q=$(this).val(); paintAll(); });
+    $(document).on('click','.pe-pill',function(){ $('.pe-pill').removeClass('on'); $(this).addClass('on'); PE.onlySel = $(this).attr('data-f')==='sel'; paintAll(); });
+    $(document).on('change','#peMain input.q',function(){
+        PE.per[$(this).attr('data-k1')][$(this).attr('data-k2')] = $(this).is(':checked');
+        $('#peMsg').text(''); var y=window.scrollY; paintAll(); window.scrollTo(0,y);
     });
-    $(document).on('click',
-        '#btnDelete',
-        function () {
-            //check_permission();
-            let id = [];
-            var el = '';
-            $('tbody :checked').each(function () {
-                if ($(this).is(':checked') && $(this).attr('id') !== 'select-all') {
-                    id.push($(this).attr('id'));
-                    el += '<li class=text-left>' +$(this).parents('tr').children().eq(1).text() +'</li>';
-                };
-            });
-            var delParams = {}
-            delParams['CONTROL'] = 'deleteUserGroup';
-            delParams['data-id'] = id.join();
-            Swal.fire({
-                title: 'هل انت واثق من حذف البيانات التالية؟',
-                html: '<div class=card-body><ul>' + el + '</ul></div><div class="swal2-validation-message"  style="font-size:14px; display: flex; margin: 0 -30px 0 -20px;"> فى حال تأكيد الحذف لم يتم استعادة البيانات مرة اخرى</div>',
-                icon: 'question',
-                allowOutsideClick: false,
-                showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
-                confirmButtonText: 'تأكيد الحذف',
-                cancelButtonText: 'إغلاق',
-                focusConfirm		: true,
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    let x = sendRequest(urlControl, delParams)
-                    if (x[0] === "s") {
-                        table.ajax.reload();
-                        Toast_fire(x);
-                    } else if (x[0] == 'e' && x[2] == "23000") {
-                        Toast_fire(['e','خطاء الوظيفة مرتبطه بمستخدمين ولا يمكن حذفها']);
-                    } else {
-                        Toast_fire(x);
-                    }
-                }
-            });
-            $('tr :checkbox').each(function() {
-                this.checked = false;
-                $('#btnDelete').prop('disabled', true);
-            });
-			
-			
+    $(document).on('click','.pe-all',function(){
+        var k=$(this).attr('data-k'), acts=Object.keys(PE.per[k]), all=acts.every(function(a){return on(PE.per[k][a]);});
+        acts.forEach(function(a){PE.per[k][a]=!all;}); $('#peMsg').text(''); var y=window.scrollY; paintAll(); window.scrollTo(0,y);
+    });
+    $(document).on('click','.pe-secall',function(){
+        var sec=PE.secs[parseInt($(this).attr('data-i'),10)], all=true;
+        sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){if(!on(PE.per[x.k][a]))all=false;});});});
+        sec.g.forEach(function(g){g.s.forEach(function(x){Object.keys(PE.per[x.k]).forEach(function(a){PE.per[x.k][a]=!all;});});});
+        var y=window.scrollY; paintAll(); window.scrollTo(0,y);
+    });
+    $(document).on('input','#peName',function(){ $(this).removeClass('bad'); $('#peNameErr').text(''); });
+    $(document).on('click','#peSave',function(){
+        var name=$.trim($('#peName').val()), n=0, script={'Admin':{}};
+        Object.keys(PE.per).forEach(function(k1){
+            script.Admin[k1]={};
+            Object.keys(PE.per[k1]).forEach(function(k2){ var v=on(PE.per[k1][k2]); script.Admin[k1][k2]=v; if(v)n++; });
+        });
+        var bad=false;
+        if(name===''){ $('#peName').addClass('bad').focus(); $('#peNameErr').text('من فضلك قم بإدخال اسم الوظيفة'); bad=true; }
+        if(n===0){ $('#peMsg').text('من فضلك قم بتحديد صلاحية واحدة على الأقل'); bad=true; }
+        if(bad) return;
+        var $b=$(this).prop('disabled',true);
+        var par={"CONTROL": PE.id==='new'?'AddUserGroup':'updateUserGroup',"data-id":PE.id,"uname":name,"script":script};
+        var res=sendRequest(urlControl,par);
+        $b.prop('disabled',false);
+        if(res && res[2]=="23000"){ $('#peName').addClass('bad').focus(); $('#peNameErr').text('هناك وظيفة أخرى مسجلة بنفس الاسم'); return; }
+        if(res && res[0]==='s'){ closeEditor(); table.ajax.reload(); Toast_fire(res); }
+        else if(res && res[0]==='w'){ Toast_fire(res); closeEditor(); }
+        else { $('#peMsg').text((res && res[1]) ? res[1] : 'تعذر الحفظ'); }
+    });
+
+    /* ============ حذف (تأكيد بدون SweetAlert2) ============ */
+    $(document).on('click','#btnDelete',function(){
+        var id=[], names=[];
+        $('tbody :checked').each(function(){ if($(this).attr('id')!=='select-all'){ id.push($(this).attr('id')); names.push($.trim($(this).parents('tr').children().eq(1).text())); } });
+        if(!id.length) return;
+        var $ov=$('<div class="pe-ov"><div class="pe-dlg"><h4>هل أنت واثق من حذف الوظائف التالية؟</h4><ul>'+names.map(function(n){return '<li>'+esc(n)+'</li>';}).join('')+'</ul><div class="warn"><i class="fa-solid fa-triangle-exclamation"></i> في حال تأكيد الحذف لا يمكن استعادة البيانات مرة أخرى</div><div class="row2"><button type="button" class="pe-btn pe-cancel" data-a="no">إغلاق</button><button type="button" class="pe-btn pe-save" style="background:#dc3545" data-a="yes">تأكيد الحذف</button></div></div></div>').appendTo('body');
+        $ov.on('click','[data-a]',function(){
+            var yes=$(this).attr('data-a')==='yes'; $ov.remove();
+            if(!yes) return;
+            var x=sendRequest(urlControl,{'CONTROL':'deleteUserGroup','data-id':id.join()});
+            if(x && x[0]==='s'){ table.ajax.reload(); Toast_fire(x); }
+            else if(x && x[0]=='e' && x[2]=="23000"){ Toast_fire(['e','الوظيفة مرتبطة بمستخدمين ولا يمكن حذفها']); }
+            else { Toast_fire(x||['e','تعذر الحذف']); }
+        });
+        $('tr :checkbox').each(function(){ this.checked=false; $('#btnDelete').prop('disabled',true); });
     });
 });
