@@ -156,7 +156,7 @@ body.shop-ui .ss-head{height:150px}
 #shopSide #clientStatuse{background:#fff;border:1px solid var(--sline);border-radius:12px;padding:10px 12px;margin-top:-4px;color:var(--sink)!important}
 #shopSide #clientStatuse strong{display:block;font-size:14px;color:var(--sp)}
 #shopSide #shippingdate{color:var(--sink)!important;font-weight:700;font-size:13px}
-#shopSide #shippingdate:before{content:"🚚 ";}
+#shopSide #shippingdate:before{content:"\f0d1";font-family:"Font Awesome 6 Free";font-weight:900;color:var(--sp);margin-inline-end:8px}
 #shopSide .btn-app{margin:0!important;padding:0!important;width:32px!important;min-width:32px!important;height:32px!important;border:0;border-radius:10px;background:var(--ssoft);color:var(--sp);display:inline-flex;align-items:center;justify-content:center;box-shadow:none;transition:.2s}
 #shopSide .btn-app:hover{background:var(--sp);color:#fff}
 #shopSide .btn-app i{margin:0;font-size:13px}
@@ -210,7 +210,7 @@ body.shop-ui .ss-head{height:150px}
 .sc-line .btn-app,.sc-cust .btn-app{margin:0!important}
 .sc-line>.btn-app,.sc-line>.sc-btns{margin-inline-start:auto!important;flex:0 0 auto}
 .sc-btns{display:flex;gap:6px}
-.sc-note #clientComment:before{content:"📝 "}
+.sc-note #clientComment:before{content:"\f249";font-family:"Font Awesome 6 Free";font-weight:900;color:var(--smut);margin-inline-end:8px}
 /* صندوق الأصناف */
 .shop-items{border:1.5px solid var(--sline);border-radius:14px;background:#fff;overflow:hidden}
 .shop-items header{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#f1f3f5;border-bottom:1px solid var(--sline);font-weight:700;font-size:13px}
@@ -227,3 +227,12 @@ body.shop-ui .ss-head{height:150px}
 #shopSide .sc-line>#shippingdate,#shopSide .sc-line>#clientComment{max-width:none!important;width:auto!important;flex:1 1 auto!important;padding:0!important}
 #shopSide .shop-items{width:100%;flex:0 0 100%;max-width:100%}
 #shopSide .invoice>.row:has(>.shop-items){padding:0}
+
+/* أيقونات Font Awesome */
+.shop-sw{position:relative;flex:1;min-width:0}
+.shop-sw>i{position:absolute;top:50%;inset-inline-start:14px;transform:translateY(-50%);color:var(--smut);pointer-events:none}
+.shop-sw input{width:100%;padding-inline-start:40px!important}
+.shop-top-cart i,.shop-bar i,.shop-items header i,.ss-info i,.ss-x i{font-size:1em}
+.shop-items header button i{margin-inline-end:4px;font-size:11px}
+.ss-info i{margin-inline-end:4px}
+.shop-bar i{margin-inline-end:6px}

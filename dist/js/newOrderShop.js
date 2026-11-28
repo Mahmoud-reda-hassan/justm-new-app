@@ -205,7 +205,7 @@
                 (it.OPTION_VAL_ID || []).forEach(function (v) { if (g[gid].OPTION && g[gid].OPTION[v]) SH.sel[gid] = String(v); });
             });
         }
-        var h = '<div class="ss-head"><img src="' + img(p) + '" alt=""><button type="button" class="ss-x" aria-label="إغلاق">✕</button></div><div class="ss-body"><h2>' + esc(p.PRO_NAME) + '</h2><div class="ss-cat">' + esc(p.CAT_NAME) + '</div>';
+        var h = '<div class="ss-head"><img src="' + img(p) + '" alt=""><button type="button" class="ss-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button></div><div class="ss-body"><h2>' + esc(p.PRO_NAME) + '</h2><div class="ss-cat">' + esc(p.CAT_NAME) + '</div>';
         if (g) Object.keys(g).forEach(function (gid) {
             h += '<div class="ss-grp"><b>' + esc(g[gid].GROUP_NAME) + '</b><div class="ss-opts" data-gid="' + esc(gid) + '">';
             Object.keys(g[gid].OPTION).forEach(function (vid) {
@@ -238,8 +238,8 @@
         SH.av = codeAvail(c, p);
         var book = isBooking(c, p);
         $i.removeClass('ok lo no');
-        if (SH.av > 8) $i.addClass('ok').text('✔ متوفر بالمخزن');
-        else if (SH.av > 0) $i.addClass('lo').text('⚠ متبقي ' + SH.av + ' قطع فقط');
+        if (SH.av > 8) $i.addClass('ok').html('<i class="fa-solid fa-circle-check"></i> متوفر بالمخزن');
+        else if (SH.av > 0) $i.addClass('lo').html('<i class="fa-solid fa-triangle-exclamation"></i> متبقي ' + (+SH.av) + ' قطع فقط');
         else if (book) $i.addClass('lo').text('يُشحن عند توفر الكمية');
         else $i.addClass('no').text('غير متوفر حاليًا');
         $('#ssPriceL').text('السعر (من ' + money(c.LOWEST_PRICE) + ' إلى ' + money(c.CODE_PRICE) + ' ج)');
@@ -351,7 +351,7 @@
         $info.removeClass('row').addClass('shop-info').empty().append($cust).append($ship).append($note);
         // 5) منطقة الأصناف: صندوق واضح بعنوان وتمرير داخلي
         var $tw = $inv.find('.table-responsive-sm').first(), $itemsRow = $tw.closest('.row');
-        var $box = $('<section class="shop-items" aria-label="أصناف الأمر"><header><span>🛒 الأصناف <b id="shopItemsN">0</b></span><button type="button" id="shopAddMore">+ إضافة صنف</button></header><div class="si-body"></div></section>');
+        var $box = $('<section class="shop-items" aria-label="أصناف الأمر"><header><span><i class="fa-solid fa-basket-shopping"></i> الأصناف <b id="shopItemsN">0</b></span><button type="button" id="shopAddMore"><i class="fa-solid fa-plus"></i> إضافة صنف</button></header><div class="si-body"></div></section>');
         $box.find('.si-body').append($tw.detach());
         $itemsRow.empty().append($box);
     }
@@ -367,15 +367,15 @@
         document.body.classList.add('shop-ui');
         var $wrap = $form.children('.overlay-wrapper').first();
         var $layout = $('<div id="shopLayout"></div>');
-        var $main = $('<section id="shopMain" aria-label="المنتجات"><div class="shop-tools"><input id="shopSearch" type="search" placeholder="🔍 ابحث باسم المنتج أو الكود" autocomplete="off"><button type="button" id="shopTopCart" class="shop-top-cart" aria-label="السلة">🛒<span id="shopTopCount">0</span></button></div>' +
+        var $main = $('<section id="shopMain" aria-label="المنتجات"><div class="shop-tools"><div class="shop-sw"><i class="fa-solid fa-magnifying-glass"></i><input id="shopSearch" type="search" placeholder="ابحث باسم المنتج أو الكود" autocomplete="off"></div><button type="button" id="shopTopCart" class="shop-top-cart" aria-label="السلة"><i class="fa-solid fa-cart-shopping"></i><span id="shopTopCount">0</span></button></div>' +
             '<div id="shopCats" class="shop-cats"></div><div id="shopGrid" class="shop-grid">' + new Array(6 + 1).join('<div class="shop-sk"></div>') + '</div></section>');
-        var $side = $('<aside id="shopSide"><div class="shop-side-h"><b>السلة</b> <span class="shop-cnt"><span id="shopCount">0</span> قطعة</span><button type="button" id="shopSideClose" aria-label="إغلاق">✕</button></div></aside>');
+        var $side = $('<aside id="shopSide"><div class="shop-side-h"><b>السلة</b> <span class="shop-cnt"><span id="shopCount">0</span> قطعة</span><button type="button" id="shopSideClose" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button></div></aside>');
         $wrap.before($layout);
         $layout.append($main).append($side);
         $side.append($wrap);
         restructureSide($form);
         $('body').append('<div id="shopOv" class="shop-ov"><div id="shopSheet" class="shop-sheet" role="dialog" aria-modal="true"></div></div>' +
-            '<button type="button" id="shopBar" class="shop-bar"><span>السلة (<b id="shopBarCount">0</b>)</span><span id="shopBarTotal">0 ج</span></button>');
+            '<button type="button" id="shopBar" class="shop-bar"><span><i class="fa-solid fa-cart-shopping"></i> السلة (<b id="shopBarCount">0</b>)</span><span id="shopBarTotal">0 ج</span></button>');
         $('#itemorder #addPorduct td label').text('+ إضافة صنف');
         $(document).on('input', '#shopSearch', function () { SH.q = this.value; paintGrid(); });
         $(document).on('click', '#shopCats .shop-chip', function () { SH.cat = $(this).data('cat'); paintCats(); paintGrid(); });
