@@ -386,7 +386,10 @@
         // نبدأ التحميل عند ظهور نموذج الأمر (بعد اختيار العميل)
         var started = false;
         function start() { if (started) return; if ($form.is(':visible')) { started = true; refreshCatalog(); repaintCart(); } }
-        function sync() { document.body.classList.toggle('shop-active', $form.is(':visible')); start(); }
+        function fit() { var w = $form[0].offsetWidth; if (w > 0) document.body.classList.toggle('shop-narrow', w < 900); }
+        function sync() { document.body.classList.toggle('shop-active', $form.is(':visible')); fit(); start(); }
+        window.addEventListener('resize', fit);
+        if (window.ResizeObserver) new ResizeObserver(fit).observe($form[0]);
         new MutationObserver(sync).observe($form[0], { attributes: true, attributeFilter: ['style', 'class'] });
         sync();
     }
