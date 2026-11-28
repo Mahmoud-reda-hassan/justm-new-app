@@ -11,59 +11,111 @@ class User_group_tbl {
     public function __construct($db) {
         $this->conn = $db;
     } // end function conn
+    // أقسام المنيو (للعرض في جدول الوظائف) — نفس ترتيب/تقسيم Administrative-Structure.js
+    private static function menuSections() {
+        return array(
+            array('لوحة التحكم', 'fa-gauge', array('dashboard')),
+            array('الطلبات والدعم', 'fa-headset', array('orderlist_ex0','orderlist_ex1','orderlist_ex2','orderlist_ex3','orderlist_ex4','orderlist_ex13','orderlist_ex5','orderlist_ex6','orderlist_ex12','orderlist_os2','SupportAfterSales','SupportOrders')),
+            array('المبيعات', 'fa-cart-shopping', array('NewOrder','selseReport')),
+            array('المنتجات', 'fa-box-open', array('Product-Categories','ProductOption','Products')),
+            array('المخازن', 'fa-warehouse', array('orderlist_ex7','orderlist_ex8','orderlist_ex9','orderlist_ex10','OrdersCustody','StockReceipt','StockIssue','StockTransfer','StockAudit','CourierReopen','CriticalItemsReport','DelegatesShipmentReport','DelegatesInventoryReport','suppliersQtyReport')),
+            array('الحسابات', 'fa-coins', array('PaymentsReceipt','PaymentDisbursement','CashReceiptVouchers','AccountStatementSupplier','AccountStatementClient','AccountStatementMarketer','AccountStatementDelivery','Reports','GlLedger')),
+            array('الإعدادات', 'fa-gears', array('Countries','Gov','City','Local-Shipping','International-Shipping','Enterprise','Administrative-Structure','Branches','Warehouse','Users','Clients','Suppliers','ShippingCompanies')),
+            array('صلاحيات خاصة', 'fa-user-shield', array('UserSpecificPermissions')),
+        );
+    }
+    // يرجع [عدد الصلاحيات المفعلة, [قسم => أيقونة, ...]]
+    private static function summarizeScript($raw) {
+        $script = @unserialize((string)$raw, array('allowed_classes' => false));
+        $n = 0; $on = array();
+        if (is_array($script) && isset($script['Admin']) && is_array($script['Admin'])) {
+            foreach ($script['Admin'] as $key => $acts) {
+                if (!is_array($acts)) { continue; }
+                foreach ($acts as $v) {
+                    if ($v === true || $v === 'true' || $v === 1 || $v === '1') { $n++; $on[$key] = true; }
+                }
+            }
+        }
+        $secs = array(); $used = array();
+        foreach (self::menuSections() as $sec) {
+            foreach ($sec[2] as $k) {
+                if (isset($on[$k])) { $secs[$sec[0]] = $sec[1]; $used[$k] = true; }
+            }
+        }
+        foreach ($on as $k => $v) { if (!isset($used[$k])) { $secs['أخرى'] = 'fa-ellipsis'; } }
+        return array($n, $secs);
+    }
     public function listUserGroup() {
-    	$uid = $_SESSION['USER_ID'];
-        $sqlQuery = "SELECT A.*,COUNT(B.USER_ID) AS COUNT_USER,B.USER_GRUOP_ID AS UGID FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ";
+    	$uid = isset($_SESSION['USER_ID']) ? $_SESSION['USER_ID'] : 0;
+        // الوظائف الأب رقم 1 مخفية عن غير المستخدم رقم 1 (نفس السلوك السابق) — داخل SQL ليستقيم الترقيم
+        $where = array();
+        if ($uid > 1) { $where[] = 'A.USER_GROUP_PARENT <> 1'; }
         if (!empty($_GET["search"]["value"])) {
             $sv = SqlSafe::str($_GET["search"]["value"]);
-            $sqlQuery .= ' where (A.USER_GRUOP_ID LIKE "%'.$sv.'%" ';
-            $sqlQuery .= ' OR A.USER_GRUOP_NAME LIKE "%'.$sv.'%") ';
+            $where[] = '(A.USER_GRUOP_ID LIKE "%'.$sv.'%" OR A.USER_GRUOP_NAME LIKE "%'.$sv.'%")';
         }
-        // Group by sqlQuery
-        $sqlQuery .= ' GROUP BY A.USER_GRUOP_ID, A.USER_GROUP_PARENT,A.USER_GRUOP_NAME,A.USER_SCRIPT,B.USER_GRUOP_ID ';
-        // Order by sqlQuery
+        $base = "SELECT A.USER_GRUOP_ID, A.USER_GROUP_PARENT, A.USER_GRUOP_NAME, A.USER_SCRIPT, COUNT(B.USER_ID) AS COUNT_USER FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ";
+        if ($where) { $base .= ' WHERE '.implode(' AND ', $where).' '; }
+        $base .= ' GROUP BY A.USER_GRUOP_ID, A.USER_GROUP_PARENT, A.USER_GRUOP_NAME, A.USER_SCRIPT ';
+        if (!empty($_GET['nouser'])) { $base .= ' HAVING COUNT(B.USER_ID) = 0 '; }
+        $sqlQuery = $base;
         if (!empty($_GET["order"])) {
-        	$columnsArray=['A.USER_GRUOP_NAME','A.USER_GRUOP_NAME'];
+            $columnsArray = ['A.USER_GRUOP_NAME','A.USER_GRUOP_NAME','COUNT_USER','A.USER_GRUOP_NAME','A.USER_GRUOP_NAME'];
             $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray, $_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
         } else {
-            $sqlQuery .= ' ORDER BY USER_GRUOP_ID DESC ';
+            $sqlQuery .= ' ORDER BY A.USER_GRUOP_ID DESC ';
         }
-        // LIMIT data sqlQuery
         if (!empty($_GET["length"]) && $_GET["length"] != -1) {
             $sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start'] ?? 0) . ', ' . SqlSafe::int($_GET['length']) . ' ';
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();
-        $result = $stmt;
-        $stmtTotal = $this->conn->prepare("SELECT * FROM ".$this->Tablename);
-        $stmtTotal->execute();
-        $allResult = $stmtTotal;
-        $allRecords = $allResult->rowCount();
-        $displayRecords = $result->rowCount();
+        $displayRecords = (int)$this->conn->query('SELECT COUNT(*) FROM ('.$base.') T')->fetchColumn();
+        // إحصائيات (كل الوظائف المرئية)
+        $stats = array('roles' => 0, 'users' => 0, 'free' => 0);
+        $stSql = "SELECT A.USER_GRUOP_ID, COUNT(B.USER_ID) AS C FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ".($uid > 1 ? ' WHERE A.USER_GROUP_PARENT <> 1 ' : '')." GROUP BY A.USER_GRUOP_ID";
+        foreach ($this->conn->query($stSql)->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $stats['roles']++; $stats['users'] += (int)$r['C']; if ((int)$r['C'] === 0) { $stats['free']++; }
+        }
+        $colors = array('#007bff','#6f42c1','#28a745','#fd7e14','#17a2b8','#e83e8c','#6c757d','#20c997');
         $records = array();
-        while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
-            if($record['USER_GROUP_PARENT'] == 1 && $uid >1){
-            	continue;
-            }
+        while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $id   = (int)$record['USER_GRUOP_ID'];
+            $name = (string)$record['USER_GRUOP_NAME'];
+            $en   = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+            $cnt  = (int)$record['COUNT_USER'];
+            list($permCount, $secs) = self::summarizeScript($record['USER_SCRIPT']);
             $rows = array();
-            if ($record['COUNT_USER'] <= 0) {
-                $rows[] = '<input id="'.$record['USER_GRUOP_ID'].'" data-name="'.htmlspecialchars($record["USER_GRUOP_NAME"], ENT_QUOTES).'" type="checkbox">';
+            if ($cnt <= 0) {
+                $rows[] = '<input id="'.$id.'" data-name="'.$en.'" type="checkbox" class="pe-cb">';
             } else {
-                $rows[] = '#';
+                $rows[] = '<i class="fa-solid fa-lock pe-lock" title="مرتبطة بمستخدمين"></i>';
             }
-            $rows[] = $record['USER_GRUOP_NAME'];
-            if ($record['USER_GRUOP_ID'] === 1 && $record['UGID'] !== 1) {
-                $rows[] = "<button type='button' class='btn btn-primary btn-xs btnEdit' disabled><i class='fas fa-edit'></i></button>";
+            $first = function_exists('mb_substr') ? mb_substr(trim($name), 0, 1, 'UTF-8') : substr(trim($name), 0, 1);
+            $rows[] = '<div class="pe-nm"><span class="pe-av" style="background:'.$colors[$id % count($colors)].'">'.htmlspecialchars($first, ENT_QUOTES, 'UTF-8').'</span><div><b>'.$en.'</b><small>'.($permCount > 0 ? $permCount.' صلاحية' : 'لا توجد صلاحيات').'</small></div></div>';
+            $rows[] = '<span class="pe-users'.($cnt ? '' : ' zero').'"><i class="fa-solid fa-user"></i> '.$cnt.'</span>';
+            if (count($secs) === 0) {
+                $rows[] = '<span class="pe-chip none">بدون صلاحيات</span>';
+            } elseif (count($secs) >= count(self::menuSections())) {
+                $rows[] = '<span class="pe-chip all"><i class="fa-solid fa-infinity"></i> كل الأقسام</span>';
             } else {
-                $rows[] = "<button id='btnNew' type='button' data-id='".$record["USER_GRUOP_ID"]."' data-name='".htmlspecialchars($record["USER_GRUOP_NAME"], ENT_QUOTES)."' class='btn btn-primary btn-xs btnEdit'><i class='fas fa-edit'></i></button>";
+                $h = '';
+                foreach ($secs as $t => $ic) { $h .= '<span class="pe-chip"><i class="fa-solid '.$ic.'"></i> '.htmlspecialchars($t, ENT_QUOTES, 'UTF-8').'</span>'; }
+                $rows[] = $h;
             }
+            $edit = "<button id='btnNew' type='button' data-id='".$id."' data-name='".$en."' class='pe-ib pe-e' title='تعديل'><i class='fa-solid fa-pen'></i></button>";
+            $del = $cnt > 0
+                ? "<button type='button' class='pe-ib pe-x' disabled title='مرتبطة بمستخدمين'><i class='fa-solid fa-trash'></i></button>"
+                : "<button type='button' class='pe-ib pe-d pe-del1' data-id='".$id."' data-name='".$en."' title='حذف'><i class='fa-solid fa-trash'></i></button>";
+            $rows[] = '<div class="pe-acts-c">'.$edit.$del.'</div>';
             $records[] = $rows;
         }
         $output = array(
-            "draw" => intval($_GET["draw"]),
-            "iTotalRecords" => $displayRecords,
-            "iTotalDisplayRecords" => $allRecords,
-            "data" => $records
+            "draw" => intval($_GET["draw"] ?? 0),
+            "iTotalRecords" => $stats['roles'],
+            "iTotalDisplayRecords" => $displayRecords,
+            "data" => $records,
+            "stats" => $stats
         );
         echo json_encode($output);
     }

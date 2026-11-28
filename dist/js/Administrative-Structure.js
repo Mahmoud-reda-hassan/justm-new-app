@@ -1,29 +1,48 @@
 $(document).ready(function () {
-    //عرض بيانات المنتجات بالجدول
-    table = $('#tbl').DataTable({
-        scrollY : '70vh',
-        scrollX : true,
+    var NOUSER = 0;
+    // ===== جدول الوظائف (تصميم جديد) =====
+    var $tbl = $('#tbl'), $card = $tbl.closest('.card');
+    $tbl.removeClass('cell-border table table-striped table-bordered text-center text-nowrap display').addClass('pe-list');
+    $card.addClass('pe-listcard');
+    $card.before(
+        '<div id="peListHead" class="pe-lhead"><div class="pe-lic"><i class="fa-solid fa-sitemap"></i></div><div><h2>الهيكل الإداري</h2><p>الوظائف وصلاحيات كل وظيفة</p></div>'+
+        '<button type="button" id="peAdd" class="pe-add"><i class="fa-solid fa-plus"></i><span>إضافة وظيفة</span></button></div>'+
+        '<div class="pe-stats"><div class="pe-st"><i class="fa-solid fa-id-badge" style="background:#e7f1ff;color:#007bff"></i><div><b id="stRoles">-</b><span>وظيفة</span></div></div>'+
+        '<div class="pe-st"><i class="fa-solid fa-users" style="background:#e8f7ec;color:#28a745"></i><div><b id="stUsers">-</b><span>مستخدم مرتبط</span></div></div>'+
+        '<div class="pe-st"><i class="fa-solid fa-user-slash" style="background:#fff3cd;color:#d39e00"></i><div><b id="stFree">-</b><span>وظيفة بدون مستخدمين</span></div></div></div>'+
+        '<div class="pe-ltools"><div class="pe-lsearch"><i class="fa-solid fa-magnifying-glass"></i><input id="peListQ" placeholder="ابحث باسم الوظيفة..."></div>'+
+        '<span class="pe-lpill on" data-n="0"><i class="fa-solid fa-list"></i> الكل</span><span class="pe-lpill" data-n="1"><i class="fa-solid fa-user-slash"></i> بدون مستخدمين</span></div>'+
+        '<div id="peBulk" class="pe-bulk" style="display:none"><i class="fa-solid fa-circle-check"></i><span id="peBulkN"></span><button type="button" id="peBulkDel"><i class="fa-solid fa-trash"></i> حذف المحدد</button></div>');
+    table = $tbl.DataTable({
         processing: true,
         serverSide: true,
+        autoWidth: false,
+        dom: 'rtip',
+        language: {processing:'جاري التحميل...', info:'عرض _START_–_END_ من _TOTAL_', infoEmpty:'لا توجد وظائف', infoFiltered:'', emptyTable:'لا توجد وظائف', zeroRecords:'لا توجد نتائج مطابقة', paginate:{previous:'السابق', next:'التالي'}},
+        pageLength: 10,
+        ordering: true,
         columns: [
-            {targets: 0,orderable: false,searchable: false,title: '<input id=select-all type=checkbox>'},
-            {targets: 1,className:'fild f1',title: 'اسم الوظيفة'},
-            {targets: 2,title: 'تحرير',orderable: false}
+            {orderable: false, searchable: false, className: 'pe-c1', title: '<input id=select-all type=checkbox class=pe-cb>'},
+            {className: 'pe-c2', title: 'الوظيفة'},
+            {className: 'pe-c3', title: 'المستخدمون'},
+            {orderable: false, className: 'pe-c4', title: 'الأقسام المسموحة'},
+            {orderable: false, className: 'pe-c5', title: 'إجراءات'}
         ],
-        columnDefs: [
-            {
-                targets: ['_all'],
-                className: 'mdc-data-table__cell text-nowarp text-center',
-            },
-        ],
-        ajax: {url:`${urlApi}?CONTROL=getlistUserGroup`,
-            type: 'GET',
-            async: true,
-        },
-	    
-        
+        order: [],
+        ajax: {url: `${urlApi}?CONTROL=getlistUserGroup`, type: 'GET', async: true,
+            data: function(d){ d.nouser = NOUSER; }}
     });
-    //tblGET(urlApi+'?CONTROL=getlistUserGroup');
+    $tbl.on('xhr.dt', function(e, settings, json){
+        if(json && json.stats){ $('#stRoles').text(json.stats.roles); $('#stUsers').text(json.stats.users); $('#stFree').text(json.stats.free); }
+        $('#peBulk').hide();
+    });
+    var qT; $(document).on('input','#peListQ',function(){ var v=this.value; clearTimeout(qT); qT=setTimeout(function(){ table.search(v).draw(); },300); });
+    $(document).on('click','.pe-lpill',function(){ $('.pe-lpill').removeClass('on'); $(this).addClass('on'); NOUSER=parseInt($(this).attr('data-n'),10); table.ajax.reload(); });
+    $(document).on('click','#peAdd',function(){ openEditor('new',''); });
+    function bulkBar(){ var n=$('#tbl tbody input.pe-cb:checked').length; $('#peBulk').toggle(n>0); $('#peBulkN').text('تم تحديد '+n+(n===1?' وظيفة':' وظائف')); }
+    $(document).on('change click','#tbl input.pe-cb, #select-all',function(){ setTimeout(bulkBar,0); });
+    $(document).on('click','#peBulkDel',function(){ $('#btnDelete').prop('disabled',false).trigger('click'); });
+    $(document).on('click','.pe-del1',function(){ $('#tbl tbody input.pe-cb').prop('checked',false); $('#select-all').prop('checked',false); var id=$(this).attr('data-id'); $('#tbl tbody input#'+id).prop('checked',true); $('#btnDelete').prop('disabled',false).trigger('click'); });
 
     /* ============ محرر الصلاحيات (بدون SweetAlert2) ============ */
     // ترتيب الأقسام والشاشات = ترتيب المنيو الجانبي
@@ -121,12 +140,13 @@ $(document).ready(function () {
     function paintAll(){paintNav();paintMain();}
 
     function openEditor(id, name){
+        id = (!id || id === 'new') ? 'new' : String(id);
         var data = sendRequest(urlControl,{'CONTROL':'permissionArray','data_id':id,'format':'json'});
         if(!data || typeof data!=='object' || !data.per){ Toast_fire(['e','تعذر تحميل الصلاحيات']); return; }
         PE = {id:id, per:data.per, lang:data.lang||{}, cur:0, q:'', onlySel:false, name:name||''};
         PE.secs = buildSections(PE.per, PE.lang);
         var $card = $('#tbl').closest('.card');
-        $card.hide();
+        $card.hide(); $('#peListHead,.pe-stats,.pe-ltools,#peBulk').hide();
         $('#permEditor').remove();
         $card.after(
          '<div id="permEditor"><div class="pe-top"><div><div class="pe-crumb">الإعدادات ‹ الهيكل الإداري</div><h2>'+(id==='new'?'إضافة وظيفة جديدة':'تعديل وظيفة')+'</h2></div>'+
@@ -137,7 +157,7 @@ $(document).ready(function () {
         paintAll();
         $('html,body').animate({scrollTop:0},150);
     }
-    function closeEditor(){ $('#permEditor').remove(); $('#tbl').closest('.card').show(); PE=null; if(window.table) table.columns.adjust(); }
+    function closeEditor(){ $('#permEditor').remove(); $('#tbl').closest('.card').show(); $('#peListHead,.pe-stats,.pe-ltools').show(); PE=null; }
 
     $(document).on('click','#btnNew',function(){ openEditor($(this).attr('data-id'), $(this).attr('data-name')||''); });
     $(document).on('click','#peCancel',closeEditor);
@@ -182,7 +202,7 @@ $(document).ready(function () {
     /* ============ حذف (تأكيد بدون SweetAlert2) ============ */
     $(document).on('click','#btnDelete',function(){
         var id=[], names=[];
-        $('tbody :checked').each(function(){ if($(this).attr('id')!=='select-all'){ id.push($(this).attr('id')); names.push($.trim($(this).parents('tr').children().eq(1).text())); } });
+        $('tbody :checked').each(function(){ if($(this).attr('id')!=='select-all'){ id.push($(this).attr('id')); names.push($.trim($(this).attr('data-name') || $(this).parents('tr').children().eq(1).text())); } });
         if(!id.length) return;
         var $ov=$('<div class="pe-ov"><div class="pe-dlg"><h4>هل أنت واثق من حذف الوظائف التالية؟</h4><ul>'+names.map(function(n){return '<li>'+esc(n)+'</li>';}).join('')+'</ul><div class="warn"><i class="fa-solid fa-triangle-exclamation"></i> في حال تأكيد الحذف لا يمكن استعادة البيانات مرة أخرى</div><div class="row2"><button type="button" class="pe-btn pe-cancel" data-a="no">إغلاق</button><button type="button" class="pe-btn pe-save" style="background:#dc3545" data-a="yes">تأكيد الحذف</button></div></div></div>').appendTo('body');
         $ov.on('click','[data-a]',function(){
