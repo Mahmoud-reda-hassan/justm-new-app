@@ -23,7 +23,8 @@
     function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
     function money(v) { return num(v).toLocaleString('en', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
     function stid() { var o = jget('newOrder', null); return o ? o.stoid : null; }
-    function img(p) { return esc((p && p.PRO_IMG_LINK) || '/img/default-150x150.png'); }
+    var NOIMG = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e7f1ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d4fb%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233d9bff%22/%3E%3Cstop offset=%221%22 stop-color=%22%230056b3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22400%22 height=%22300%22 fill=%22url%28%23g%29%22/%3E%3Ccircle cx=%22330%22 cy=%2250%22 r=%2270%22 fill=%22%23fff%22 opacity=%22.35%22/%3E%3Ccircle cx=%2260%22 cy=%22270%22 r=%2290%22 fill=%22%23fff%22 opacity=%22.3%22/%3E%3Cellipse cx=%22200%22 cy=%22232%22 rx=%2295%22 ry=%2212%22 fill=%22%230056b3%22 opacity=%22.15%22/%3E%3Cpath d=%22M110 120 200 78 290 120 290 205 200 245 110 205Z%22 fill=%22url%28%23b%29%22/%3E%3Cpath d=%22M110 120 200 162 290 120 200 78Z%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M200 162 200 245 110 205 110 120Z%22 fill=%22%231f78e0%22 opacity=%22.55%22/%3E%3Cpath d=%22M200 162 200 245 290 205 290 120Z%22 fill=%22%230056b3%22 opacity=%22.35%22/%3E%3Cpath d=%22M155 99 245 141%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.8%22/%3E%3C/svg%3E";
+    function img(p) { return esc((p && p.PRO_IMG_LINK) || NOIMG); }
     function toast(t, m) { if (typeof Toast_fire === 'function') Toast_fire([t, m]); }
     function optText(it) {
         var o = it && it.OPTION_TEXT;
@@ -319,7 +320,7 @@
     function flyTo(r, p) {
         var t = ($(window).width() > 900 ? $('#shopSide') : $('#shopBar'))[0]; if (!t) return;
         var tr = t.getBoundingClientRect(), f = document.createElement('img');
-        f.src = (p && p.PRO_IMG_LINK) || '/img/default-150x150.png'; f.className = 'shop-fly';
+        f.src = (p && p.PRO_IMG_LINK) || NOIMG; f.className = 'shop-fly';
         f.style.left = (r.left + r.width / 2 - 24) + 'px'; f.style.top = (r.top - 10) + 'px';
         document.body.appendChild(f);
         requestAnimationFrame(function () {
