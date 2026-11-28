@@ -1533,7 +1533,7 @@ $(document).on("click","#btnAddNewOrder",function(){
             $('#dateNaw').html(orderDate.toLocaleDateString('ar-EG', option1));	
 	        $("#editClientData").hide();
             z="<strong>اسم العميل : "+cookArr["uname"]+"</strong>";
-			if(cookArr["umail"]!==""){
+			if(cookArr["umail"]!=="" && cookArr["umail"]!=null && cookArr["umail"]!=="null" && cookArr["umail"]!=="undefined"){
                 z+="<br>البريد الالكتروني : "+cookArr["umail"];
             }
             z+="<br> الهاتف : "+cookArr["telstr"];
@@ -2124,7 +2124,7 @@ if( Go ==="NewOrder" &&
 				$('#addorderform').show();
 				$('#dateNaw').html(String(orderDate.toLocaleDateString('ar-EG', option1)));	
 				z ="<strong> اسم العميل : "+new_order["uname"]+"</strong>";
-				if(new_order["umail"]!==""){
+				if(new_order["umail"]!=="" && new_order["umail"]!=null && new_order["umail"]!=="null"){
 					z+="<br>البريد الإلكتروني"+new_order["umail"];
 				}
 				z+="<br>الهاتف : "+new_order["telstr"];
