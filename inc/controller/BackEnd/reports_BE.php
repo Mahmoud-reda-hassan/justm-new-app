@@ -1783,7 +1783,7 @@ class reports_BE {
 			$where = ["(co.RETURNS IS NULL OR co.RETURNS = 0)", "((co.CUST_STAT = 'DELIVERED' AND co.ORDER_STATUSE IN (4,5)) OR co.CUST_STAT = 'FREEZE')"];
 			$having = ' HAVING ReturnQty > 0';
 		} elseif ($kind === 'financial') {
-			$where = ["co.CUST_STAT = 'DELIVERED'", "co.ORDER_STATUSE IN (4,5)", "o.ORDER_SUCCESS = 0"];
+			$where = ["co.CUST_STAT = 'DELIVERED'", "co.ORDER_STATUSE IN (3,4,5)", "o.ORDER_SUCCESS = 0"];   // 3 تسليم كامل، 4 جزئي، 5 مرفوض
 		} else {
 			$where = ["co.CUST_STAT = 'WAITING'"];
 		}
@@ -1815,7 +1815,7 @@ class reports_BE {
 				o.SHIPPING_VAL,
 				CONCAT(u.FORENAME, ' ', u.LASTNAME) AS Courier,
 				DATE(o.SHIPPING_DATE) AS ShipDate,
-				CASE WHEN co.CUST_STAT = 'FREEZE' THEN 'مجمّد' WHEN co.CUST_STAT = 'WAITING' THEN 'قيد الشحن' WHEN co.ORDER_STATUSE = 5 THEN 'مرفوض' ELSE 'تم التسليم' END AS Status,
+				CASE WHEN co.CUST_STAT = 'FREEZE' THEN 'مجمّد' WHEN co.CUST_STAT = 'WAITING' THEN 'قيد الشحن' WHEN co.ORDER_STATUSE = 5 THEN 'مرفوض' WHEN co.ORDER_STATUSE = 4 THEN 'تسليم جزئي' ELSE 'تم التسليم' END AS Status,
 				(SELECT IFNULL(SUM(cp.QTY - cp.DELIVERED_QTY), 0) FROM custody_product cp WHERE cp.ORDER_ID = o.ORDER_ID AND cp.USER_ID = co.USER_ID) AS ReturnQty
 			FROM custody_orders co
 			JOIN orders o ON o.ORDER_ID = co.ORDER_ID
