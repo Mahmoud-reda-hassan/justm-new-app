@@ -273,3 +273,8 @@ body.shop-ui .ss-head{height:150px}
 .sv-row button{width:50px;height:50px;flex:none;border:1px solid var(--sline);background:#fff;border-radius:12px;color:var(--sp);font-size:16px}
 .shop-swal .swal2-confirm{background:var(--sp)!important;border-radius:10px!important;box-shadow:none!important}
 .shop-swal .swal2-cancel{border-radius:10px!important}
+.shop-subcats{flex:0 0 100%;display:flex;gap:6px;overflow-x:auto;padding-top:6px;border-top:1px dashed var(--sline);margin-top:2px}
+.shop-chip.sub{font-size:12px;padding:4px 11px;background:#f8f9fa}
+.shop-chip.sub.on{background:var(--sp);color:#fff}
+.shop-cats:has(.shop-subcats){flex-wrap:wrap;overflow:visible}
+.shop-cats:has(.shop-subcats)>.shop-chip{flex:none}

@@ -1454,6 +1454,7 @@ class Products_tbl {
 								A.CAT_ID,
 								C.CAT_NAME,
 								C.CAT_PARENT,
+								PC.CAT_NAME AS PARENT_NAME,
 								A.PRO_NAME,
 								A.PRO_VISBLE,
 								A.PER_BOOKING,
@@ -1467,6 +1468,7 @@ class Products_tbl {
 						FROM PRODUCTS A
 						LEFT JOIN PRODUCT_CODES B ON B.PRODUCT_ID = A.PRO_ID
 						LEFT JOIN PRODUCT_CATEGORY C ON C.CAT_ID = A.CAT_ID
+						LEFT JOIN PRODUCT_CATEGORY PC ON PC.CAT_ID = C.CAT_PARENT AND C.CAT_PARENT <> 0
 						LEFT JOIN STORES_PRODUCT D ON B.PRO_CODE = D.PRO_CODE
 						LEFT JOIN ORDER_PRODUCT E ON B.PRO_CODE = E.PRO_CODE
 						LEFT JOIN ('.$sqlQuery.') F ON A.PRO_ID = F.XPRO_ID 
@@ -1475,6 +1477,7 @@ class Products_tbl {
 								A.CAT_ID,
 								C.CAT_NAME,
 								C.CAT_PARENT,
+								PC.CAT_NAME,
 								A.PRO_NAME,
 							    A.PRO_VISBLE,
 								A.PER_BOOKING,
@@ -1546,6 +1549,8 @@ class Products_tbl {
                 $row['PRO_NAME']        = $record['PRO_NAME'];
                 $row['CAT_ID']          = $record['CAT_ID'];
                 $row['CAT_NAME']        = $record['CAT_NAME'];
+                $row['PARENT_ID']       = ($record['CAT_PARENT'] == '0') ? null : $record['CAT_PARENT'];
+                $row['PARENT_NAME']     = $record['PARENT_NAME'];
                 $row['PRO_VISBLE']      = $record['PRO_VISBLE'];
                 $row['PER_BOOKING']     = $record['PER_BOOKING'];
                 $row['PRO_DESCRIPTION'] = $record['PRO_DESCRIPTION'];
