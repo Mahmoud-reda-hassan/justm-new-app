@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 class User_group_tbl {
     private $Tablename = "USER_GRUOP";
     public $user_group_id;
@@ -14,21 +15,22 @@ class User_group_tbl {
     	$uid = $_SESSION['USER_ID'];
         $sqlQuery = "SELECT A.*,COUNT(B.USER_ID) AS COUNT_USER,B.USER_GRUOP_ID AS UGID FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ";
         if (!empty($_GET["search"]["value"])) {
-            $sqlQuery .= ' where (A.USER_GRUOP_ID LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR A.USER_GRUOP_NAME LIKE "%'.$_GET["search"]["value"].'%") ';
+            $sv = SqlSafe::str($_GET["search"]["value"]);
+            $sqlQuery .= ' where (A.USER_GRUOP_ID LIKE "%'.$sv.'%" ';
+            $sqlQuery .= ' OR A.USER_GRUOP_NAME LIKE "%'.$sv.'%") ';
         }
         // Group by sqlQuery
         $sqlQuery .= ' GROUP BY A.USER_GRUOP_ID, A.USER_GROUP_PARENT,A.USER_GRUOP_NAME,A.USER_SCRIPT,B.USER_GRUOP_ID ';
         // Order by sqlQuery
         if (!empty($_GET["order"])) {
         	$columnsArray=['A.USER_GRUOP_NAME','A.USER_GRUOP_NAME'];
-            $sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+            $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray, $_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
         } else {
             $sqlQuery .= ' ORDER BY USER_GRUOP_ID DESC ';
         }
         // LIMIT data sqlQuery
         if (!empty($_GET["length"]) && $_GET["length"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start'] ?? 0) . ', ' . SqlSafe::int($_GET['length']) . ' ';
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();
@@ -45,7 +47,7 @@ class User_group_tbl {
             }
             $rows = array();
             if ($record['COUNT_USER'] <= 0) {
-                $rows[] = '<input id="'.$record['USER_GRUOP_ID'].'" data-name="'.$record["USER_GRUOP_NAME"].'" type="checkbox">';
+                $rows[] = '<input id="'.$record['USER_GRUOP_ID'].'" data-name="'.htmlspecialchars($record["USER_GRUOP_NAME"], ENT_QUOTES).'" type="checkbox">';
             } else {
                 $rows[] = '#';
             }
@@ -53,7 +55,7 @@ class User_group_tbl {
             if ($record['USER_GRUOP_ID'] === 1 && $record['UGID'] !== 1) {
                 $rows[] = "<button type='button' class='btn btn-primary btn-xs btnEdit' disabled><i class='fas fa-edit'></i></button>";
             } else {
-                $rows[] = "<button id='btnNew' type='button' data-id='".$record["USER_GRUOP_ID"]."' data-name='".$record["USER_GRUOP_NAME"]."' class='btn btn-primary btn-xs btnEdit'><i class='fas fa-edit'></i></button>";
+                $rows[] = "<button id='btnNew' type='button' data-id='".$record["USER_GRUOP_ID"]."' data-name='".htmlspecialchars($record["USER_GRUOP_NAME"], ENT_QUOTES)."' class='btn btn-primary btn-xs btnEdit'><i class='fas fa-edit'></i></button>";
             }
             $records[] = $rows;
         }
@@ -116,12 +118,19 @@ class User_group_tbl {
         }
     }
     public function deleteUserGroup() {
-        $sqlQuery = 'DELETE FROM `USER_GRUOP` WHERE  FIND_IN_SET (`USER_GRUOP_ID`, ? ) ';
-        $this->user_group_id = htmlspecialchars(strip_tags($this->user_group_id));
+        // قائمة أرقام صحيحة فقط (القيمة المرسلة مثل "3,5") - كل رقم يُربط على حدة
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)$this->user_group_id)), function ($v) { return $v > 0; })));
+        if (count($ids) === 0) {
+            echo json_encode(['e', 'لم يتم تحديد وظائف للحذف']);
+            return;
+        }
+        $sqlQuery = 'DELETE FROM `USER_GRUOP` WHERE `USER_GRUOP_ID` IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ';
         try {
             $this->conn->beginTransaction();
             $stmt = $this->conn->prepare($sqlQuery);
-            $stmt->bindValue(1, $this->user_group_id, PDO::PARAM_INT);
+            foreach ($ids as $k => $idv) {
+                $stmt->bindValue($k + 1, $idv, PDO::PARAM_INT);
+            }
             if ($stmt->execute()) {
                 if ($stmt->rowCount() > 0) {
                     $this->conn->commit();

@@ -99,6 +99,7 @@ $(document).ready(function () {
 					}
 					if(msg!==""){
 					    Swal.showValidationMessage("<ul>"+msg+"</ul>");
+					    return false;
 					}
 					let datareturn = sendRequest(urlControl,ajaxpar)
 					if(datareturn[2]=="23000"){
