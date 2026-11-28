@@ -54,11 +54,13 @@ class User_group_tbl {
             $sv = SqlSafe::str($_GET["search"]["value"]);
             $where[] = '(A.USER_GRUOP_ID LIKE "%'.$sv.'%" OR A.USER_GRUOP_NAME LIKE "%'.$sv.'%")';
         }
-        $base = "SELECT A.USER_GRUOP_ID, A.USER_GROUP_PARENT, A.USER_GRUOP_NAME, A.USER_SCRIPT, COUNT(B.USER_ID) AS COUNT_USER FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ";
-        if ($where) { $base .= ' WHERE '.implode(' AND ', $where).' '; }
-        $base .= ' GROUP BY A.USER_GRUOP_ID, A.USER_GROUP_PARENT, A.USER_GRUOP_NAME, A.USER_SCRIPT ';
-        if (!empty($_GET['nouser'])) { $base .= ' HAVING COUNT(B.USER_ID) = 0 '; }
-        $sqlQuery = $base;
+        // استعلام خفيف: بدون JOIN ولا GROUP BY على عمود الصلاحيات الكبير (عدّاد المستخدمين عبر استعلام فرعي مفهرس)
+        $cntSub = '(SELECT COUNT(*) FROM USERS B WHERE B.USER_GRUOP_ID = A.USER_GRUOP_ID)';
+        if (!empty($_GET['nouser'])) {
+            $where[] = 'NOT EXISTS (SELECT 1 FROM USERS B WHERE B.USER_GRUOP_ID = A.USER_GRUOP_ID)';
+        }
+        $whereSql = $where ? ' WHERE '.implode(' AND ', $where).' ' : '';
+        $sqlQuery = "SELECT A.USER_GRUOP_ID, A.USER_GROUP_PARENT, A.USER_GRUOP_NAME, A.USER_SCRIPT, ".$cntSub." AS COUNT_USER FROM ". $this->Tablename ." AS A ".$whereSql;
         if (!empty($_GET["order"])) {
             $columnsArray = ['A.USER_GRUOP_NAME','A.USER_GRUOP_NAME','COUNT_USER','A.USER_GRUOP_NAME','A.USER_GRUOP_NAME'];
             $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray, $_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
@@ -70,12 +72,16 @@ class User_group_tbl {
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();
-        $displayRecords = (int)$this->conn->query('SELECT COUNT(*) FROM ('.$base.') T')->fetchColumn();
-        // إحصائيات (كل الوظائف المرئية)
+        $displayRecords = (int)$this->conn->query('SELECT COUNT(*) FROM '.$this->Tablename.' AS A '.$whereSql)->fetchColumn();
+        // إحصائيات: تمريرة واحدة على جدول المستخدمين
         $stats = array('roles' => 0, 'users' => 0, 'free' => 0);
-        $stSql = "SELECT A.USER_GRUOP_ID, COUNT(B.USER_ID) AS C FROM ". $this->Tablename ." AS A LEFT JOIN USERS AS B ON A.USER_GRUOP_ID = B.USER_GRUOP_ID ".($uid > 1 ? ' WHERE A.USER_GROUP_PARENT <> 1 ' : '')." GROUP BY A.USER_GRUOP_ID";
-        foreach ($this->conn->query($stSql)->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $stats['roles']++; $stats['users'] += (int)$r['C']; if ((int)$r['C'] === 0) { $stats['free']++; }
+        $cnts = array();
+        foreach ($this->conn->query('SELECT USER_GRUOP_ID, COUNT(*) AS C FROM USERS GROUP BY USER_GRUOP_ID')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cnts[(int)$r['USER_GRUOP_ID']] = (int)$r['C'];
+        }
+        foreach ($this->conn->query('SELECT USER_GRUOP_ID FROM '.$this->Tablename.($uid > 1 ? ' WHERE USER_GROUP_PARENT <> 1' : ''))->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $c = isset($cnts[(int)$r['USER_GRUOP_ID']]) ? $cnts[(int)$r['USER_GRUOP_ID']] : 0;
+            $stats['roles']++; $stats['users'] += $c; if ($c === 0) { $stats['free']++; }
         }
         $colors = array('#007bff','#6f42c1','#28a745','#fd7e14','#17a2b8','#e83e8c','#6c757d','#20c997');
         $records = array();
