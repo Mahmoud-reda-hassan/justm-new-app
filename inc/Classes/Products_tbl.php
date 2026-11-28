@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  Products Database Table
 **==============================================*/
@@ -1055,22 +1056,22 @@ class Products_tbl {
                                 D.STO_QTY ";
 
         if (!empty($_POST["search"]["value"])) {
-            $sqlQuery .= ' having (C.CAT_NAME LIKE     "%'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR A.PRO_NAME LIKE          "%'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR MIN(B.CODE_PRICE) LIKE   "'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR MAX(B.CODE_PRICE) LIKE   "'.$_POST["search"]["value"].'%") ';
+            $sqlQuery .= ' having (C.CAT_NAME LIKE     "%'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR A.PRO_NAME LIKE          "%'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR MIN(B.CODE_PRICE) LIKE   "'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR MAX(B.CODE_PRICE) LIKE   "'.SqlSafe::str($_POST["search"]["value"]).'%") ';
 
         }
         
         $columnsArray = ['A.PRO_NAME','C.CAT_NAME','D.STO_QTY'];
         if (!empty($_POST["order"])) {
-            $sqlQuery .= ' ORDER BY '.$columnsArray[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
+            $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_POST['order']['0']['column']).' '.SqlSafe::dir($_POST['order']['0']['dir']).' ';
         } else {
             $sqlQuery .= ' ORDER BY A.PRO_ID DESC ';
         }
 
         if (!empty($_POST["length"]) && $_POST["length"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_POST['start'] . ', ' . $_POST['length'] . ' ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_POST['start']) . ', ' . SqlSafe::int($_POST['length']) . ' ';
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();
@@ -1446,7 +1447,7 @@ class Products_tbl {
         $sqlQuery  = 'SELECT PRO_ID AS XPRO_ID, PER_BOOKING   FROM PRODUCTS WHERE PRO_VISBLE <> 0 ORDER BY PRO_ID  ';
 		
 		if (!empty($_POST["start"]) && $_POST["start"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_POST['start'] . ', 1000000 ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_POST['start']) . ', 1000000 ';
         }
         
 		$sqlQuery0 = 'SELECT A.PRO_ID,
@@ -1505,7 +1506,7 @@ class Products_tbl {
                         ORDER BY PRODUCT_CODE,OPTION_VALUE_ID ";
 		$orderidx ="";
 		if(isset($_GET['orderid']) && $_GET['orderid'] != 'undefined' && $_GET['orderid'] !=''){
-		    $orderidx=" AND A.ORDER_ID <> ".$_GET['orderid'];
+		    $orderidx=" AND A.ORDER_ID <> ".SqlSafe::int($_GET['orderid']);
 		}
 		$sqlQuery3 = " SELECT A.STO_ID, 
 							 C.PRODUCT_ID, 
