@@ -100,7 +100,7 @@
         var tot = tp + num(o.shipval);
         $('#orderprice').text(tp.toFixed(2));
         $('#ordertotal').text(tot.toFixed(2));
-        $('#shopCount').text(n);
+        $('#shopCount').text(n);$('#shopItemsN').text(Object.keys(items).length);
         $('#shopBarCount').text(n);
         $('#shopBarTotal').text(money(n > 0 ? tot : 0) + ' ج');$('#shopTopCount').text(n);
     }
@@ -325,6 +325,41 @@
         });
     };
 
+    /* إعادة ترتيب لوحة السلة (نفس العناصر والمعرّفات — أزرار التعديل داخل البطاقات بدل أشرطة مستقلة) */
+    function restructureSide($form) {
+        var $inv = $form.find('.invoice').first(), $info = $inv.find('.invoice-info').first();
+        if (!$inv.length || !$info.length) return;
+        // 1) صف الأسعار في سطر واحد، وزر تعديل الشحن في آخر السطر
+        var ship = $('#shipping_rate').html() || '', tp = $('#orderprice').text() || '0.00', tt = $('#ordertotal').html() || '',
+            $editShip = $('#edit_shipping').detach();
+        var $sumRow = $('#orderprice').closest('.row');
+        var $prices = $('<div id="shopPrices" class="shop-prices"><div class="spc"><small>قيمة الفاتورة</small><b id="orderprice">' + esc(tp) + '</b></div>' +
+            '<div class="spc"><small>الشحن</small><b id="shipping_rate">' + ship + '</b></div>' +
+            '<div class="spc tot"><small>الإجمالي</small><b id="ordertotal">' + tt + '</b></div><span class="sp-end"></span></div>');
+        $sumRow.remove();
+        $prices.find('.sp-end').append($editShip);
+        $('#shopSide .shop-side-h').after($prices);
+        // 2) بطاقة العميل: زر التعديل داخل البطاقة نفسها
+        var $cust = $('<div class="sc-card sc-cust"></div>'), $editCli = $form.find('.editcliOrder').detach();
+        $cust.append($editCli).append($('#clientStatuse').closest('address').detach());
+        // 3) سطر الشحن: النص + زر التعديل في آخر السطر
+        var $ship = $('<div class="sc-line sc-ship"></div>');
+        $ship.append($('#shippingdate').detach()).append($form.find('.edit_shippingDate').detach());
+        // 4) سطر الملاحظات: النص + أزرار الحذف والتعديل في آخر السطر
+        var $note = $('<div class="sc-line sc-note"></div>');
+        $note.append($('#clientComment').detach()).append($('<span class="sc-btns"></span>').append($form.find('.del_clientComment').detach()).append($form.find('.edit_clientComment').detach()));
+        $info.removeClass('row').addClass('shop-info').empty().append($cust).append($ship).append($note);
+        // 5) منطقة الأصناف: صندوق واضح بعنوان وتمرير داخلي
+        var $tw = $inv.find('.table-responsive-sm').first(), $itemsRow = $tw.closest('.row');
+        var $box = $('<section class="shop-items" aria-label="أصناف الأمر"><header><span>🛒 الأصناف <b id="shopItemsN">0</b></span><button type="button" id="shopAddMore">+ إضافة صنف</button></header><div class="si-body"></div></section>');
+        $box.find('.si-body').append($tw.detach());
+        $itemsRow.empty().append($box);
+    }
+    $(document).on('click', '#shopAddMore', function () {
+        $('#shopSide').removeClass('open'); $('body').removeClass('shop-lock');
+        var el = document.getElementById('shopSearch'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus({ preventScroll: true }); }
+    });
+
     /* ---------- بناء الواجهة ---------- */
     function build() {
         var $form = $('#addorderform');
@@ -338,6 +373,7 @@
         $wrap.before($layout);
         $layout.append($main).append($side);
         $side.append($wrap);
+        restructureSide($form);
         $('body').append('<div id="shopOv" class="shop-ov"><div id="shopSheet" class="shop-sheet" role="dialog" aria-modal="true"></div></div>' +
             '<button type="button" id="shopBar" class="shop-bar"><span>السلة (<b id="shopBarCount">0</b>)</span><span id="shopBarTotal">0 ج</span></button>');
         $('#itemorder #addPorduct td label').text('+ إضافة صنف');
