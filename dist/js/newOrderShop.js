@@ -10,7 +10,7 @@
     'use strict';
     if (!$ || new URLSearchParams(location.search).get('legacy') === '1') return;
 
-    var SH = { cat: 'all', q: '', loaded: false, loading: false, cur: null, edit: null, sel: {}, code: null, av: 0 };
+    var SH = { grp: 'all', cat: 'all', q: '', loaded: false, loading: false, cur: null, edit: null, sel: {}, code: null, av: 0 };
 
     /* ---------- أدوات ---------- */
     function esc(s) {
@@ -63,21 +63,33 @@
         if (tot <= 5) return ['lo', 'متبقي ' + tot + ' فقط'];
         return ['ok', 'متوفر'];
     }
+    function grpOf(p) { return p.PARENT_ID ? String(p.PARENT_ID) : String(p.CAT_ID); }
+    function grpName(p) { return p.PARENT_ID ? (p.PARENT_NAME || p.CAT_NAME) : p.CAT_NAME; }
     function paintCats() {
-        var seen = {}, h = '<button type="button" class="shop-chip' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">الكل</button>';
-        Object.keys(products()).forEach(function (id) {
-            var p = products()[id];
-            if (!seen[p.CAT_ID]) {
-                seen[p.CAT_ID] = 1;
-                h += '<button type="button" class="shop-chip' + (String(SH.cat) === String(p.CAT_ID) ? ' on' : '') + '" data-cat="' + esc(p.CAT_ID) + '">' + esc(p.CAT_NAME) + '</button>';
-            }
+        var groups = {}, kids = {}, P = products();
+        Object.keys(P).forEach(function (id) {
+            var p = P[id], g = grpOf(p);
+            groups[g] = grpName(p);
+            if (p.PARENT_ID) { (kids[g] = kids[g] || {})[p.CAT_ID] = p.CAT_NAME; }
         });
+        var h = '<button type="button" class="shop-chip' + (SH.grp === 'all' ? ' on' : '') + '" data-grp="all">الكل</button>';
+        Object.keys(groups).forEach(function (g) {
+            h += '<button type="button" class="shop-chip' + (String(SH.grp) === g ? ' on' : '') + '" data-grp="' + esc(g) + '">' + esc(groups[g]) + '</button>';
+        });
+        if (SH.grp !== 'all' && kids[SH.grp]) {
+            h += '<div class="shop-subcats"><button type="button" class="shop-chip sub' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">كل ' + esc(groups[SH.grp]) + '</button>';
+            Object.keys(kids[SH.grp]).forEach(function (c) {
+                h += '<button type="button" class="shop-chip sub' + (String(SH.cat) === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(kids[SH.grp][c]) + '</button>';
+            });
+            h += '</div>';
+        }
         $('#shopCats').html(h);
     }
     function paintGrid() {
         var sid = stid(), q = SH.q.toLowerCase(), h = '', n = 0, d = 0;
         Object.keys(products()).forEach(function (id) {
             var p = products()[id];
+            if (SH.grp !== 'all' && grpOf(p) !== String(SH.grp)) return;
             if (SH.cat !== 'all' && String(p.CAT_ID) !== String(SH.cat)) return;
             var codes = Object.keys(p.CODES || {}).join(' ');
             if (q && (p.PRO_NAME + ' ' + p.CAT_NAME + ' ' + codes).toLowerCase().indexOf(q) < 0) return;
@@ -472,7 +484,10 @@
             '<button type="button" id="shopBar" class="shop-bar"><span><i class="fa-solid fa-cart-shopping"></i> السلة (<b id="shopBarCount">0</b>)</span><span id="shopBarTotal">0 ج</span></button>');
         $('#itemorder #addPorduct td label').text('+ إضافة صنف');
         $(document).on('input', '#shopSearch', function () { SH.q = this.value; paintGrid(); });
-        $(document).on('click', '#shopCats .shop-chip', function () { SH.cat = $(this).data('cat'); paintCats(); paintGrid(); });
+        $(document).on('click', '#shopCats .shop-chip', function () {
+            if ($(this).is('[data-grp]')) { SH.grp = String($(this).data('grp')); SH.cat = 'all'; } else { SH.cat = String($(this).data('cat')); }
+            paintCats(); paintGrid();
+        });
         $(document).on('click', '#shopGrid .shop-card:not(.is-out)', function () { openSheet($(this).data('pid')); });
         $(document).on('click', '#shopBar, #shopTopCart', function () { $('#shopSide').addClass('open'); $('body').addClass('shop-lock'); });
         $(document).on('click', '#shopSideClose', function () { $('#shopSide').removeClass('open'); $('body').removeClass('shop-lock'); });
