@@ -74,15 +74,16 @@
         });
         var h = '<button type="button" class="shop-chip' + (SH.grp === 'all' ? ' on' : '') + '" data-grp="all">الكل</button>';
         Object.keys(groups).forEach(function (g) {
-            h += '<button type="button" class="shop-chip' + (String(SH.grp) === g ? ' on' : '') + '" data-grp="' + esc(g) + '">' + esc(groups[g]) + '</button>';
+            var on = String(SH.grp) === g;
+            h += '<button type="button" class="shop-chip' + (on ? ' on' : '') + '" data-grp="' + esc(g) + '">' + esc(groups[g]) + (on && kids[g] ? ' <i class="fa-solid fa-angles-left"></i>' : '') + '</button>';
+            if (on && kids[g]) {
+                h += '<span class="shop-sep"></span><button type="button" class="shop-chip sub' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">الكل</button>';
+                Object.keys(kids[g]).forEach(function (c) {
+                    h += '<button type="button" class="shop-chip sub' + (String(SH.cat) === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(kids[g][c]) + '</button>';
+                });
+                h += '<span class="shop-sep"></span>';
+            }
         });
-        if (SH.grp !== 'all' && kids[SH.grp]) {
-            h += '<div class="shop-subcats"><button type="button" class="shop-chip sub' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">كل ' + esc(groups[SH.grp]) + '</button>';
-            Object.keys(kids[SH.grp]).forEach(function (c) {
-                h += '<button type="button" class="shop-chip sub' + (String(SH.cat) === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(kids[SH.grp][c]) + '</button>';
-            });
-            h += '</div>';
-        }
         $('#shopCats').html(h);
     }
     function paintGrid() {
