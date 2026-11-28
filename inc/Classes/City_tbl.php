@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  City Database Table
 **==============================================*/
@@ -28,11 +29,11 @@ class City_tbl {
 		                    LEFT JOIN ADDRESSES C 
 		                        ON A.CI_ID = C.CITY_ID ';
 		if(!empty($_GET["search"]["value"])){
-			$sqlQuery .= ' WHERE (A.CI_ID LIKE   "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.CI_NAME LIKE     "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.CI_NAME_EN LIKE  "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR B.GOV_NAME LIKE      "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR B.GOV_NAME_EN LIKE   "%'.$_GET["search"]["value"].'%") ';
+			$sqlQuery .= ' WHERE (A.CI_ID LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.CI_NAME LIKE     "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.CI_NAME_EN LIKE  "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR B.GOV_NAME LIKE      "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR B.GOV_NAME_EN LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		}
 		$sqlQuery .= ' GROUP BY 
 		               A.CI_ID, 
@@ -44,12 +45,12 @@ class City_tbl {
 		               A.ZONE_ID ';
 		if(!empty($_GET["order"])){
 			$columnsArr=['A.CI_ID','A.CI_NAME','A.CI_NAME_EN','B.GOV_NAME' , 'B.GOV_NAME_EN'];
-			$sqlQuery .= ' ORDER BY '.$columnsArr[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+			$sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArr,$_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		} else {
 			$sqlQuery .= ' ORDER BY GOV_ID DESC ';
 		}
 		if(!empty($_GET["length"]) && $_GET["length"] != -1){
-			$sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ' ;
+			$sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ' ;
 		}
 		$stmt = $this->conn->prepare($sqlQuery);
 		$stmt->execute();

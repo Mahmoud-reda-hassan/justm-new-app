@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  ProductOption Table From Database
 **==============================================*/
@@ -31,22 +32,22 @@ class ProductOption_tbl {
 							ON B.ID = C.OPTION_VALUE_ID
 						  ';
 		    if(!empty($_GET["search"]["value"])){
-			    $sqlQuery .= ' WHERE (A.OPTION_ID LIKE "%'.$_GET["search"]["value"].'%" ';
-			    $sqlQuery .= ' OR A.OPTION_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-			    $sqlQuery .= ' OR B.VALUE LIKE "%'.$_GET["search"]["value"].'%") ';
+			    $sqlQuery .= ' WHERE (A.OPTION_ID LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			    $sqlQuery .= ' OR A.OPTION_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			    $sqlQuery .= ' OR B.VALUE LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		    }
 			// Group by sqlQuery
 		    $sqlQuery .= ' GROUP BY A.OPTION_ID ,A.OPTION_NAME ,B.VALUE,B.ID ,A.OPTION_TYPE ';
 	        // Order by sqlQuery
 	        if(!empty($_GET["order"])){
 	        	$columnsArray = ['A.OPTION_ID', 'A.OPTION_NAME', 'B.VALUE'];
-			    $sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+			    $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		    } else {
 			    $sqlQuery .= ' ORDER BY A.OPTION_ID DESC ';
 		    }
 	        // LIMIT data sqlQuery
 		    if(!empty($_GET["length"]) && $_GET["length"] != -1){
-			    $sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ' ;
+			    $sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ' ;
 		    }
 		    $stmt = $this->conn->prepare($sqlQuery);
 		    $stmt->execute();
