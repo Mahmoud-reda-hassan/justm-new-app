@@ -1,0 +1,358 @@
+/*=====================================================================
+ * newOrderShop.js — واجهة "المتجر" لشاشة أمر البيع (NewOrder / EditOrder)
+ *
+ * - لا تغيّر طريقة الحفظ: نفس مفاتيح localStorage (newOrder / itemarr / orderlog)
+ *   ونفس شكل بيانات الصنف، ونفس طلب addOrder / updateOrder.
+ * - خطوة العميل (بحث / تسجيل عميل جديد) تبقى كما هي في sreach_client.js.
+ * - لإيقافها والرجوع للشاشة القديمة: أضف  &legacy=1  إلى الرابط.
+ *===================================================================*/
+(function ($) {
+    'use strict';
+    if (!$ || new URLSearchParams(location.search).get('legacy') === '1') return;
+
+    var SH = { cat: 'all', q: '', loaded: false, loading: false, cur: null, edit: null, sel: {}, code: null, av: 0 };
+
+    /* ---------- أدوات ---------- */
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+    function jset(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+    function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function money(v) { return num(v).toLocaleString('en', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+    function stid() { var o = jget('newOrder', null); return o ? o.stoid : null; }
+    function img(p) { return esc((p && p.PRO_IMG_LINK) || '/img/default-150x150.png'); }
+    function toast(t, m) { if (typeof Toast_fire === 'function') Toast_fire([t, m]); }
+    function optText(it) {
+        var o = it && it.OPTION_TEXT;
+        return o && typeof o === 'object' ? Object.keys(o).map(function (k) { return o[k]; }).join(' | ') : '';
+    }
+    function codeStock(code, sid) {
+        var s = code && code.STORSQTY ? num(code.STORSQTY[sid]) : 0;
+        return s;
+    }
+    function isBooking(code, p) { return (code && code.BOOKING == 1) || (p && p.PER_BOOKING == 1); }
+
+    /* ---------- تحميل المنتجات ---------- */
+    function loadProductsAsync(cb) {
+        if (SH.loaded) { cb(); return; }
+        if (SH.loading) return;
+        SH.loading = true;
+        var o = jget('newOrder', {}) || {};
+        var url = urlApi + '?CONTROL=ProductsData&start=0&sttype=' + encodeURIComponent(typeof ordertype !== 'undefined' ? ordertype : '') +
+            (o.order_id ? '&orderid=' + encodeURIComponent(o.order_id) : '');
+        $.ajax({ url: url, dataType: 'json', cache: false }).done(function (r) {
+            if (r && r.PRODUCT) {
+                window.productData = r.PRODUCT;
+                SH.loaded = true;
+                SH.loading = false;
+                cb();
+            } else { SH.loading = false; $('#shopGrid').html('<div class="shop-empty">تعذر تحميل المنتجات</div>'); }
+        }).fail(function () { SH.loading = false; $('#shopGrid').html('<div class="shop-empty">تعذر تحميل المنتجات — تحقق من الاتصال</div>'); });
+    }
+    function products() { return window.productData && typeof window.productData === 'object' ? window.productData : {}; }
+
+    /* ---------- الكتالوج ---------- */
+    function stockLabel(p, sid) {
+        var tot = 0, book = p.PER_BOOKING == 1;
+        Object.keys(p.CODES || {}).forEach(function (k) { tot += codeStock(p.CODES[k], sid); });
+        if (tot <= 0 && !book) return ['no', 'غير متوفر'];
+        if (tot <= 0 && book) return ['lo', 'يُشحن عند التوفر'];
+        if (tot <= 5) return ['lo', 'متبقي ' + tot + ' فقط'];
+        return ['ok', 'متوفر'];
+    }
+    function paintCats() {
+        var seen = {}, h = '<button type="button" class="shop-chip' + (SH.cat === 'all' ? ' on' : '') + '" data-cat="all">الكل</button>';
+        Object.keys(products()).forEach(function (id) {
+            var p = products()[id];
+            if (!seen[p.CAT_ID]) {
+                seen[p.CAT_ID] = 1;
+                h += '<button type="button" class="shop-chip' + (String(SH.cat) === String(p.CAT_ID) ? ' on' : '') + '" data-cat="' + esc(p.CAT_ID) + '">' + esc(p.CAT_NAME) + '</button>';
+            }
+        });
+        $('#shopCats').html(h);
+    }
+    function paintGrid() {
+        var sid = stid(), q = SH.q.toLowerCase(), h = '', n = 0, d = 0;
+        Object.keys(products()).forEach(function (id) {
+            var p = products()[id];
+            if (SH.cat !== 'all' && String(p.CAT_ID) !== String(SH.cat)) return;
+            var codes = Object.keys(p.CODES || {}).join(' ');
+            if (q && (p.PRO_NAME + ' ' + p.CAT_NAME + ' ' + codes).toLowerCase().indexOf(q) < 0) return;
+            var st = stockLabel(p, sid), price = (p.MINPRICE == p.MAXPRICE) ? money(p.MAXPRICE) : money(p.MINPRICE) + ' - ' + money(p.MAXPRICE);
+            h += '<div class="shop-card' + (st[0] === 'no' ? ' is-out' : '') + '" data-pid="' + esc(id) + '" style="animation-delay:' + Math.min(d++ * 40, 600) + 'ms">' +
+                '<div class="shop-img"><img loading="lazy" src="' + img(p) + '" alt=""></div>' +
+                '<div class="shop-cb"><h4>' + esc(p.PRO_NAME) + '</h4><div class="shop-pr">' + price + ' ج</div>' +
+                '<div class="shop-st ' + st[0] + '">' + st[1] + '</div>' +
+                '<button type="button" class="shop-pick" ' + (st[0] === 'no' ? 'disabled' : '') + '>' + (st[0] === 'no' ? 'غير متاح' : 'اختيار') + '</button></div></div>';
+            n++;
+        });
+        $('#shopGrid').html(h || '<div class="shop-empty">لا توجد منتجات مطابقة</div>');
+    }
+    function refreshCatalog() { loadProductsAsync(function () { paintCats(); paintGrid(); }); }
+
+    /* ---------- السلة ---------- */
+    function updateTotals(items) {
+        var o = jget('newOrder', {}) || {}, tp = 0, n = 0;
+        Object.keys(items).forEach(function (k) { var a = items[k]; tp += (num(a.CODE_PRICE) - num(a.dis)) * num(a.qty); n += num(a.qty); });
+        var tot = tp + num(o.shipval);
+        $('#orderprice').text(tp.toFixed(2));
+        $('#ordertotal').text(tot.toFixed(2));
+        $('#shopCount').text(n);
+        $('#shopBarCount').text(n);
+        $('#shopBarTotal').text(money(tot) + ' ج');
+    }
+    function cartHtml(items) {
+        var html = '';
+        Object.keys(items).forEach(function (k) {
+            var a = items[k], unit = num(a.CODE_PRICE) - num(a.dis), q = parseInt(a.qty, 10) || 0;
+            var p = products()[a.PRODUCT_ID] || {};
+            html += '<tr class="item itemorder shop-line" data-code="' + esc(a.PRO_CODE) + '"><td colspan="8">' +
+                '<div class="sl"><div class="sl-img"><img src="' + img(p) + '" alt=""></div>' +
+                '<div class="sl-info"><div class="sl-name">' + esc(a.PRO_NAME) + '</div>' +
+                '<div class="sl-opt">' + esc(optText(a)) + ' <span class="sl-code">' + esc(a.PRO_CODE) + '</span></div>' +
+                '<div class="sl-price">' + money(unit) + ' ج للقطعة' + (num(a.dis) > 0 ? ' <s>' + money(a.CODE_PRICE) + '</s>' : '') + '</div></div>' +
+                '<div class="sl-side"><div class="sl-q"><button type="button" class="shop-minus" aria-label="إنقاص">−</button><b>' + q + '</b><button type="button" class="shop-plus" aria-label="زيادة">+</button></div>' +
+                '<div class="sl-total">' + money(unit * q) + ' ج</div></div>' +
+                '<div class="sl-act"><button type="button" class="shop-edit" aria-label="تعديل"><i class="fa fa-edit"></i></button>' +
+                '<button type="button" class="shop-del" aria-label="حذف"><i class="fa fa-trash"></i></button></div></div></td></tr>';
+        });
+        updateTotals(items);
+        if (!html) html = '<tr class="item itemorder"><td colspan="8"><div class="shop-empty">السلة فارغة — اختر منتجًا من القائمة</div></td></tr>';
+        return html;
+    }
+    function repaintCart() {
+        $('#itemorder .item').remove();
+        $('#itemorder #addPorduct').before(cartHtml(jget('itemarr', {}) || {}));
+    }
+    // نفس عقد الدوال القديمة (تعيد HTML للصفوف وتحدّث الإجماليات)
+    window.addPorductcook = function () {
+        var items = jget('itemarr', {}) || {};
+        localStorage.setItem('itemarr', JSON.stringify(items));
+        if (!localStorage.getItem('orderlog')) localStorage.setItem('orderlog', '[]');
+        localStorage.removeItem('swlitem');
+        $('.item').remove();
+        return cartHtml(items);
+    };
+    window.renderCartItems = function (items) { return cartHtml(items || {}); };
+
+    function logPush(msg) { var l = jget('orderlog', []); if (!Array.isArray(l)) l = []; l.push(msg); jset('orderlog', l); }
+    function saveItems(items) { jset('itemarr', items); repaintCart(); refreshCatalogStock(); }
+    function refreshCatalogStock() { if (SH.loaded) paintGrid(); }
+
+    $(document).on('click', '.shop-line .shop-plus, .shop-line .shop-minus', function () {
+        var code = $(this).closest('.shop-line').data('code'), items = jget('itemarr', {}), a = items[code];
+        if (!a) return;
+        var d = $(this).hasClass('shop-plus') ? 1 : -1, q = parseInt(a.qty, 10) || 0, nq = q + d;
+        if (nq < 1) return;
+        var sid = stid(), stock = a.STORSQTY ? num(a.STORSQTY[sid]) : 0;
+        if (d > 0 && !(a.BOOKING == 1) && nq > stock) { toast('w', 'الكمية المتاحة ' + stock + ' فقط'); return; }
+        logPush('* تم تغيير الكمية من ' + q.toFixed(2) + ' إلى ' + nq.toFixed(2) + ' لـ ' + a.PRO_NAME);
+        a.qty = nq.toFixed(2);
+        saveItems(items);
+    });
+    $(document).on('click', '.shop-line .shop-del', function () {
+        var code = $(this).closest('.shop-line').data('code'), items = jget('itemarr', {}), a = items[code];
+        if (!a) return;
+        logPush('* تم حذف المنتج ' + a.PRO_NAME + ' ' + optText(a) + ' - الكمية: ' + a.qty + ' - الخصم: ' + a.dis);
+        delete items[code];
+        saveItems(items);
+    });
+    $(document).on('click', '.shop-line .shop-edit, .shop-line .sl-name', function () {
+        var code = $(this).closest('.shop-line').data('code'), a = (jget('itemarr', {}) || {})[code];
+        if (a) openSheet(a.PRODUCT_ID, code);
+    });
+
+    /* ---------- ورقة المنتج ---------- */
+    function groups(p) { return p.OPTION_GROUP && Object.keys(p.OPTION_GROUP).length ? p.OPTION_GROUP : null; }
+    function cartQty(code, skip) {
+        var it = (jget('itemarr', {}) || {})[code];
+        return it && code !== skip ? parseInt(it.qty, 10) || 0 : 0;
+    }
+    function codeAvail(code, p) { return codeStock(code, stid()) - cartQty(code.PRO_CODE, SH.edit); }
+    function matchCode(p) {
+        var g = groups(p), codes = p.CODES || {};
+        if (!g) { var k = Object.keys(codes)[0]; return k ? codes[k] : null; }
+        var keys = Object.keys(g);
+        if (!keys.every(function (x) { return SH.sel[x]; })) return null;
+        var want = keys.map(function (x) { return String(SH.sel[x]); }).sort().join(',');
+        var found = null;
+        Object.keys(codes).forEach(function (k) {
+            if ((codes[k].OPTION_VAL_ID || []).map(String).sort().join(',') === want) found = codes[k];
+        });
+        return found;
+    }
+    function optionAvailable(p, gid, vid) {
+        var g = groups(p), codes = p.CODES || {}, ok = false;
+        Object.keys(codes).forEach(function (k) {
+            var c = codes[k], ids = (c.OPTION_VAL_ID || []).map(String);
+            if (ids.indexOf(String(vid)) < 0) return;
+            var good = Object.keys(g).every(function (h) { return h === String(gid) || !SH.sel[h] || ids.indexOf(String(SH.sel[h])) >= 0; });
+            if (good && (codeAvail(c, p) > 0 || isBooking(c, p))) ok = true;
+        });
+        return ok;
+    }
+    function openSheet(pid, editCode) {
+        var p = products()[pid];
+        if (!p) { toast('w', 'المنتج غير متاح'); return; }
+        if (!stid()) { toast('w', 'اختر العميل والعنوان أولًا'); return; }
+        SH.cur = p; SH.edit = editCode || null; SH.sel = {}; SH.code = null;
+        var g = groups(p), it = editCode ? (jget('itemarr', {}) || {})[editCode] : null;
+        if (it && g) {
+            Object.keys(g).forEach(function (gid) {
+                (it.OPTION_VAL_ID || []).forEach(function (v) { if (g[gid].OPTION && g[gid].OPTION[v]) SH.sel[gid] = String(v); });
+            });
+        }
+        var h = '<div class="ss-head"><img src="' + img(p) + '" alt=""><button type="button" class="ss-x" aria-label="إغلاق">✕</button></div><div class="ss-body"><h2>' + esc(p.PRO_NAME) + '</h2><div class="ss-cat">' + esc(p.CAT_NAME) + '</div>';
+        if (g) Object.keys(g).forEach(function (gid) {
+            h += '<div class="ss-grp"><b>' + esc(g[gid].GROUP_NAME) + '</b><div class="ss-opts" data-gid="' + esc(gid) + '">';
+            Object.keys(g[gid].OPTION).forEach(function (vid) {
+                h += '<button type="button" class="ss-o" data-vid="' + esc(vid) + '">' + esc(g[gid].OPTION[vid].VAL_NAME) + '</button>';
+            });
+            h += '</div></div>';
+        });
+        h += '<div class="ss-info" id="ssInfo">' + (g ? 'اختر الصفات لعرض السعر والمخزون' : '') + '</div>' +
+            '<div class="ss-form"><div><label for="ssPrice" id="ssPriceL">السعر</label><input id="ssPrice" type="number" inputmode="decimal" min="0" step="any" disabled><div class="ss-err" id="ssErr"></div></div>' +
+            '<div><label>الكمية</label><div class="ss-step"><button type="button" id="ssMinus" aria-label="إنقاص">−</button><input id="ssQty" type="number" inputmode="numeric" min="1" step="1" value="1"><button type="button" id="ssPlus" aria-label="زيادة">+</button></div></div></div>' +
+            '<button type="button" class="ss-go" id="ssGo" disabled>' + (editCode ? 'حفظ التعديل' : 'أضف للسلة') + '</button></div>';
+        $('#shopSheet').html(h);
+        $('#shopOv').addClass('on');
+        $('body').addClass('shop-lock');
+        if (it) { $('#ssQty').val(parseInt(it.qty, 10) || 1); }
+        paintSheet(it ? (num(it.CODE_PRICE) - num(it.dis)) : null);
+    }
+    function paintSheet(presetPrice) {
+        var p = SH.cur, g = groups(p);
+        if (g) $('#shopSheet .ss-opts').each(function () {
+            var gid = String($(this).data('gid'));
+            $(this).find('.ss-o').each(function () {
+                var vid = String($(this).data('vid'));
+                $(this).toggleClass('on', String(SH.sel[gid]) === vid).toggleClass('off', !optionAvailable(p, gid, vid));
+            });
+        });
+        SH.code = matchCode(p);
+        var c = SH.code, $i = $('#ssInfo'), $p = $('#ssPrice');
+        if (!c) { $p.prop('disabled', true).val(''); $('#ssPriceL').text('السعر'); $('#ssGo').prop('disabled', true); return; }
+        SH.av = codeAvail(c, p);
+        var book = isBooking(c, p);
+        $i.removeClass('ok lo no');
+        if (SH.av > 8) $i.addClass('ok').text('✔ متوفر بالمخزن');
+        else if (SH.av > 0) $i.addClass('lo').text('⚠ متبقي ' + SH.av + ' قطع فقط');
+        else if (book) $i.addClass('lo').text('يُشحن عند توفر الكمية');
+        else $i.addClass('no').text('غير متوفر حاليًا');
+        $('#ssPriceL').text('السعر (من ' + money(c.LOWEST_PRICE) + ' إلى ' + money(c.CODE_PRICE) + ' ج)');
+        $p.prop('disabled', false);
+        if (presetPrice != null || $p.val() === '') $p.val(presetPrice != null ? presetPrice : c.CODE_PRICE);
+        validateSheet();
+    }
+    function validateSheet() {
+        var c = SH.code; if (!c) return;
+        var price = num($('#ssPrice').val()), q = parseInt($('#ssQty').val(), 10), e = '', book = isBooking(c, SH.cur);
+        if (!(price > 0)) e = 'اكتب السعر';
+        else if (price > num(c.CODE_PRICE)) e = 'الحد الأقصى للسعر ' + money(c.CODE_PRICE) + ' ج';
+        else if (price < num(c.LOWEST_PRICE)) e = 'الحد الأدنى للسعر ' + money(c.LOWEST_PRICE) + ' ج';
+        else if (!(q >= 1)) e = 'الكمية لا تقل عن 1';
+        else if (!book && q > SH.av) e = SH.av > 0 ? 'الكمية المتاحة ' + SH.av + ' فقط' : 'غير متوفر حاليًا';
+        $('#ssPrice').toggleClass('bad', !!e && e.indexOf('الكمية') !== 0 && e.indexOf('غير') !== 0);
+        $('#ssErr').text(e);
+        $('#ssGo').prop('disabled', !!e);
+    }
+    function closeSheet() { $('#shopOv').removeClass('on'); $('body').removeClass('shop-lock'); SH.cur = null; SH.edit = null; }
+
+    $(document).on('click', '#shopSheet .ss-o', function () {
+        if ($(this).hasClass('off')) return;
+        var gid = String($(this).parent().data('gid')), vid = String($(this).data('vid'));
+        SH.sel[gid] = vid; $('#ssPrice').val('');
+        paintSheet(null);
+    });
+    $(document).on('input change', '#ssPrice, #ssQty', validateSheet);
+    $(document).on('click', '#ssPlus', function () { $('#ssQty').val((parseInt($('#ssQty').val(), 10) || 0) + 1); validateSheet(); });
+    $(document).on('click', '#ssMinus', function () { $('#ssQty').val(Math.max(1, (parseInt($('#ssQty').val(), 10) || 2) - 1)); validateSheet(); });
+    $(document).on('click', '#shopSheet .ss-x', closeSheet);
+    $(document).on('click', '#shopOv', function (e) { if (e.target.id === 'shopOv') closeSheet(); });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape' && $('#shopOv').hasClass('on')) closeSheet(); });
+
+    $(document).on('click', '#ssGo', function () {
+        var p = SH.cur, c = SH.code; if (!p || !c) return;
+        validateSheet(); if ($(this).prop('disabled')) return;
+        var items = jget('itemarr', {}) || {}, price = num($('#ssPrice').val()), q = parseInt($('#ssQty').val(), 10);
+        var before = cartQty(c.PRO_CODE, SH.edit), stock = codeStock(c, stid());
+        var old = SH.edit ? items[SH.edit] : null;
+        if (SH.edit) delete items[SH.edit];
+        var ex = items[c.PRO_CODE], total = q + (ex ? parseInt(ex.qty, 10) || 0 : 0);
+        var item = $.extend({}, c, {
+            qty: total.toFixed(2),
+            dis: (num(c.CODE_PRICE) - price).toFixed(2),
+            PRO_NAME: p.PRO_NAME, CAT_NAME: p.CAT_NAME,
+            PRODUCT_ID: c.PRODUCT_ID || p.PRO_ID,
+            OPTION_TEXT: c.OPTION_TEXT || {},
+            STQTY: stock - before
+        });
+        var opt = optText(item);
+        if (old) logPush('* تم تعديل المنتج ' + p.PRO_NAME + ' ' + opt + ' - الكمية: ' + item.qty + ' - الخصم: ' + item.dis);
+        else if (ex) logPush('* تم تغيير الكمية من ' + parseFloat(ex.qty).toFixed(2) + ' إلى ' + item.qty + ' لـ ' + p.PRO_NAME);
+        else logPush('* تم إضافة المنتج ' + p.PRO_NAME + ' - ' + opt + ' - الكمية: ' + item.qty + ' - الخصم: ' + item.dis);
+        items[c.PRO_CODE] = item;
+        var src = this.getBoundingClientRect();
+        closeSheet();
+        saveItems(items);
+        flyTo(src, p);
+        var $l = $('.shop-line[data-code="' + String(c.PRO_CODE).replace(/"/g, '') + '"]').addClass('flash');
+        setTimeout(function () { $l.removeClass('flash'); }, 1400);
+        bump();
+    });
+    function flyTo(r, p) {
+        var t = ($(window).width() > 900 ? $('#shopSide') : $('#shopBar'))[0]; if (!t) return;
+        var tr = t.getBoundingClientRect(), f = document.createElement('img');
+        f.src = (p && p.PRO_IMG_LINK) || '/img/default-150x150.png'; f.className = 'shop-fly';
+        f.style.left = (r.left + r.width / 2 - 24) + 'px'; f.style.top = (r.top - 10) + 'px';
+        document.body.appendChild(f);
+        requestAnimationFrame(function () {
+            f.style.transform = 'translate(' + (tr.left + tr.width / 2 - r.left - r.width / 2) + 'px,' + (tr.top - r.top) + 'px) scale(.25)';
+            f.style.opacity = '.15';
+        });
+        setTimeout(function () { f.remove(); }, 900);
+    }
+    function bump() { var b = document.getElementById('shopBarCount'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+
+    /* نفس واجهة الدالة القديمة: فتح المنتج أو التركيز على الكتالوج */
+    window.handleAddProduct = function (id, code) {
+        loadProductsAsync(function () {
+            if (id && id !== 'undefined') openSheet(id, code && code !== 'undefined' ? code : null);
+            else { var el = document.getElementById('shopSearch'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } }
+        });
+    };
+
+    /* ---------- بناء الواجهة ---------- */
+    function build() {
+        var $form = $('#addorderform');
+        if (!$form.length || $('#shopLayout').length) return;
+        document.body.classList.add('shop-ui');
+        var $wrap = $form.children('.overlay-wrapper').first();
+        var $layout = $('<div id="shopLayout"></div>');
+        var $main = $('<section id="shopMain" aria-label="المنتجات"><div class="shop-tools"><input id="shopSearch" type="search" placeholder="🔍 ابحث باسم المنتج أو الكود" autocomplete="off"></div>' +
+            '<div id="shopCats" class="shop-cats"></div><div id="shopGrid" class="shop-grid">' + new Array(6 + 1).join('<div class="shop-sk"></div>') + '</div></section>');
+        var $side = $('<aside id="shopSide"><div class="shop-side-h"><b>السلة</b> <span class="shop-cnt"><span id="shopCount">0</span> قطعة</span><button type="button" id="shopSideClose" aria-label="إغلاق">✕</button></div></aside>');
+        $wrap.before($layout);
+        $layout.append($main).append($side);
+        $side.append($wrap);
+        $('body').append('<div id="shopOv" class="shop-ov"><div id="shopSheet" class="shop-sheet" role="dialog" aria-modal="true"></div></div>' +
+            '<button type="button" id="shopBar" class="shop-bar"><span>السلة (<b id="shopBarCount">0</b>)</span><span id="shopBarTotal">0 ج</span></button>');
+        $('#itemorder #addPorduct td label').text('+ إضافة صنف');
+        $(document).on('input', '#shopSearch', function () { SH.q = this.value; paintGrid(); });
+        $(document).on('click', '#shopCats .shop-chip', function () { SH.cat = $(this).data('cat'); paintCats(); paintGrid(); });
+        $(document).on('click', '#shopGrid .shop-card:not(.is-out)', function () { openSheet($(this).data('pid')); });
+        $(document).on('click', '#shopBar', function () { $('#shopSide').addClass('open'); $('body').addClass('shop-lock'); });
+        $(document).on('click', '#shopSideClose', function () { $('#shopSide').removeClass('open'); $('body').removeClass('shop-lock'); });
+        repaintCart();
+        // نبدأ التحميل عند ظهور نموذج الأمر (بعد اختيار العميل)
+        var started = false;
+        function start() { if (started) return; if ($form.is(':visible')) { started = true; refreshCatalog(); repaintCart(); } }
+        function sync() { document.body.classList.toggle('shop-active', $form.is(':visible')); start(); }
+        new MutationObserver(sync).observe($form[0], { attributes: true, attributeFilter: ['style', 'class'] });
+        sync();
+    }
+    $(build);
+})(window.jQuery);
