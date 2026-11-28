@@ -236,3 +236,40 @@ body.shop-ui .ss-head{height:150px}
 .shop-items header button i{margin-inline-end:4px;font-size:11px}
 .ss-info i{margin-inline-end:4px}
 .shop-bar i{margin-inline-end:6px}
+
+/* ===== شاشة العميل + نوافذ الشحن ===== */
+.sf-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.sf-head .sf-ic{width:46px;height:46px;border-radius:14px;background:var(--ssoft);color:var(--sp);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.sf-head h3{margin:0;font-size:18px;font-weight:700;color:var(--sink)}
+.sf-head p{margin:2px 0 0;font-size:13px;color:var(--smut)}
+#sreachform #clisreach{height:50px;border-radius:12px;font-size:17px;border:1.5px solid var(--sline)}
+#sreachform #clisreach:focus{border-color:var(--sp);box-shadow:0 0 0 3px rgba(0,123,255,.15)}
+#sreachform #btnSearchClient,#sreachform #btnAddClient{height:50px;border-radius:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin-inline-start:6px}
+#sreachform #btnSearchClient{background:var(--sp);border-color:var(--sp);color:#fff}
+#sreachform #btnAddClient{background:var(--sok);border-color:var(--sok);color:#fff}
+.sf-t{font-size:14px}
+@media(max-width:480px){.sf-t{display:none}}
+.nf-card{text-align:center;padding:22px 14px;border:1.5px dashed var(--sline);border-radius:16px;background:#f8f9fa;margin-top:14px}
+.nf-card .nf-ic{width:54px;height:54px;border-radius:50%;background:#fff3cd;color:var(--swarn);display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px}
+.nf-card p{color:var(--smut);margin:4px 0 12px;font-size:13px}
+.nf-add{border:0;background:var(--sok);color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;font-size:15px}
+#clientview .card,#clientview .widget-user{border-radius:16px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.08);border:1px solid var(--sline)}
+#clientview .widget-user-header{background:linear-gradient(135deg,var(--sp),var(--sp2))!important;color:#fff}
+#clientview table td,#clientview table th{vertical-align:middle}
+#clientview tr:has(input:checked){background:var(--ssoft)}
+#clientview input[type=radio]{width:18px;height:18px;accent-color:var(--sp)}
+#clientview #btnAddNewOrder{position:sticky;bottom:10px;width:100%;border-radius:12px;padding:13px;font-size:17px;font-weight:700;box-shadow:0 6px 16px rgba(0,123,255,.3)}
+.shop-swal{border-radius:18px!important;font-family:Tajawal,sans-serif!important}
+.shop-swal .swal2-title{font-size:20px}
+.sd-note{background:var(--ssoft);color:var(--sp2);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:12px}
+.sd-input{width:100%;height:50px;border:1.5px solid var(--sline);border-radius:12px;text-align:center;font-size:18px;font-family:inherit}
+.sd-input:focus{outline:0;border-color:var(--sp);box-shadow:0 0 0 3px rgba(0,123,255,.15)}
+.sd-input.bad{border-color:var(--sbad)}
+.sd-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.sd-chip{border:1px solid var(--sline);background:#fff;border-radius:20px;padding:6px 12px;font-size:13px;color:var(--sink)}
+.sd-chip:hover{border-color:var(--sp);color:var(--sp)}
+.sd-check{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;cursor:pointer;margin:6px 0 0}
+.sv-row{display:flex;gap:8px;align-items:center}
+.sv-row button{width:50px;height:50px;flex:none;border:1px solid var(--sline);background:#fff;border-radius:12px;color:var(--sp);font-size:16px}
+.shop-swal .swal2-confirm{background:var(--sp)!important;border-radius:10px!important;box-shadow:none!important}
+.shop-swal .swal2-cancel{border-radius:10px!important}

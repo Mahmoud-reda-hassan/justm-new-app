@@ -360,6 +360,100 @@
         var el = document.getElementById('shopSearch'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus({ preventScroll: true }); }
     });
 
+    /* ---------- موعد الشحن وقيمة الشحن (نفس البيانات والسجل — واجهة أبسط) ---------- */
+    function ymd(d) {
+        var z = new Date(d); if (isNaN(z)) return '';
+        return z.getFullYear() + '-' + ('0' + (z.getMonth() + 1)).slice(-2) + '-' + ('0' + z.getDate()).slice(-2);
+    }
+    function arDate(d) { try { return new Date(d).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { return ymd(d); } }
+    // نزيل المعالجات القديمة ونستبدلها (وإلا ظهرت النافذتان معًا)
+    $(document).off('click', '.edit_shippingDate').on('click', '.edit_shippingDate', function () {
+        var o = jget('newOrder', null); if (!o || typeof Swal === 'undefined') return;
+        var min = new Date(addDays(new Date(), parseInt(o.shipDays, 10) || 0)), cur = new Date(o.shipDate);
+        if (isNaN(cur) || cur < min) cur = min;
+        var minS = ymd(min);
+        function chip(label, n) { return '<button type="button" class="sd-chip" data-d="' + ymd(new Date(min.getTime() + n * 86400000)) + '">' + label + '</button>'; }
+        Swal.fire({
+            title: 'موعد الشحن',
+            customClass: { popup: 'shop-swal' },
+            html: '<div class="sd-note"><i class="fa-solid fa-circle-info"></i> أقرب موعد متاح: <b>' + esc(arDate(min)) + '</b></div>' +
+                '<input id="sdDate" type="date" class="sd-input" min="' + minS + '" value="' + ymd(cur) + '">' +
+                '<div class="sd-chips">' + chip('أقرب موعد', 0) + chip('بعد يوم', 1) + chip('بعد 3 أيام', 3) + chip('بعد أسبوع', 7) + '</div>' +
+                '<label class="sd-check"><input type="checkbox" id="sdExact"' + (o.shipWaiting == 0 ? ' checked' : '') + '><span>تسليم الشحنة في الموعد المحدد بالضبط</span></label>',
+            showCancelButton: true, confirmButtonText: 'تأكيد', cancelButtonText: 'إلغاء',
+            didOpen: function () { $('.sd-chip').on('click', function () { $('#sdDate').val($(this).data('d')); }); },
+            preConfirm: function () {
+                var v = $('#sdDate').val();
+                if (!v) { Swal.showValidationMessage('اختر تاريخ الشحن'); return false; }
+                if (v < minS) { Swal.showValidationMessage('لا يمكن اختيار تاريخ قبل ' + arDate(min)); return false; }
+                return { d: new Date(v + 'T00:00:00'), exact: $('#sdExact').is(':checked') };
+            }
+        }).then(function (r) {
+            if (!r.isConfirmed || !r.value) return;
+            var o2 = jget('newOrder', {}), before = $('#shippingdate').text();
+            o2.shipDate = r.value.d; o2.shipWaiting = r.value.exact ? 0 : 1;
+            var shown = shippingDateStr(o2.shipDate, o2.shipWaiting);
+            logPush('* تم تغير حالة الشحن من : ' + before + ' الى : ' + shown);
+            $('#shippingdate').html(shown);
+            jset('newOrder', o2);
+        });
+    });
+    $(document).off('click', '#edit_shipping').on('click', '#edit_shipping', function () {
+        var o = jget('newOrder', null); if (!o || typeof Swal === 'undefined') return;
+        var lo = parseInt(o.shiplow, 10) || 0, hi = parseInt(o.shipmax, 10) || 0, cur = parseInt(o.shipval, 10) || lo;
+        Swal.fire({
+            title: 'قيمة الشحن',
+            customClass: { popup: 'shop-swal' },
+            html: '<div class="sd-note"><i class="fa-solid fa-circle-info"></i> المسموح من <b>' + lo + '</b> إلى <b>' + hi + '</b> ج</div>' +
+                '<div class="sv-row"><button type="button" id="svM" aria-label="إنقاص"><i class="fa-solid fa-minus"></i></button>' +
+                '<input id="editshipval" type="number" inputmode="numeric" class="sd-input" min="' + lo + '" max="' + hi + '" step="1" value="' + cur + '">' +
+                '<button type="button" id="svP" aria-label="زيادة"><i class="fa-solid fa-plus"></i></button></div>' +
+                '<div class="sd-chips"><button type="button" class="sd-chip" data-v="' + lo + '">الحد الأدنى ' + lo + '</button><button type="button" class="sd-chip" data-v="' + cur + '">الحالي ' + cur + '</button><button type="button" class="sd-chip" data-v="' + hi + '">الحد الأقصى ' + hi + '</button></div>',
+            showCancelButton: true, confirmButtonText: 'تأكيد', cancelButtonText: 'إلغاء',
+            didOpen: function () {
+                var $i = $('#editshipval');
+                function chk() { var v = parseInt($i.val(), 10), bad = isNaN(v) || v < lo || v > hi; $i.toggleClass('bad', bad); return !bad; }
+                $i.on('input change', chk);
+                $('.sd-chip').on('click', function () { $i.val($(this).data('v')); chk(); });
+                $('#svM').on('click', function () { $i.val(Math.max(lo, (parseInt($i.val(), 10) || lo) - 1)); chk(); });
+                $('#svP').on('click', function () { $i.val(Math.min(hi, (parseInt($i.val(), 10) || lo) + 1)); chk(); });
+            },
+            preConfirm: function () {
+                var v = parseInt($('#editshipval').val(), 10);
+                if (isNaN(v) || v < lo || v > hi) { Swal.showValidationMessage('قيمة الشحن لا تقل عن ' + lo + ' ولا تزيد عن ' + hi); return false; }
+                return v;
+            }
+        }).then(function (r) {
+            if (!r.isConfirmed || r.value == null) return;
+            var o2 = jget('newOrder', {}), price = parseFloat($('#orderprice').text()) || 0, old = num(o2.shipval);
+            if (parseInt(r.value, 10) === parseInt(old, 10)) return;
+            logPush('* تم تغير قيمة الشحن من ' + old.toFixed(2) + ' الى ' + parseInt(r.value, 10).toFixed(2));
+            o2.shipval = parseInt(r.value, 10);
+            $('#shipping_rate').html(parseFloat(o2.shipval).toFixed(2));
+            $('#ordertotal').html((price + o2.shipval).toFixed(2));
+            jset('newOrder', o2);
+            updateTotals(jget('itemarr', {}) || {});
+        });
+    });
+
+    /* ---------- شاشة البحث عن العميل ---------- */
+    function dressSearch() {
+        var $f = $('#fchcil'); if (!$f.length || $('#sfHead').length) return;
+        $f.before('<div id="sfHead" class="sf-head"><div class="sf-ic"><i class="fa-solid fa-user-large"></i></div><div><h3>اختيار العميل</h3><p>اكتب رقم الهاتف للبحث عن العميل، أو أضف عميلًا جديدًا</p></div></div>');
+        $('#btnSearchClient').append('<span class="sf-t">بحث</span>');
+        $('#btnAddClient').append('<span class="sf-t">عميل جديد</span>');
+        var $r = $('#result');
+        if ($r.length && window.MutationObserver) new MutationObserver(function () {
+            if ($r.find('.nf-add').length) return;
+            if (/لا يوجد بيانات مسجلة لهذا الرقم/.test($r.text())) {
+                $r.html('<div class="nf-card"><div class="nf-ic"><i class="fa-solid fa-user-slash"></i></div><b>لا يوجد عميل مسجل بهذا الرقم</b>' +
+                    '<p>يمكنك تسجيله الآن وسيتم تعبئة رقم الهاتف تلقائيًا</p><button type="button" class="nf-add"><i class="fa-solid fa-user-plus"></i> إضافة عميل جديد بهذا الرقم</button></div>');
+            }
+        }).observe($r[0], { childList: true });
+    }
+    $(document).on('click', '.nf-add', function () { $('#btnAddClient').trigger('click'); });
+    $(dressSearch);
+
     /* ---------- بناء الواجهة ---------- */
     function build() {
         var $form = $('#addorderform');
