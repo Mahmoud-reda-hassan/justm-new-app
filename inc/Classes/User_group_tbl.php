@@ -845,7 +845,8 @@ class User_group_tbl {
         list($per, $per1, $langPer) = $this->buildPermissionData();
         if ($this->format === 'json') {
             // للشاشة الجديدة: الصلاحيات الحالية + أسماؤها (القيم true/false)
-            $out = array('per' => $per['Admin'], 'lang' => array());
+            // نفس سلوك الشاشة القديمة: لا تظهر إلا الشاشات المعرّفة في $per1 (مفاتيح قديمة مخزنة في الوظيفة لا تظهر)
+            $out = array('per' => array_intersect_key($per['Admin'], $per1['Admin']), 'lang' => array());
             foreach ($langPer as $lk => $lv) {
                 if (is_string($lv) && $lv !== '') { $out['lang'][$lk] = trim($lv); }
             }
