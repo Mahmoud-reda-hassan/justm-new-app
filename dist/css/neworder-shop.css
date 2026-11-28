@@ -278,3 +278,5 @@ body.shop-ui .ss-head{height:150px}
 .shop-chip.sub.on{background:var(--sok);color:#fff;border-color:transparent}
 .shop-chip .fa-angles-left{font-size:11px;margin-inline-start:4px}
 .shop-chip{flex:none}
+#shopSide .shop-line .sl,#shopSide .shop-line .sl-info{direction:rtl;text-align:right}
+#shopSide .shop-line .sl-side{text-align:center}
