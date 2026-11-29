@@ -1607,7 +1607,63 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			$OS_tbl->OSTX_MSG		= $_POST['ostxmsg'];
 			$OS_tbl->USER_ID		= $_SESSION['USER_ID'];
 			$OS_tbl->USER_TYPE      = $osType;
+			$OS_tbl->msgInternal    = (!empty($_POST['internal']) && $osIsAdm) ? 1 : 0; // ملاحظة داخلية: للإدارة فقط
 			ResponseData($OS_tbl->OSinsert('msg'));
+			exit;
+		}
+		// ---- مساحة عمل الدعم (للإدارة من صفحة الإدارة فقط) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceCARDPREVIEW') {
+			$cs = new Order_Service_Case($db);
+			$t  = (string)($_GET['type'] ?? '');
+			$ck = new Order_Service_tbl($db);
+			if(!$ck->canAccess($_GET['osid'] ?? 0)){ ResponseData(['e','غير مصرح لك بالوصول لهذه التذكرة']); exit; }
+			$snap = $cs->snapshot((int)($_GET['osid'] ?? 0), $t);
+			ResponseData($snap ? ['s', $snap, $t === 'stock' ? $cs->stockNumbers((int)$_GET['osid']) : null] : ['e','تعذر تجهيز البيانات']);
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceCARDSEND') {
+			if(!Order_Service_Case::extReady($db)){ ResponseData(['e','يلزم تشغيل سكريبت التحديث أولاً (SUPPORT_CASE_WORKSPACE.sql)']); exit; }
+			$cs = new Order_Service_Case($db);
+			$titles = ['order'=>'بيانات الأمر','log'=>'سجل الأمر','ship'=>'حركة الشحن','stock'=>'المنتجات والتوفر'];
+			$types = array_values(array_unique(array_filter((array)($_POST['types'] ?? []), function($t) use ($titles){ return isset($titles[$t]); })));
+			if(!$types){ ResponseData(['e','لم يتم اختيار بيانات للإرسال']); exit; }
+			$out = [];
+			foreach($types as $t){
+				$snap = $cs->snapshot((int)($_POST['osid'] ?? 0), $t);
+				if(!$snap){ $out[] = ['e',$t]; continue; }
+				$OS_tbl = new Order_Service_tbl($db);
+				$OS_tbl->OS_ID = $_POST['osid'];
+				$OS_tbl->USER_ID = $_SESSION['USER_ID'];
+				$OS_tbl->USER_TYPE = 1;
+				$OS_tbl->OSTX_MSG = $titles[$t];
+				$OS_tbl->msgKind = 1;
+				$OS_tbl->msgPayload = json_encode($snap, JSON_UNESCAPED_UNICODE);
+				$out[] = $OS_tbl->OSinsert('msg');
+			}
+			ResponseData(['s', $out]);
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceDECISION') {
+			if(!Order_Service_Case::extReady($db)){ ResponseData(['e','يلزم تشغيل سكريبت التحديث أولاً (SUPPORT_CASE_WORKSPACE.sql)']); exit; }
+			$payload = Order_Service_Case::decisionPayload((string)($_POST['code'] ?? ''), (string)($_POST['note'] ?? ''));
+			if(!$payload){ ResponseData(['e','قرار غير معروف']); exit; }
+			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->OS_ID = $_POST['osid'];
+			$OS_tbl->USER_ID = $_SESSION['USER_ID'];
+			$OS_tbl->USER_TYPE = 1;
+			$OS_tbl->OSTX_MSG = $payload['text'];
+			$OS_tbl->msgKind = 2;
+			$OS_tbl->msgPayload = json_encode($payload, JSON_UNESCAPED_UNICODE);
+			ResponseData($OS_tbl->OSinsert('msg'));
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceMETA') {
+			$ck = new Order_Service_tbl($db);
+			if(!$ck->canAccess($_POST['osid'] ?? 0)){ ResponseData(['e','غير مصرح لك بالوصول لهذه التذكرة']); exit; }
+			$cs = new Order_Service_Case($db);
+			$as = $_POST['assign'] ?? null; $as = in_array($as, ['me','none'], true) ? $as : null;
+			$pr = isset($_POST['priority']) && $_POST['priority'] !== '' ? (int)$_POST['priority'] : null;
+			ResponseData($cs->setMeta((int)$_POST['osid'], $as, $pr, $_SESSION['USER_ID']));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'addOrderServeiceTYPE') {

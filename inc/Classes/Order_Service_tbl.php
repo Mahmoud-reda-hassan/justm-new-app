@@ -18,6 +18,11 @@ class Order_Service_tbl {
     public $restrictUserId = null;
     // يُستخدم داخليًا عند إغلاق التذكرة لحفظ رسالة النظام بعد تغيير حالتها
     private $allowClosedMsg = false;
+    // مساحة العمل: نوع الرسالة (0 نص|1 كارت|2 قرار) وملاحظة داخلية وبياناتها. تُستخدم فقط بعد تشغيل سكريبت الأعمدة
+    public $msgKind = 0;
+    public $msgInternal = 0;
+    public $msgPayload = null;
+    private $ext = false;
     //---------ORDER SERVICE TEXT-----------------
     private $TableOSTEXT = "order_service_text";
     public $OSTX_ID;
@@ -34,6 +39,8 @@ class Order_Service_tbl {
     private $conn;
     public function __construct($db) {
         $this->conn = $db;
+        require_once __DIR__ . '/Order_Service_Case.php';
+        $this->ext = Order_Service_Case::extReady($db);
     } // end function conn
     
     
@@ -83,6 +90,11 @@ class Order_Service_tbl {
         return $r;
     }
 
+    // هل يحق للمستخدم الحالي (حسب restrictUserId) الوصول لهذه التذكرة؟
+    public function canAccess($osid) {
+        return (bool)$this->ticketRow($osid);
+    }
+
     private function Queries($Qtype) {
         $Qarr=array();
         if($Qtype =="i"){
@@ -107,7 +119,7 @@ class Order_Service_tbl {
 						 CASE WHEN F.USER_ID = A.USER_ID THEN 1 ELSE 0 END  AS MSG_ME,
 						 Concat(C.FORENAME," ",C.LASTNAME)AS OS_UNAME, Concat(G.FORENAME," ",G.LASTNAME)AS OSTX_UNAME,
                          CASE WHEN F.USER_ID = B.ORDER_BY THEN "منشئ" ELSE "ادارى" END  AS MSG_BY,
-                         D.USER_GRUOP_NAME, E.OST_TYPE, F.OSTX_MSG, F.OSTX_DATE, F.OSTX_READ
+                         D.USER_GRUOP_NAME, E.OST_TYPE, F.OSTX_MSG, F.OSTX_DATE, F.OSTX_READ'.($this->ext ? ', F.OSTX_KIND, F.OSTX_INTERNAL, F.OSTX_PAYLOAD' : '').'
                         FROM  order_service A
                          LEFT JOIN orders B ON A.ORDER_ID = B.ORDER_ID
                          LEFT JOIN users C ON A.USER_ID = C.USER_ID
@@ -229,8 +241,23 @@ class Order_Service_tbl {
 					$stCh[$i]->execute();
 				} while ($stCh[$i]->rowCount() > 0);
 				
+				// الملاحظة الداخلية والكروت للإدارة فقط (restrictUserId = null)
+				$isInternal = ($this->ext && (int)$this->msgInternal === 1);
+				$kind       = $this->ext ? (int)$this->msgKind : 0;
+				if (($isInternal || $kind > 0) && $this->restrictUserId !== null) {
+					if ($this->conn->inTransaction()) $this->conn->rollback();
+					return array('e', 'غير مصرح لك بهذا النوع من الرسائل');
+				}
 				//حفظ الرساله بقواعد البيانات
-				$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`) VALUES (?,?,?,?,?)');
+				if ($this->ext) {
+					$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`,`OSTX_KIND`,`OSTX_INTERNAL`,`OSTX_PAYLOAD`,`OSTX_READ`) VALUES (?,?,?,?,?,?,?,?,?)');
+					$stmtMSG->bindValue(6, $kind, PDO::PARAM_INT);
+					$stmtMSG->bindValue(7, $isInternal ? 1 : 0, PDO::PARAM_INT);
+					$stmtMSG->bindValue(8, $this->msgPayload, $this->msgPayload === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+					$stmtMSG->bindValue(9, $isInternal ? 1 : 0, PDO::PARAM_INT); // الملاحظة الداخلية لا تُحسب رسالة جديدة لأحد
+				} else {
+					$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`) VALUES (?,?,?,?,?)');
+				}
 				$stmtMSG->bindValue(1, $code, PDO::PARAM_INT);
 				$stmtMSG->bindValue(2, $this->OS_ID, PDO::PARAM_INT);
 				$stmtMSG->bindValue(3, $this->USER_ID, PDO::PARAM_INT);
@@ -251,7 +278,13 @@ class Order_Service_tbl {
 				//======================Insert Order Log =========================
 				$groupName = (isset($_SESSION["USER_GRUOP_NAME"]) && $_SESSION["USER_GRUOP_NAME"]!='') ? $_SESSION["USER_GRUOP_NAME"] : ' المستخدم ';
 				$this->logStr  = 'تم تحديث تذكرة خدمة العملاء من  '.$groupName.'';
-	            $this->logStr .= '*محتوى الرساله : '.$this->OSTX_MSG;
+	            if ($isInternal) {
+					$this->logStr = 'تمت إضافة ملاحظة داخلية على تذكرة خدمة العملاء'; // لا يُسجَّل المحتوى
+				} else if ($kind > 0) {
+					$this->logStr .= '*تم إرسال بطاقة بيانات للمسوّق : '.$this->OSTX_MSG;
+				} else {
+					$this->logStr .= '*محتوى الرساله : '.$this->OSTX_MSG;
+				}
 				
 				$stmtlog = $this->conn->prepare('INSERT INTO '.$this->TableOLOG.' (ORDER_ID,USER_ACTION,LOG_TEXT) SELECT o.ORDER_ID, ?, ? FROM orders o LEFT JOIN order_service os ON o.ORDER_ID = os.ORDER_ID WHERE os.OS_ID = ? LIMIT 1');
 				$stmtlog->bindValue(1, (int)$_SESSION['USER_ID'], PDO::PARAM_INT);
@@ -262,6 +295,14 @@ class Order_Service_tbl {
 					return array('e', 'حدث خطاء ولم يتم ارسال رسالتك');
 				}
 
+				// وقت أول رد من الإدارة (إن وُجد العمود): رد حقيقي للمسوّق وليس ملاحظة داخلية
+				if ($this->ext && !$isInternal && (int)$this->USER_TYPE === 1 && $this->restrictUserId === null) {
+					try {
+						$stFr = $this->conn->prepare('UPDATE order_service SET OS_FIRST_REPLY_AT = CURRENT_TIMESTAMP() WHERE OS_ID = ? AND OS_FIRST_REPLY_AT IS NULL');
+						$stFr->bindValue(1, $this->OS_ID, PDO::PARAM_INT);
+						$stFr->execute();
+					} catch (Exception $e) { /* العمود غير موجود بعد */ }
+				}
 				//تأكيد العمليه
 				if ($this->conn->inTransaction()) $this->conn->commit();
 				return array('s', 'تم ارسال رسالتك');
@@ -454,8 +495,10 @@ class Order_Service_tbl {
    
     try {
         if($select == 'osch'){
-            $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ORDER BY F.OSTX_DATE ';
-            $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0  ORDER BY F.OSTX_DATE ';
+            // الملاحظات الداخلية تُخفى عن غير الإدارة
+            $hideInternal = ($this->ext && $this->restrictUserId !== null) ? ' AND (F.OSTX_INTERNAL = 0 OR F.OSTX_INTERNAL IS NULL) ' : '';
+            $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
+            $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0 ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
 
             if(isset($_GET['uid'],$_GET['ptype'])){
                 $sqlQueryrun = $sqlQuerylast; // user type
@@ -504,7 +547,13 @@ class Order_Service_tbl {
                     'OSTX_DATE' => $record['OSTX_DATE'],
                     'OSTX_READ' => $record['OSTX_READ'],
                 ];
-                $records[$record['OSTX_DATE']] = $rows;
+                if ($this->ext) {
+                    $rows['OSTX_KIND']     = (int)$record['OSTX_KIND'];
+                    $rows['OSTX_INTERNAL'] = (int)$record['OSTX_INTERNAL'];
+                    $rows['OSTX_PAYLOAD']  = $record['OSTX_PAYLOAD'] !== null ? json_decode($record['OSTX_PAYLOAD'], true) : null;
+                }
+                // مفتاح فريد: رسالتان في نفس الثانية (نص + كارت) لا يلغيان بعضهما
+                $records[$record['OSTX_DATE'] . '|' . $record['OSTX_ID']] = $rows;
 
                 if($record['OSTX_READ'] != 1 && $rows['OSTX_USER_TYPE'] != $this->USER_TYPE){
                     $ostx_idRmsg[] = $record['OSTX_ID'];
