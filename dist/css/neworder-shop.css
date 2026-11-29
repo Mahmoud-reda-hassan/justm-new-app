@@ -75,7 +75,7 @@
 @keyframes shopFade{from{opacity:0}}
 .shop-sheet{background:#fff;border-radius:22px;width:min(540px,94vw);max-height:92vh;overflow:auto;animation:shopSheet .4s cubic-bezier(.2,.9,.3,1.2);direction:rtl}
 @keyframes shopSheet{from{transform:translateY(40px) scale(.96);opacity:0}}
-.ss-head{position:relative;aspect-ratio:4/3;max-height:300px;background:#fff}
+.ss-head{position:relative;width:100%;height:clamp(210px,42vh,300px);background:#fff;flex:none}
 .ss-head img{width:100%;height:100%;object-fit:contain}
 .ss-x{position:absolute;top:10px;inset-inline-start:12px;background:#fff;border:0;border-radius:50%;width:34px;height:34px;box-shadow:var(--ssh);cursor:pointer}
 .ss-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
@@ -324,3 +324,18 @@ body.shop-ui .ss-head{height:150px}
 .img-bg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(16px) saturate(1.1);opacity:.9}
 .shop-img img,.ss-head img{position:relative;display:block;margin:0 auto;width:100%;height:100%;object-fit:contain;object-position:center}
 .ss-head .ss-x{z-index:2}
+
+/* الصورة خلفية الكارت كله والاسم والسعر فوقها */
+.shop-card{position:relative;aspect-ratio:2/3;background:#fff}
+.shop-card .shop-img{position:absolute;inset:0;aspect-ratio:auto;max-height:none}
+.shop-card .shop-cb{position:absolute;inset-inline:0;bottom:0;z-index:2;padding:46px 10px 10px;background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.55) 55%,transparent 100%);color:#fff}
+.shop-card .shop-cb h4{color:#fff;min-height:0;margin:0 0 3px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.shop-card .shop-pr{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.shop-card .shop-st.ok{color:#8ff0a4}.shop-card .shop-st.lo{color:#ffe08a}.shop-card .shop-st.no{color:#ffb3b3}
+.shop-card .shop-pick{background:rgba(255,255,255,.94);color:var(--sp)}
+.shop-card:hover .shop-pick{background:var(--sp);color:#fff}
+.shop-card .shop-pick:disabled{background:rgba(255,255,255,.5);color:#666}
+/* نافذة اختيار الصنف: الاسم والقسم فوق صورة الهيدر */
+.ss-head .ss-title{position:absolute;inset-inline:0;bottom:0;z-index:1;padding:40px 18px 12px;background:linear-gradient(to top,rgba(0,0,0,.78),transparent);color:#fff;text-align:right}
+.ss-head .ss-title h2{margin:0;color:#fff;font-size:20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ss-head .ss-title .ss-cat{color:#e9ecef;font-size:12.5px;margin-top:2px}
