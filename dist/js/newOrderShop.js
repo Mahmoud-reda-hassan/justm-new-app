@@ -569,18 +569,22 @@
                 '<div class="clp-ex-arrow"><i class="fa-solid fa-arrow-down"></i></div>' +
                 '<div class="clp-ex-out"><small>اللي بنجهّزه</small>الاسم: أحمد إبراهيم · الهاتف: 01125133341<br>المحافظة: القاهرة · المدينة: حلوان · العنوان: 15 شارع برهان</div></div></div>';
         }
+        // لغة واجهة المتصفح: أسماء الخيارات في إعدادات المتصفح تظهر بها، فنكتبها بلغة المتصفح وبجانبها اللغة الأخرى
+        var BL = String(navigator.language || 'ar').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
+        function term(ar, en) { return BL === 'ar' ? '<b>' + ar + '</b> <span class="clp-alt">(' + en + ')</span>' : '<b>' + en + '</b> <span class="clp-alt">(' + ar + ')</span>'; }
         function howHtml() {
             return '<div class="clp-sec"><b>إزاي تفعّل الإذن؟</b><ol class="clp-steps">' +
-                '<li><b>كروم على الكمبيوتر:</b> اضغط على أيقونة القفل 🔒 (أو ⚙) بجوار رابط الصفحة ← <i>إعدادات الموقع</i> ← <i>الحافظة</i> ← <i>السماح</i>، ثم حدّث الصفحة.</li>' +
-                '<li><b>كروم على الموبايل:</b> اضغط على أيقونة القفل بجوار الرابط ← <i>الأذونات</i> ← <i>الحافظة</i> ← <i>السماح</i>.</li>' +
-                '<li><b>الآيفون (سفاري):</b> مفيش إذن دائم؛ في كل مرة بتظهر فقاعة «لصق» اضغط عليها.</li></ol></div>';
+                '<li><b>كروم على الكمبيوتر:</b> اضغط على أيقونة القفل 🔒 (أو ⚙) بجوار رابط الصفحة ← ' + term('إعدادات الموقع', 'Site settings') + ' ← ' + term('الحافظة', 'Clipboard') + ' ← ' + term('السماح', 'Allow') + '، ثم حدّث الصفحة.</li>' +
+                '<li><b>كروم على الموبايل:</b> اضغط على أيقونة القفل بجوار الرابط ← ' + term('الأذونات', 'Permissions') + ' ← ' + term('الحافظة', 'Clipboard') + ' ← ' + term('السماح', 'Allow') + '.</li>' +
+                '<li><b>الآيفون (سفاري):</b> مفيش إذن دائم؛ في كل مرة بتظهر فقاعة ' + term('لصق', 'Paste') + ' اضغط عليها.</li></ol></div>';
         }
-        // شكل رسالة المتصفح التي ستظهر
+        // شكل رسالة المتصفح التي ستظهر (بلغة المتصفح)
         function browserMock() {
-            return '<div class="clp-bm"><div class="clp-bm-t"><i class="fa-solid fa-lock"></i> ' + esc(location.hostname) + ' <span>يريد أن:</span></div>' +
-                '<div class="clp-bm-b"><i class="fa-regular fa-clipboard"></i> يطّلع على النصوص والصور المنسوخة في الحافظة</div>' +
-                '<div class="clp-bm-a"><span class="blk">حظر</span><span class="alw">السماح</span></div>' +
-                '<div class="clp-bm-hint"><i class="fa-solid fa-hand-point-up"></i> اضغط «السماح»</div></div>';
+            var ar = BL === 'ar';
+            return '<div class="clp-bm" dir="' + (ar ? 'rtl' : 'ltr') + '"><div class="clp-bm-t"><i class="fa-solid fa-lock"></i> ' + esc(location.hostname) + ' <span>' + (ar ? 'يريد أن:' : 'wants to') + '</span></div>' +
+                '<div class="clp-bm-b"><i class="fa-regular fa-clipboard"></i> ' + (ar ? 'يطّلع على النصوص والصور المنسوخة في الحافظة' : 'See text and images copied to the clipboard') + '</div>' +
+                '<div class="clp-bm-a"><span class="alw">' + (ar ? 'السماح' : 'Allow') + '</span><span class="blk">' + (ar ? 'حظر' : 'Block') + '</span></div>' +
+                '<div class="clp-bm-hint"><i class="fa-solid fa-hand-point-up"></i> ' + (ar ? 'اضغط «السماح»' : 'Tap “Allow”') + '</div></div>';
         }
         function card(kind, text) {
             if ($('#clipCard').length) return;
@@ -592,7 +596,7 @@
                     '<button type="button" class="clp-go" data-act="use"><i class="fa-solid fa-wand-magic-sparkles"></i> استخدام النص المنسوخ</button>';
             } else {
                 h += '<h3>استخدم النص المنسوخ بضغطة واحدة</h3>' + whatHtml() +
-                    '<div class="clp-sec"><b>هتظهر لك رسالة من المتصفح</b><p>بعد ما تضغط الزر الأخضر هيظهر مربع زي ده (الشكل قد يختلف قليلًا حسب المتصفح). اضغط <b>السماح</b>:</p>' + browserMock() +
+                    '<div class="clp-sec"><b>هتظهر لك رسالة من المتصفح</b><p>بعد ما تضغط الزر الأخضر هيظهر مربع زي ده (الشكل قد يختلف قليلًا حسب المتصفح). اضغط ' + term('السماح', 'Allow') + ':</p>' + browserMock() +
                     '<p class="clp-mini">على الموبايل ممكن تظهر فقاعة صغيرة مكتوب عليها «لصق» بدل المربع، اضغط عليها.</p></div>' +
                     '<button type="button" class="clp-go" data-act="ask"><i class="fa-solid fa-paste"></i> تمام، اطلب الإذن</button>';
             }
