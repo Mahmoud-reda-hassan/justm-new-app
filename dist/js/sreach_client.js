@@ -143,7 +143,7 @@ function showInventory(){
 	$('#DOL').show();
 	$('#backtoOrder').show();
 	// تحميل المخزون فور فتح الشاشة (كان لا يظهر إلا بعد البحث)
-	try { if (typeof table !== 'undefined' && table && table.ajax) { table.ajax.reload(function () { table.columns.adjust(); }, false); } } catch (e) {}
+	try { if (typeof table !== 'undefined' && table && table.ajax) { table.ajax.reload(function () { table.columns.adjust(); if (window.invRender) { window.invRender(); } }, false); } } catch (e) {}
 }
 function backtoOrder(){
 	btnInvetPro
@@ -329,6 +329,89 @@ $(document).ready(function (){
 	}).on('draw', function() {
 		table.columns.adjust();
 	});
+
+	// ================= عرض المخزون كمصفوفة: لون × مقاس لكل منتج =================
+	(function () {
+		const LOW = 8;
+		const esc = (v) => $('<div>').text(v == null ? '' : v).html();
+		let mode = 'matrix', filter = 'all', q = '';
+		if (!$('#invStyle').length) {
+			$('head').append('<style id="invStyle">' +
+				'#invBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}' +
+				'#invBar input{flex:1;min-width:180px;border:1px solid #d9dee4;border-radius:10px;padding:8px 12px}' +
+				'#invBar .ic{border:1px solid #d9dee4;background:#fff;border-radius:20px;padding:5px 13px;font-size:13px;cursor:pointer}#invBar .ic.on{background:#007bff;color:#fff;border-color:#007bff}' +
+				'#invBar .sp{margin-inline-start:auto}' +
+				'#invLeg{display:flex;gap:14px;font-size:12px;color:#6c757d;margin-bottom:10px;flex-wrap:wrap}#invLeg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}' +
+				'.invc{background:#fff;border-radius:14px;box-shadow:0 1px 5px rgba(0,0,0,.14);padding:12px;margin-bottom:12px}' +
+				'.invh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.invh img{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#f1f3f5}' +
+				'.invh b{font-size:15px}.invh small{display:block;color:#6c757d;font-size:12px}.invt{margin-inline-start:auto;text-align:center;font-weight:800;color:#007bff;font-size:17px}.invt small{display:block;font-weight:400}' +
+				'.invw{overflow-x:auto;-webkit-overflow-scrolling:touch}.invm{border-collapse:separate;border-spacing:3px;text-align:center;font-size:13px;min-width:100%}' +
+				'.invm th{color:#6c757d;font-weight:600;font-size:12px;white-space:nowrap;padding:0 4px}.invm td.c{text-align:right;font-weight:700;white-space:nowrap;padding:0 6px}' +
+				'.invm td.q{border-radius:7px;padding:7px 8px;font-weight:800;min-width:38px}.invm .ok{background:#d9f2e0;color:#17692f}.invm .lo{background:#fff1c9;color:#8a5a00}.invm .no{background:#fbdada;color:#a31c1c}.invm .na{color:#c5ccd3}' +
+				'.inve{text-align:center;color:#6c757d;padding:24px}' +
+				'</style>');
+		}
+		if (!$('#invBar').length) {
+			$('#DOL .card-body').prepend(
+				'<div id="invBar"><input type="search" id="invQ" placeholder="بحث بالاسم أو الباركود أو اللون أو المقاس">' +
+				'<button type="button" class="ic on" data-f="all">الكل</button><button type="button" class="ic" data-f="low">قليل</button><button type="button" class="ic" data-f="out">نافد</button>' +
+				'<span class="sp"><button type="button" class="ic on" data-m="matrix">مصفوفة</button> <button type="button" class="ic" data-m="table">جدول</button></span></div>' +
+				'<div id="invLeg"><span><i style="background:#d9f2e0"></i>متوفر</span><span><i style="background:#fff1c9"></i>قليل (' + LOW + ' فأقل)</span><span><i style="background:#fbdada"></i>نافد</span></div>' +
+				'<div id="invMatrix"></div>');
+			$('#tbl_wrapper').hide();
+		}
+		const cls = (n) => n <= 0 ? 'no' : (n <= LOW ? 'lo' : 'ok');
+		function build() {
+			const js = table.ajax.json(); const rows = (js && js.data) || [];
+			const qk = invQtyKey(), g = {};
+			rows.forEach(function (r) {
+				const key = r.PRO_ID || r.PRO_NAME, a = invAttrs(r);
+				const o = g[key] || (g[key] = {name: r.PRO_NAME, img: r.PRO_IMG_LINK, cells: {}, colors: {}, sizes: {}, other: {}, total: 0});
+				const c = a.color || '—', z = a.size || '—', n = parseInt(r[qk]) || 0;
+				o.colors[c] = 1; o.sizes[z] = 1; o.total += n;
+				o.cells[c + '\u0001' + z] = {n: n, code: r.PRO_CODE};
+				a.other.forEach(function (x) { o.other[x] = 1; });
+			});
+			const needle = q.trim().toLowerCase();
+			let h = '';
+			Object.keys(g).sort(function (a, b) { return String(g[a].name).localeCompare(String(g[b].name), 'ar'); }).forEach(function (k) {
+				const o = g[k], colors = Object.keys(o.colors).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+				const sizes = Object.keys(o.sizes).sort(function (a, b) { const x = sizeKey(a === '—' ? '' : a), y = sizeKey(b === '—' ? '' : b); return x < y ? -1 : x > y ? 1 : 0; });
+				if (needle) {
+					let hit = String(o.name).toLowerCase().indexOf(needle) >= 0 || colors.join(' ').toLowerCase().indexOf(needle) >= 0 || sizes.join(' ').toLowerCase().indexOf(needle) >= 0;
+					if (!hit) { Object.keys(o.cells).forEach(function (ck) { if (String(o.cells[ck].code).toLowerCase().indexOf(needle) >= 0) { hit = true; } }); }
+					if (!hit) { return; }
+				}
+				const vals = Object.keys(o.cells).map(function (ck) { return o.cells[ck].n; });
+				if (filter === 'low' && !vals.some(function (n) { return n > 0 && n <= LOW; })) { return; }
+				if (filter === 'out' && !vals.some(function (n) { return n <= 0; })) { return; }
+				let t = '<table class="invm"><tr><th></th>' + sizes.map(function (z) { return '<th>' + esc(z) + '</th>'; }).join('') + '</tr>';
+				colors.forEach(function (c) {
+					t += '<tr><td class="c">' + esc(c) + '</td>' + sizes.map(function (z) {
+						const cell = o.cells[c + '\u0001' + z];
+						if (!cell) { return '<td class="na">—</td>'; }
+						const hide = (filter === 'low' && !(cell.n > 0 && cell.n <= LOW)) || (filter === 'out' && cell.n > 0);
+						return '<td class="q ' + cls(cell.n) + '" title="' + esc(cell.code) + '"' + (hide ? ' style="opacity:.28"' : '') + '>' + cell.n + '</td>';
+					}).join('') + '</tr>';
+				});
+				t += '</table>';
+				const other = Object.keys(o.other).join(' | ');
+				h += '<div class="invc"><div class="invh"><img src="' + esc(o.img || '../../img/default-150x150.png') + '" alt=""><div><b>' + esc(o.name) + '</b><small>' + sizes.length + ' مقاس · ' + colors.length + ' لون' + (other ? ' · ' + esc(other) : '') + '</small></div><div class="invt">' + o.total + '<small>إجمالي</small></div></div><div class="invw">' + t + '</div></div>';
+			});
+			$('#invMatrix').html(h || '<div class="inve">لا توجد نتائج مطابقة</div>');
+		}
+		window.invRender = function () { try { build(); } catch (e) { console.error(e); } };
+		function setMode(m) {
+			mode = m;
+			$('#invBar [data-m]').removeClass('on').filter('[data-m="' + m + '"]').addClass('on');
+			$('#invMatrix,#invLeg').toggle(m === 'matrix'); $('#invQ,#invBar [data-f]').toggle(m === 'matrix');
+			$('#tbl_wrapper').toggle(m === 'table');
+			if (m === 'table') { table.columns.adjust(); }
+		}
+		$(document).on('input', '#invQ', function () { q = this.value; build(); });
+		$(document).on('click', '#invBar [data-f]', function () { filter = $(this).data('f'); $('#invBar [data-f]').removeClass('on'); $(this).addClass('on'); build(); });
+		$(document).on('click', '#invBar [data-m]', function () { setMode($(this).data('m')); });
+	})();
 	
 	tblClintOrders.on('click', '.dt-control', function(e) {
 		let tr = e.target.closest('tr');
