@@ -1569,11 +1569,19 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	/*===================================================
 	** $Database ORDER_SERVEICE table 
 	**====================================================*/
+		// صلاحيات التذاكر: الإدارة (صفحة الإدارة وحساب إداري) ترى كل التذاكر. غير ذلك (المسوّق...) يقتصر على تذاكره وتذاكر أوامره،
+		// ونوع المرسل يُحدَّد من الخادم ولا يُصدَّق ptype القادم من المتصفح
+		$osReq    = array_merge($_GET, $_POST);
+		$osPType  = (int)($osReq['ptype'] ?? 0);
+		$osIsAdm  = ($uTAdmin && $osPType === 1);
+		$osType   = $osIsAdm ? 1 : (($osPType === 1 || $osPType === 0) ? 2 : $osPType);
+		$osRestr  = $osIsAdm ? null : (int)$_SESSION['USER_ID'];
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'addOrderServeiceOS') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->ORDER_ID 	= $_POST['orderid'];
 			$OS_tbl->USER_ID	= $_SESSION["USER_ID"];
-			$OS_tbl->USER_TYPE  = $_POST['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			$OS_tbl->last_update= $_POST['lu'];
 			$OS_tbl->OST_ID		= $_POST['ostid'];
 			$OS_tbl->OSTX_MSG	= $_POST['ostxmsg'];
@@ -1581,14 +1589,15 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceSENDMSG') {
-			if($_POST['ptype'] == 0){
+			if($osPType == 0){
 				ResponseData(['e','غير قادر على تحديث حالة الرسائل']);
 			} 
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OS_ID	    	= $_POST['osid'];
 			$OS_tbl->OSTX_MSG		= $_POST['ostxmsg'];
 			$OS_tbl->USER_ID		= $_SESSION['USER_ID'];
-			$OS_tbl->USER_TYPE      = $_POST['ptype'];
+			$OS_tbl->USER_TYPE      = $osType;
 			ResponseData($OS_tbl->OSinsert('msg'));
 			exit;
 		}
@@ -1599,23 +1608,29 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_GET['CONTROL'])  &&  $_GET['CONTROL'] == 'OrderServeiceCHAT') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OS_ID		= $_GET['osid'];
-			$OS_tbl->USER_TYPE  = $_GET['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			ResponseData($OS_tbl->OSview('osch'));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceREADMSG') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OSTX_ID		= $_POST['ostxid'];
-			$OS_tbl->USER_TYPE      = $_POST['ptype'];
+			$OS_tbl->USER_TYPE      = $osType;
 			ResponseData($OS_tbl->OSupdate('readmsg'));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceClose') {
+			if(!$osIsAdm){
+				ResponseData(['e','غير مصرح لك بإغلاق التذكرة']);
+				exit;
+			}
 			$OS_tbl = new Order_Service_tbl($db);
 			$OS_tbl->OS_ID		= $_POST['osid'];
 			$OS_tbl->USER_ID	= $_SESSION["USER_ID"];
-			$OS_tbl->USER_TYPE  = $_POST['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			ResponseData($OS_tbl->OSupdate('osClose'));
 			exit;
 		}
