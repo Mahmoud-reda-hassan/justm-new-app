@@ -172,16 +172,13 @@ if(isset($_SESSION) && count($_SESSION)>0 && isset($_SESSION['USER_ID']) && !emp
  *  - أمين المخزن (صلاحيات إذن استلام/صرف/تحويل/جرد) والمدير: STORE_QTY الفعلية، وله التبديل
  */
 function dashInvPolicy($uTAdmin, $uTAffil, $UserScript) {
-	if ($uTAffil && !$uTAdmin) { return array('modes' => array('USER_QTY' => 'المتاح للبيع'), 'default' => 'USER_QTY'); }
-	$modes = array('ADMIN_QTY' => 'مخزون خدمة العملاء');
+	// المسوق: الكمية المتاحة له فقط (USER_QTY)
+	if ($uTAffil && !$uTAdmin) { return array('modes' => array('USER_QTY' => 'المستخدم'), 'default' => 'USER_QTY'); }
+	// الإدارة: 3 أزرار — المستخدم / خدمة العملاء / الفعلي. الافتراضي: خدمة العملاء، ولأمين المخزن: الفعلي
+	$modes = array('USER_QTY' => 'المستخدم', 'ADMIN_QTY' => 'خدمة العملاء', 'STORE_QTY' => 'الفعلي');
 	$def = 'ADMIN_QTY';
 	$a = isset($UserScript['Admin']) ? $UserScript['Admin'] : array();
-	$keeper = false;
-	foreach (array('StockReceipt','StockIssue','StockTransfer','StockAudit') as $k) { if (isset($a[$k]['view']) && $a[$k]['view'] == 'true') { $keeper = true; } }
-	$grp = isset($_SESSION['USER_GRUOP_NAME']) ? trim($_SESSION['USER_GRUOP_NAME']) : '';
-	$owner = in_array($grp, array('Administrator','Owner'), true);
-	if ($keeper || $owner) { $modes['STORE_QTY'] = 'الكمية الفعلية بالمخزن'; }
-	if ($keeper) { $def = 'STORE_QTY'; }
+	foreach (array('StockReceipt','StockIssue','StockTransfer','StockAudit') as $k) { if (isset($a[$k]['view']) && $a[$k]['view'] == 'true') { $def = 'STORE_QTY'; } }
 	return array('modes' => $modes, 'default' => $def);
 }
 $http_RQM = $_SERVER['REQUEST_METHOD'];

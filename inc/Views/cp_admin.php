@@ -3,26 +3,6 @@
 ?>
 <section class="content">
 			  <div class="container-fluid">
-<?php if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), array('Affiliate.php','Admin.php'), true)) { ?>
-				<!-- مخزون البيع للمسوق: نفس تقرير أمر البيع، مربوط بمخزن البيع في الفرع الرئيسي -->
-				<div class="card card-primary card-outline" id="mkStock">
-					<div class="card-header">
-						<h3 class="card-title"><i class="fas fa-boxes-stacked ml-1"></i> مخزون البيع</h3>
-						<span class="float-left badge badge-info mr-1" id="mkQtyLabel"></span>
-						<span class="float-left badge badge-light border" id="mkStockLabel">جاري التحميل ...</span>
-					</div>
-					<div class="card-body">
-						<div id="mkQtyMode" style="display:none" class="mk-mode"></div>
-						<div id="mkStockCtl" style="display:none">
-							<div class="mk-mode"><button type="button" class="mk-m on" data-m="store">حسب المخزن</button><button type="button" class="mk-m" data-m="zone">حسب خط السير</button></div>
-							<select id="mkStoreSel" class="mk-sel"></select>
-							<select id="mkZoneSel" class="mk-sel" style="display:none"></select>
-							<div class="mk-hint" id="mkHint"></div>
-						</div>
-						<div id="mkStockBody"></div>
-					</div>
-				</div>
-<?php } ?>
 				<!-- Info boxes -->
 				<div class="row">
 				  <div class="col-lg-3 col-6">
@@ -86,6 +66,26 @@
 				  </div>
 				  <!-- ./col -->
 				</div>				<!-- /.row -->
+<?php if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), array('Affiliate.php','Admin.php'), true)) { ?>
+				<!-- مخزون البيع للمسوق: نفس تقرير أمر البيع، مربوط بمخزن البيع في الفرع الرئيسي -->
+				<div class="card card-primary card-outline" id="mkStock">
+					<div class="card-header">
+						<h3 class="card-title"><i class="fas fa-boxes-stacked ml-1"></i> مخزون البيع</h3>
+						<span class="float-left badge badge-info mr-1" id="mkQtyLabel"></span>
+						<span class="float-left badge badge-light border" id="mkStockLabel">جاري التحميل ...</span>
+					</div>
+					<div class="card-body">
+						<div id="mkQtyMode" style="display:none" class="mk-mode"></div>
+						<div id="mkStockCtl" style="display:none">
+							<div class="mk-mode"><button type="button" class="mk-m on" data-m="store">حسب المخزن</button><button type="button" class="mk-m" data-m="zone">حسب خط السير</button></div>
+							<select id="mkStoreSel" class="mk-sel"></select>
+							<select id="mkZoneSel" class="mk-sel" style="display:none"></select>
+							<div class="mk-hint" id="mkHint"></div>
+						</div>
+						<div id="mkStockBody"></div>
+					</div>
+				</div>
+<?php } ?>
 
 				<div class="row">
 				  <div class="col-md-12">
