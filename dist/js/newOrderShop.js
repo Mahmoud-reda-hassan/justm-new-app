@@ -484,6 +484,7 @@
         var $r = $('#result');
         if ($r.length && window.MutationObserver) new MutationObserver(function () {
             if ($r.find('.nf-add').length) return;
+            if (!$.trim($r.html())) { setSub('ابحث برقم الهاتف أو أضف عميلًا جديدًا'); return; }
             if (/لا يوجد بيانات مسجلة لهذا الرقم/.test($r.text())) {
                 var num = $('<div>').text($('#clisreach').val() || '').html();
                 $r.html('<div class="nf-card"><div class="nf-ic"><i class="fa-solid fa-user-slash"></i></div><b>لا يوجد عميل مسجل بهذا الرقم</b>' +
