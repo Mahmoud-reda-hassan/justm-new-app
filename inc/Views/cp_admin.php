@@ -68,7 +68,7 @@
 				</div>				<!-- /.row -->
 <?php if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), array('Affiliate.php','Admin.php'), true)) { ?>
 				<!-- مخزون البيع للمسوق: نفس تقرير أمر البيع، مربوط بمخزن البيع في الفرع الرئيسي -->
-				<div class="card card-primary card-outline" id="mkStock">
+				<div class="card card-primary card-outline" id="mkStock" data-page="<?php echo basename($_SERVER['SCRIPT_NAME'] ?? '') === 'Affiliate.php' ? 'Affiliate' : 'Admin'; ?>">
 					<div class="card-header">
 						<h3 class="card-title"><i class="fas fa-boxes-stacked ml-1"></i> مخزون البيع</h3>
 						<span class="float-left badge badge-info mr-1" id="mkQtyLabel"></span>

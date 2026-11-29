@@ -173,7 +173,7 @@ if(isset($_SESSION) && count($_SESSION)>0 && isset($_SESSION['USER_ID']) && !emp
  */
 function dashInvPolicy($uTAdmin, $uTAffil, $UserScript) {
 	// المسوق: الكمية المتاحة له فقط (USER_QTY)
-	if ($uTAffil && !$uTAdmin) { return array('modes' => array('USER_QTY' => 'المستخدم'), 'default' => 'USER_QTY'); }
+	if ($uTAffil && (!$uTAdmin || (isset($_POST['page']) && $_POST['page'] === 'Affiliate'))) { return array('modes' => array('USER_QTY' => 'المستخدم'), 'default' => 'USER_QTY'); }
 	// الإدارة: 3 أزرار — المستخدم / خدمة العملاء / الفعلي. الافتراضي: خدمة العملاء، ولأمين المخزن: الفعلي
 	$modes = array('USER_QTY' => 'المستخدم', 'ADMIN_QTY' => 'خدمة العملاء', 'STORE_QTY' => 'الفعلي');
 	$def = 'ADMIN_QTY';

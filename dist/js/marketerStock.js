@@ -16,7 +16,7 @@
 				'</style>');
 		}
 		let store = 0, mode = 'store', S = null, qk = '';
-		const inv = window.InvMatrix.create({container: '#mkStockBody', getStore: function () { return store; }, qtyKey: function () { return 'QTY_' + qk; }, extra: function () { return {dash: 1}; }});
+		const inv = window.InvMatrix.create({container: '#mkStockBody', getStore: function () { return store; }, qtyKey: function () { return 'QTY_' + qk; }, extra: function () { return {dash: 1, page: $('#mkStock').data('page')}; }});
 		const _load = inv.load; inv.load = function (d) { _load(function () { if (window.__qTotals) { window.__qTotals(); } if (d) { d(); } }); };
 		const storeName = (id) => { let n = ''; S.branches.forEach(function (b) { b.stores.forEach(function (s) { if (s.id === id) { n = b.name + ' — ' + s.name; } }); }); return n; };
 		const save = () => { try { localStorage.setItem('mkStockSel', JSON.stringify({store: store, mode: mode, zone: $('#mkZoneSel').val() || ''})); } catch (e) {} };
@@ -24,7 +24,7 @@
 			store = id; $('#mkStockLabel').text(storeName(id)); save(); inv.load();
 			$('#mkHint').html(mode === 'zone' ? 'المخزن المحدد من خط السير: <b>' + esc(storeName(id)) + '</b>' : 'اختر <b>خط السير</b> ليتحدد المخزن تلقائيًا، أو اختر المخزن مباشرة.');
 		}
-		$.ajax({url: api, type: 'POST', dataType: 'json', data: {CONTROL: 'getInventoryScopes'}}).done(function (r) {
+		$.ajax({url: api, type: 'POST', dataType: 'json', data: {CONTROL: 'getInventoryScopes', page: $('#mkStock').data('page')}}).done(function (r) {
 			S = r;
 			const qm = (S.qty && S.qty.modes) || []; qk = (S.qty && S.qty.default) || '';
 			const qTotals = () => { const rows = inv.rows(); qm.forEach(function (x) { let t = 0; rows.forEach(function (r) { t += parseInt(r['QTY_' + x.key]) || 0; }); $('.mk-q[data-q="' + x.key + '"]').html(esc(x.label) + ' <small>(' + t + ')</small>'); }); };
