@@ -183,7 +183,7 @@ class Client_tbl {
                 $html .= '<div id="clientview" class="card  card-widget widget-user-2">
                             <div class="widget-user-header mt-3">
 							    <div class="widget-user-image">
-							        <img class="img-circle elevation-2" src="../../img/usericon.png" alt="User Avatar">
+							        <div class="cl-av">'. htmlspecialchars(mb_substr(trim((string)$cli[$client_id[$i]][1]),0,1)) .'</div>
 							    </div>
 							    <!-- /.widget-user-image -->
 							    <h5 class="widget-user-username text-primary" id="client-name-'.$cli[$client_id[$i]][0].'">
@@ -198,7 +198,7 @@ class Client_tbl {
                               <div class="" style="padding: 10px;margin-top: 0px;">
                                 <div class="row">
                                     <div class="col-7">
-                                        <label> هاتف العميل </label>
+                                        <label> أرقام الهاتف </label>
                                     </div>
                                     <div class="col-5 text-right">
                                         <button id="#newtel" data-cli_id="'.$cli[$client_id[$i]][0].'" class="btn btn-app  newtel" style="font-size: 9px; min-width: 30px; height: 30px !important;">
@@ -213,7 +213,7 @@ class Client_tbl {
                 for($x = 0; $x < count($tel[$client_id[$i]]); $x++){
                    
                     $html .='<tr>
-                                <td>'.$tel[$client_id[$i]][$x][0].'
+                                <td>'.$tel[$client_id[$i]][$x][0].'<div class="cl-tags">'.($tel[$client_id[$i]][$x][5]==1 ? '<span class="cl-tag cl-main">الأساسي</span>' : '').($tel[$client_id[$i]][$x][1]==1 ? '<span class="cl-tag cl-wa"><i class="fa-brands fa-whatsapp"></i> واتساب</span>' : '').($tel[$client_id[$i]][$x][2]==1 ? '<span class="cl-tag cl-tg"><i class="fa-brands fa-telegram"></i> تليجرام</span>' : '').'</div>
                                 </td>
 					            <td class="text-center py-0 align-middle">
                                     <div class="btn-group btn-group-sm">';
@@ -248,7 +248,7 @@ class Client_tbl {
                 $html .= '<div class="" style="padding: 10px;margin-top: 0px;">';
                 $html .= '<div class="row">
                             <div class="col-7">
-                                <label> عنوان العميل </label>
+                                <label> العناوين </label>
                             </div>
                             <div class="col-5 text-right">
                                 <button id="NewAdd" data-cli_id="'.$cli[$client_id[$i]][0].'" class="btn btn-app newAdd" style="font-size: 9px; min-width: 30px; height: 35px !important;">
@@ -265,6 +265,7 @@ class Client_tbl {
                     $html .='<tr>';
                     $html .='<td>';
                     $html .= $add[$client_id[$i]][$y][0];
+                    if($add[$client_id[$i]][$y][7] == 1){ $html .= '<div class="cl-tags"><span class="cl-tag cl-main">الأساسي</span></div>'; }
                     $html .='</td>';
                     $html .='<td class="text-right py-0 align-middle">';
                     $html .='<div class="btn-group btn-group-sm">';
@@ -292,7 +293,7 @@ class Client_tbl {
 				if(!isset($cli[$client_id[$i]][3])){
 					$cli[$client_id[$i]][3]="";
 				}
-				$html .='<button id="btnAddNewOrder" data-cli_id="'.$cli[$client_id[$i]][0].'" data-cli_name="'.$cli[$client_id[$i]][1].'" data-cli_mail="'.$cli[$client_id[$i]][3].'" class="btn  btn-success"> استخدام البيانات المحدده وانشاء امر بيع</button></div></div></div></div>';
+				$html .='<button id="btnAddNewOrder" data-cli_id="'.$cli[$client_id[$i]][0].'" data-cli_name="'.$cli[$client_id[$i]][1].'" data-cli_mail="'.$cli[$client_id[$i]][3].'" class="btn  btn-success"><i class="fa-solid fa-cart-shopping"></i> استخدام البيانات وإنشاء الأمر</button></div></div></div></div>';
             }
             //echo json_encode($tel[$client_id[0]][0]);
             echo json_encode($html);

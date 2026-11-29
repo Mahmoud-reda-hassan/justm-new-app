@@ -466,28 +466,41 @@
         Swal.__shopWrapped = true;
     }
 
-    /* ---------- شاشة البحث عن العميل ---------- */
+    /* ---------- شاشة البحث عن العميل (هيدر أزرق + خطوات + شريط بحث) ---------- */
+    function heroHtml(id, title, sub) {
+        return '<div id="' + id + '" class="cl-hero"><div class="cl-steps"><span class="on"><b>1</b>العميل</span><i></i><span><b>2</b>المنتجات</span><i></i><span><b>3</b>التأكيد</span></div>' +
+            '<h2>' + title + '</h2><p class="cl-sub">' + sub + '</p></div>';
+    }
+    function setSub(t) { $('#clHero .cl-sub').text(t); }
     function dressSearch() {
-        var $f = $('#fchcil'); if (!$f.length || $('#sfHead').length) return;
-        $f.before('<div id="sfHead" class="sf-head"><div class="sf-ic"><i class="fa-solid fa-user-large"></i></div><div><h3>اختيار العميل</h3><p>اكتب رقم الهاتف للبحث عن العميل، أو أضف عميلًا جديدًا</p></div></div>');
+        var $f = $('#fchcil'); if (!$f.length || $('#clHero').length) return;
+        $f.before(heroHtml('clHero', 'اختيار العميل', 'ابحث برقم الهاتف أو أضف عميلًا جديدًا'));
+        $f.find('#clisreach').before('<i class="fa-solid fa-phone cl-ph"></i>');
         $('#btnSearchClient').append('<span class="sf-t">بحث</span>');
         $('#btnAddClient').append('<span class="sf-t">عميل جديد</span>');
+        // زر "عميل جديد" ينتقل تحت الشريط (نفس الزر ونفس المعالج) مع تلميح وفاصل "أو"
+        $f.after('<div class="cl-after"><p class="cl-hint"><i class="fa-regular fa-lightbulb"></i> اكتب الرقم كما هو مسجّل تمامًا</p><div class="cl-or"><span>أو</span></div></div>');
+        $('.cl-after').append($('#btnAddClient'));
         var $r = $('#result');
         if ($r.length && window.MutationObserver) new MutationObserver(function () {
             if ($r.find('.nf-add').length) return;
             if (/لا يوجد بيانات مسجلة لهذا الرقم/.test($r.text())) {
+                var num = $('<div>').text($('#clisreach').val() || '').html();
                 $r.html('<div class="nf-card"><div class="nf-ic"><i class="fa-solid fa-user-slash"></i></div><b>لا يوجد عميل مسجل بهذا الرقم</b>' +
-                    '<p>يمكنك تسجيله الآن وسيتم تعبئة رقم الهاتف تلقائيًا</p><button type="button" class="nf-add"><i class="fa-solid fa-user-plus"></i> إضافة عميل جديد بهذا الرقم</button></div>');
+                    '<div class="nf-num">' + num + '</div><p>سجّله الآن وسيتم تعبئة الرقم تلقائيًا</p><button type="button" class="nf-add"><i class="fa-solid fa-user-plus"></i> إضافة عميل جديد بهذا الرقم</button></div>');
+                setSub('لا يوجد عميل بهذا الرقم');
+            } else if ($r.find('#clientview').length) {
+                setSub('تم العثور على العميل');
             }
         }).observe($r[0], { childList: true });
     }
     $(document).on('click', '.nf-add', function () { $('#btnAddClient').trigger('click'); });
     $(dressSearch);
 
-    /* ---------- شاشة عميل جديد: عنوان + شريط حفظ/إلغاء ثابت (يستدعي نفس زرّي الحفظ والإلغاء الأصليين) ---------- */
+    /* ---------- شاشة عميل جديد: هيدر + شريط حفظ/إلغاء ثابت (يستدعي نفس زرّي الحفظ والإلغاء الأصليين) ---------- */
     function dressAddClient() {
         var $f = $('#addClientform'); if (!$f.length || $('#cbBar').length) return;
-        $f.prepend('<div class="sf-head"><div class="sf-ic"><i class="fa-solid fa-user-plus"></i></div><div><h3>عميل جديد</h3><p>أدخل بيانات العميل وعنوانه</p></div></div>');
+        $f.prepend(heroHtml('clHero2', 'عميل جديد', 'أدخل بيانات العميل وعنوانه'));
         $f.append('<div id="cbBar" class="cb-bar"><button type="button" class="cb-save"><i class="fa-solid fa-check"></i> حفظ العميل</button><button type="button" class="cb-cancel">إلغاء</button></div>');
     }
     $(document).on('click', '#cbBar .cb-save', function () { $('#btnSave').first().trigger('click'); });
