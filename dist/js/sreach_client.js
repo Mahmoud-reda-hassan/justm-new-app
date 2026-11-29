@@ -334,6 +334,8 @@ $(document).ready(function (){
 		const selHtml = (k, role, label, names, cur, withNone) => '<span>' + label + ':</span><select class="invsel" data-k="' + esc(k) + '" data-role="' + role + '">' +
 			(withNone ? '<option value=""' + (cur === '' ? ' selected' : '') + '>— بدون —</option>' : '') +
 			names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+		// توحيد الحروف العربية والإنجليزية للبحث (أ/إ/آ=ا، ة=ه، ى=ي، تجاهل التشكيل وحالة الأحرف)
+		const norm = (v) => String(v == null ? '' : v).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
 		function build() {
 			const rows = invRows;
 			const qk = invQtyKey(), g = {};
@@ -344,21 +346,28 @@ $(document).ready(function (){
 				pairs(r).forEach(function (x) { m[x[0]] = x[1]; if (o.names.indexOf(x[0]) < 0) { o.names.push(x[0]); } });
 				o.list.push({m: m, n: n, code: r.PRO_CODE}); o.total += n;
 			});
-			const needle = q.trim().toLowerCase();
+			const toks = norm(q).split(/\s+/).filter(Boolean);
 			let h = '';
 			Object.keys(g).sort(function (a, b) { return String(g[a].name).localeCompare(String(g[b].name), 'ar'); }).forEach(function (k) {
 				const o = g[k], pv = pivotFor(k, o.names), extras = o.names.filter(function (x) { return x !== pv.r && x !== pv.c && x !== pv.g; });
 				const fl = flt[k] = flt[k] || {};
 				Object.keys(fl).forEach(function (nm) { if (extras.indexOf(nm) < 0) { delete fl[nm]; } });
-				if (needle) {
-					const hit = String(o.name).toLowerCase().indexOf(needle) >= 0 || o.list.some(function (v) {
-						return String(v.code).toLowerCase().indexOf(needle) >= 0 || Object.keys(v.m).some(function (nm) { return String(v.m[nm]).toLowerCase().indexOf(needle) >= 0; });
+				// بحث متعدد الكلمات: كلمات الاسم تحدد المنتج، وباقي الكلمات (لون/مقاس/باركود) تحدد الأصناف المعروضة
+				let match = o.list;
+				if (toks.length) {
+					const nm = norm(o.name), rest = toks.filter(function (t) { return nm.indexOf(t) < 0; });
+					match = o.list.filter(function (v) {
+						const code = norm(v.code), vals = Object.keys(v.m).map(function (x) { return norm(v.m[x]); });
+						// الصفة تُطابق من بداية كلمتها (28 لا تطابق 128GB)، والباركود يُطابق بأي جزء منه
+						return rest.every(function (t) {
+							return code.indexOf(t) >= 0 || vals.some(function (val) { return val.split(/[\s\-_/]+/).some(function (w) { return w.indexOf(t) === 0; }); });
+						});
 					});
-					if (!hit) { return; }
+					if (!match.length) { return; }
 				}
-				if (filter === 'low' && !o.list.some(function (v) { return v.n > 0 && v.n <= LOW; })) { return; }
-				if (filter === 'out' && !o.list.some(function (v) { return v.n <= 0; })) { return; }
-				const vis = o.list.filter(function (v) { return Object.keys(fl).every(function (nm) { return !fl[nm] || v.m[nm] === fl[nm]; }); });
+				if (filter === 'low' && !match.some(function (v) { return v.n > 0 && v.n <= LOW; })) { return; }
+				if (filter === 'out' && !match.some(function (v) { return v.n <= 0; })) { return; }
+				const vis = match.filter(function (v) { return Object.keys(fl).every(function (nm) { return !fl[nm] || v.m[nm] === fl[nm]; }); });
 				const groups = {};
 				vis.forEach(function (v) { const gk = pv.g ? pv.g + ': ' + (v.m[pv.g] || '—') : ''; (groups[gk] = groups[gk] || []).push(v); });
 				let t = '', nr = {}, nc = {};
