@@ -11,6 +11,7 @@
 		if (!$('#mkStyle').length) {
 			$('head').append('<style id="mkStyle">' +
 				'#mkStock .mk-mode{display:flex;gap:6px;margin-bottom:8px}#mkStock .mk-m{border:1px solid #d9dee4;border-radius:20px;padding:4px 14px;font-size:13px;background:#fff;cursor:pointer}#mkStock .mk-m.on{background:#007bff;color:#fff;border-color:#007bff}' +
+				'#mkStock .mk-scroll{height:420px;max-height:60vh;overflow-y:auto;overflow-x:hidden;padding-left:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
 				'#mkStock .mk-sel{width:100%;border:1px solid #9ec5fe;border-radius:10px;padding:9px 12px;font-weight:700;color:#0056b3;background:#f1f6ff;margin-bottom:6px}#mkStock .mk-hint{font-size:12px;color:#6c757d;margin-bottom:10px;line-height:1.7}' +
 				'</style>');
 		}

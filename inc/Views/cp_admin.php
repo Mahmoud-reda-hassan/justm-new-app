@@ -82,7 +82,7 @@
 							<select id="mkZoneSel" class="mk-sel" style="display:none"></select>
 							<div class="mk-hint" id="mkHint"></div>
 						</div>
-						<div id="mkStockBody"></div>
+						<div id="mkStockBody" class="mk-scroll"></div>
 					</div>
 				</div>
 <?php } ?>
