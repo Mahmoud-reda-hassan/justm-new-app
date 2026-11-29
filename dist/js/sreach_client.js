@@ -786,6 +786,28 @@ function addPorductcook(st=0){
 	return htm;
 	
 }
+/* يرجّع الشاشة لأعلى، ويفك أي قفل تمرير متبقٍ من نافذة SweetAlert مغلقة */
+function scrollTopFix(){
+	try {
+		if (!$('.swal2-container:visible').length) {
+			$('body').removeClass('swal2-shown swal2-height-auto swal2-no-backdrop').css({'overflow':'','padding-right':''});
+			$('html').removeClass('swal2-shown swal2-height-auto').css('overflow','');
+		}
+		window.scrollTo(0, 0);
+		document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+		['.content-wrapper','.wrapper','.content'].forEach(function (q) { var e = document.querySelector(q); if (e) { e.scrollTop = 0; } });
+	} catch (e) {}
+}
+/* مسح نتيجة البحث القديمة (التنبيه بعدد الأوامر + بيانات العميل + جدول الأوامر) */
+function resetClientSearchView(){
+	clientId = -1;
+	$('.alert-box').stop(true, true).hide();
+	$('.alert-box .ordercount').text('0');
+	$('#ClintOrdersList').stop(true, true).hide();
+	$('#result').stop(true, true).empty().hide();
+	$('#fchcil').stop(true, true).show();
+	$('#backtoOrder').hide();
+}
 async function searchClientData(){
 	$('#ClintOrdersList').hide();
     $('.alert-box').hide();
@@ -965,6 +987,7 @@ $(document).on("click","#btnAddClient",function (){
 	$('#btnCancel').show();
     $('#sreachform').hide(); 
     $('#addClientform').fadeIn();
+    scrollTopFix();
 	$('#btnCancel').attr('disabled',false);
 	$("#btnSave").attr('disabled',false);
 	$("#defultAdd").parent().hide();
@@ -1190,6 +1213,8 @@ $(document).on("click",".newAdd",function (){
             })
     });
 $(document).on("click","#btnCancel",function(){
+	resetClientSearchView();
+	scrollTopFix();
 	$('#btnSearchClient').show();
 	$("#btnSave").hide();
 	$('#btnCancel').hide();
@@ -1867,6 +1892,7 @@ $(document).on("click","#btnCancel_order",function (){
 	
 	if(Go === 'NewOrder'){
 		$('.btn-app-pade .btnInvetPro').hide();
+		resetClientSearchView();
 		$(".alert-box").hide();
 		$('#btnSave').hide();
 	    $('#btnEdit').hide();
@@ -1974,7 +2000,9 @@ $(document).on("click","#btnSave_order",function (){
     						$('#btnDelete').hide();
     						$('#addClientform').hide();
     						$('#addorderform').fadeOut();
+    						resetClientSearchView();
     						$('#sreachform').fadeIn(500);
+    						scrollTopFix();
     						$('.item').remove();
     						$('#orderprice').text('0.00');
     						$('#clientComment').html('<span class="text-secondary">لايوجد ملاحظات حتى الان ....</span>');
