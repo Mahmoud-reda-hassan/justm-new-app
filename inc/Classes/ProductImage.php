@@ -5,7 +5,8 @@
  */
 class ProductImage {
     const MAX_BYTES = 5242880;   // 5 MB
-    const MAX_SIDE  = 900;       // أكبر ضلع بعد التصغير
+    const CANVAS_W  = 960;       // مقاس الصورة النهائية (4:3)
+    const CANVAS_H  = 720;
 
     /** @param array $file عنصر من $_FILES  @param string $baseUrl مسار جذر الموقع مثل "" أو "/app" */
     public static function save(array $file, string $baseUrl = ''): string {
@@ -24,12 +25,24 @@ class ProductImage {
         $src = @$fn($file['tmp_name']);
         if (!$src) { throw new Exception('تعذر قراءة الصورة.'); }
         [$w, $h] = [$info[0], $info[1]];
-        $ratio = min(1, self::MAX_SIDE / max($w, $h));
-        $nw = max(1, (int)round($w * $ratio)); $nh = max(1, (int)round($h * $ratio));
-        $dst = imagecreatetruecolor($nw, $nh);
-        imagealphablending($dst, false); imagesavealpha($dst, true);
-        imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        // مقاس العرض الموحّد (نفس نسبة كارت المنتج 4:3): أي صورة تتظبط عليه تلقائيًا
+        $cw = self::CANVAS_W; $ch = self::CANVAS_H;
+        $dst = imagecreatetruecolor($cw, $ch);
+        // خلفية: نسخة مكبّرة ومموّهة من الصورة نفسها (بدون قص للمنتج ولا تشويه)
+        $sw = 160; $sh = 120;
+        $small = imagecreatetruecolor($sw, $sh);
+        $k = max($sw / $w, $sh / $h);
+        $cwid = (int)round($sw / $k); $chei = (int)round($sh / $k);
+        imagecopyresampled($small, $src, 0, 0, (int)(($w - $cwid) / 2), (int)(($h - $chei) / 2), $sw, $sh, $cwid, $chei);
+        for ($i = 0; $i < 12; $i++) { imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR); }
+        imagefilter($small, IMG_FILTER_BRIGHTNESS, 25);
+        imagecopyresampled($dst, $small, 0, 0, 0, 0, $cw, $ch, $sw, $sh);
+        imagedestroy($small);
+        // الصورة الأصلية كاملة في المنتصف
+        $r = min($cw / $w, $ch / $h);
+        $nw = max(1, (int)round($w * $r)); $nh = max(1, (int)round($h * $r));
+        imagealphablending($dst, true);
+        imagecopyresampled($dst, $src, (int)(($cw - $nw) / 2), (int)(($ch - $nh) / 2), 0, 0, $nw, $nh, $w, $h);
         imagedestroy($src);
 
         $dir = dirname(__DIR__, 2) . '/media/products';
