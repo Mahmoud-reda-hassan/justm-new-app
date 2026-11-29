@@ -528,3 +528,16 @@ body.shop-ui .ss-head{height:150px}
 #addClientform #phoneDiv{gap:6px}
 #addClientform #phoneDiv .row>div.d-flex{gap:6px}
 @media(min-width:992px){#addClientform #coAd{margin-top:-28px;position:relative;z-index:1}}
+
+/* نوع الهاتف يُحدَّد تلقائيًا من الرقم: أيقونة داخل الحقل، وأزرار جوال/أرضي مخفية (الحقول نفسها موجودة وتُحدَّد تلقائيًا) */
+#addClientform #phoneDiv{position:relative}
+#addClientform #phoneDiv .form-check:has(#tel_type1),#addClientform #phoneDiv .form-check:has(#tel_type2){display:none!important}
+#addClientform #phoneDiv #cli_tel{padding-left:78px}
+#addClientform .cl-telico{position:absolute;left:12px;top:30px;height:24px;display:none;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--smut);pointer-events:none}
+#addClientform .cl-telico.on{display:inline-flex}
+#addClientform .cl-telico i{font-size:16px}
+#addClientform .cl-telico.mobile{color:#1e7e34}
+#addClientform .cl-telico.land{color:#0a58ca}
+#addClientform .cl-wlbl{order:3;font-size:12.5px;color:var(--smut);font-weight:700;margin-inline-end:2px}
+#addClientform #cli_tel::-webkit-outer-spin-button,#addClientform #cli_tel::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#addClientform #cli_tel{-moz-appearance:textfield;appearance:textfield}

@@ -517,10 +517,31 @@
             else if (t === 'اسم العميل' || t === 'الهاتف' || t === 'الدولة' || t === 'المحافظة' || t === 'المدينة') { $l.append(' <em class="cl-req">*</em>'); $l.data('clDone', 1); }
             else if (t === 'العنوان' && $l.closest('.row').length) { $l.text('نوع العنوان'); $l.data('clDone', 1); }
         });
+        var $w = $('#phoneDiv #whatsapp').closest('.d-flex');
+        if ($w.length && !$('#phoneDiv .cl-wlbl').length) $w.before('<span class="cl-wlbl">الرقم مسجّل على:</span>');
         var $t = $('#cli_address');
         if ($t.length && !$t.prev('.cl-lbl').length) $t.before('<label class="cl-lbl">العنوان بالتفصيل <em class="cl-req">*</em></label>');
     }
-    $(document).on('click', '#btnAddClient', function () { setTimeout(decorateAddClient, 120); });
+    // أيقونة نوع الهاتف داخل الحقل (تُحدَّد تلقائيًا من الرقم: جوال 010-015 ماعدا 013 | أرضي 02x-03x)
+    function telKind(v) {
+        v = String(v || '').replace(/\D/g, '');
+        if (v.length < 3 || v.charAt(0) !== '0') return '';
+        var c = parseInt(v.substr(0, 3), 10);
+        if (c >= 10 && c <= 15 && c !== 13) return 'mobile';
+        if (c >= 20 && c < 40) return 'land';
+        return '';
+    }
+    function updateTelIcon() {
+        var $i = $('#cli_tel'); if (!$i.length) return;
+        var k = telKind($i.val()), $p = $('#phoneDiv');
+        if (!$p.find('.cl-telico').length) $p.append('<span class="cl-telico" aria-hidden="true"></span>');
+        var $ic = $p.find('.cl-telico');
+        $ic.attr('class', 'cl-telico' + (k ? ' on ' + k : '')).html(k ? '<i class="fa-solid ' + (k === 'mobile' ? 'fa-mobile-screen-button' : 'fa-phone') + '"></i><small>' + (k === 'mobile' ? 'جوال' : 'أرضي') + '</small>' : '');
+        var pos = $i.position();
+        if (pos) $ic.css('top', pos.top + ($i.outerHeight() - 24) / 2);
+    }
+    $(document).on('input keyup change', '#cli_tel', function () { setTimeout(updateTelIcon, 0); });
+    $(document).on('click', '#btnAddClient', function () { setTimeout(function () { decorateAddClient(); updateTelIcon(); }, 120); });
 
     /* ---------- بناء الواجهة ---------- */
     function build() {
