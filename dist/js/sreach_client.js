@@ -334,7 +334,7 @@ $(document).ready(function (){
 	(function () {
 		const LOW = 8;
 		const esc = (v) => $('<div>').text(v == null ? '' : v).html();
-		let mode = 'matrix', filter = 'all', q = '';
+		let filter = 'all', q = '';
 		if (!$('#invStyle').length) {
 			$('head').append('<style id="invStyle">' +
 				'#invBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}' +
@@ -355,9 +355,10 @@ $(document).ready(function (){
 			$('#DOL .card-body').prepend(
 				'<div id="invBar"><input type="search" id="invQ" placeholder="بحث بالاسم أو الباركود أو اللون أو المقاس">' +
 				'<button type="button" class="ic on" data-f="all">الكل</button><button type="button" class="ic" data-f="low">قليل</button><button type="button" class="ic" data-f="out">نافد</button>' +
-				'<span class="sp"><button type="button" class="ic on" data-m="matrix">مصفوفة</button> <button type="button" class="ic" data-m="table">جدول</button></span></div>' +
+				'</div>' +
 				'<div id="invLeg"><span><i style="background:#d9f2e0"></i>متوفر</span><span><i style="background:#fff1c9"></i>قليل (' + LOW + ' فأقل)</span><span><i style="background:#fbdada"></i>نافد</span></div>' +
 				'<div id="invMatrix"></div>');
+			// الجدول القديم يعمل كمصدر بيانات فقط (مخفي)
 			$('#tbl_wrapper').hide();
 		}
 		const cls = (n) => n <= 0 ? 'no' : (n <= LOW ? 'lo' : 'ok');
@@ -401,16 +402,8 @@ $(document).ready(function (){
 			$('#invMatrix').html(h || '<div class="inve">لا توجد نتائج مطابقة</div>');
 		}
 		window.invRender = function () { try { build(); } catch (e) { console.error(e); } };
-		function setMode(m) {
-			mode = m;
-			$('#invBar [data-m]').removeClass('on').filter('[data-m="' + m + '"]').addClass('on');
-			$('#invMatrix,#invLeg').toggle(m === 'matrix'); $('#invQ,#invBar [data-f]').toggle(m === 'matrix');
-			$('#tbl_wrapper').toggle(m === 'table');
-			if (m === 'table') { table.columns.adjust(); }
-		}
 		$(document).on('input', '#invQ', function () { q = this.value; build(); });
 		$(document).on('click', '#invBar [data-f]', function () { filter = $(this).data('f'); $('#invBar [data-f]').removeClass('on'); $(this).addClass('on'); build(); });
-		$(document).on('click', '#invBar [data-m]', function () { setMode($(this).data('m')); });
 	})();
 	
 	tblClintOrders.on('click', '.dt-control', function(e) {
