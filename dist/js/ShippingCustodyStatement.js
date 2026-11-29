@@ -99,6 +99,18 @@
 	}
 	$(document).on('draw.dt', function (e, settings) { if (settings && settings.nTable && settings.nTable.id === 'tbl') { decorate(); } });
 
+	// لوحة بيانات الكشف داخل نافذة "تسليم أمر البيع" ليقرر أمين المخزن وهو يرى الكمية المسلّمة
+	window.ScCustodyStmt = {
+		panel: function (orderId) {
+			const oid = Number(orderId);
+			if (!company || !company.linked_orders || !oid) { return Promise.resolve(''); }
+			const wrap = (d) => d ? '<div class="mb-2">' + rowHtml(d) + '</div>' : '<div class="small text-muted mb-2 text-right">هذا الأمر غير وارد في كشف الشركة.</div>';
+			if (oid in cache) { return Promise.resolve(wrap(cache[oid])); }
+			return call('scStatementOrders', {company_id: company.id, order_ids: JSON.stringify([oid])})
+				.then(map => { cache[oid] = map[oid] || null; return wrap(cache[oid]); }).catch(() => '');
+		}
+	};
+
 	// ---------- فلتر الواردة من الشركة ----------
 	$(document).on('preXhr.dt', function (e, settings, data) {
 		if (settings.nTable.id === 'tbl' && filterOn && company) { data.stmt = 1; }
