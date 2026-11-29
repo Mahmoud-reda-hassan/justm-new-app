@@ -228,7 +228,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let resultDiv = document.getElementById("result"); // الحاوية لعرض البيانات
 	let clientData = "";
 	inputField.addEventListener("paste",  async (event) => {	
-		let clipboardText = await navigator.clipboard.readText();
+		// نقرأ النص الملصوق مباشرة من الحدث (بدون إذن الحافظة)، وإن لم يتوفر نستخدم الحافظة
+		let clipboardText = (event.clipboardData && event.clipboardData.getData('text')) || await navigator.clipboard.readText();
 	    clientData = await extractData(clipboardText); // هنا يجب استخدام await
 		
 	    if (clientData.phones.length === 0) {
@@ -273,16 +274,24 @@ document.addEventListener("DOMContentLoaded", () => {
 				
 	        }else{
 	        	inputField.value =""; 
+	        	clientData = "";
 	        }
 	    })
 	    
 	});
 	$(document).on("click","#btnAddClient",function (){
 		if(clientData){
-			$("#cli_name").val(clientData.name || "");
-			$("#cli_tel").val(clientData.phones[0] || "");
-			$("#addressCity").val(clientData.city || "");
-			$("#cli_address").val(clientData.address || "");
+			const cd = clientData;
+			clientData = ""; // تُستخدم مرة واحدة فقط حتى لا تظهر بيانات قديمة في عميل جديد لاحقًا
+			setTimeout(function () {
+				$("#cli_name").val(cd.name || "").change();
+				$("#cli_tel").val(cd.phones[0] || "").change();
+				// الدولة ← المحافظة ← المدينة بالترتيب (كل قائمة تُحمَّل بعد تغيير السابقة)
+				if (cd.country_id) { $("#addressCountry").val(cd.country_id).trigger('change'); }
+				if (cd.gov_id)     { $("#addressGov").val(cd.gov_id).trigger('change'); }
+				if (cd.city_id)    { $("#addressCity").val(cd.city_id).trigger('change'); }
+				$("#cli_address").val(cd.address || "").change();
+			}, 50);
 		}
 	});
 	//جلب بيانات المدن والمحافظات لاستخدمها فى تحليل النصوص
@@ -365,101 +374,11 @@ document.addEventListener("DOMContentLoaded", () => {
 	        };
 	    });
 	}
-	//تحليل النص لاستخراج البيانات
+	//تحليل النص لاستخراج البيانات (الاسم/الهاتف/الدولة/المحافظة/المدينة/العنوان) — المنطق في dist/js/addressParser.js
 	async function extractData(text) {
-    let data = {
-        name: "",
-        country: "",
-        governorate: "",
-        city: "",
-        address: "",
-        phones: new Set()
-    };
-
-    let database = await loadDatabase(); // تحميل بيانات الدول، المحافظات، والمدن
-
-    let countries = database.countries.map(item => ({ CO_ID: item.CO_ID, CO_NAME: item.CO_NAME }));
-    let governors = database.governorates.map(item => ({ GOV_ID: item.GOV_ID, GOV_NAME: item.GOV_NAME, CO_ID: item.COUNTRY_ID }));
-    let cities = database.cities.map(item => ({ CI_ID: item.CI_ID, CI_NAME: item.CI_NAME, GOV_ID: item.GOV_ID }));
-
-    // ✅ تهيئة Fuse.js للبحث عن المدن والمحافظات والدول
-    let fuseCity = new Fuse(cities, { keys: ["CI_NAME"], threshold: 0.2 });
-    let fuseGov = new Fuse(governors, { keys: ["GOV_NAME"], threshold: 0.2 });
-    let fuseCountry = new Fuse(countries, { keys: ["CO_NAME"], threshold: 0.2 });
-
-    let lines = text.split("\n").map(line => line.trim()).filter(line => line);
-
-    let addressParts = []; // لتخزين العنوان  
-    let foundCity = null;
-    let foundGovernorate = null;
-
-    lines.forEach(line => {
-        // 📌 استخراج أرقام الهواتف
-        let phoneMatches = line.match(/01\d{9}/g);
-        if (phoneMatches) {
-            phoneMatches.forEach(phone => data.phones.add(phone));
-        }
-
-        // 📌 البحث عن المدينة باستخدام Fuse.js
-        if (!foundCity) {
-            let cityResult = fuseCity.search(line);
-            if (cityResult.length > 0) {
-                foundCity = cityResult[0].item;
-                data.city = foundCity.CI_NAME;
-
-                // البحث عن المحافظة بناءً على المدينة
-                foundGovernorate = governors.find(gov => gov.GOV_ID === foundCity.GOV_ID);
-                if (foundGovernorate) {
-                    data.governorate = foundGovernorate.GOV_NAME;
-
-                    // البحث عن الدولة بناءً على المحافظة
-                    let foundCountry = countries.find(country => country.CO_ID === foundGovernorate.CO_ID);
-                    if (foundCountry) {
-                        data.country = foundCountry.CO_NAME;
-                    }
-                }
-            }
-        }
-
-        // 📌 البحث عن المحافظة إذا لم يتم العثور على مدينة
-        if (!foundGovernorate) {
-            let govResult = fuseGov.search(line);
-            if (govResult.length > 0) {
-                foundGovernorate = govResult[0].item;
-                data.governorate = foundGovernorate.GOV_NAME;
-
-                // البحث عن الدولة بناءً على المحافظة
-                let foundCountry = countries.find(country => country.CO_ID === foundGovernorate.CO_ID);
-                if (foundCountry) {
-                    data.country = foundCountry.CO_NAME;
-                }
-            }
-        }
-
-        // 📌 استخراج العنوان بناءً على كلمات دلالية
-        if (line.match(/(العنوان|شارع|بجوار|محافظة|مدينة|حي|شقة|الدور|منطقة|قسم|مدخل|متفرع|امام|فوق)/)) {
-            addressParts.push(line);
-        }
-
-        // 📌 استخراج الاسم عند وجود "بأسم" أو "الاسم"
-        if (line.includes("بأسم") || line.includes("الاسم")) {
-            data.name = line.replace(/(بأسم|الاسم)/, "").trim();
-        }
-
-        // 📌 استخراج الاسم إذا لم يتم استخراجه مسبقًا وكان السطر لا يحتوي على أرقام أو عنوان
-        if (!data.name && !line.match(/\d/) && !line.match(/(العنوان|شارع|بجوار|محافظة|مدينة|حي|شقة|الدور|منطقة|قسم|مدخل|متفرع|امام|فوق)/)) {
-            data.name = line;
-        }
-    });
-
-    // ✅ تجميع العنوان الكامل
-    data.address = addressParts.join(" ").trim();
-
-    // 🔄 تحويل Set إلى Array للأرقام الفريدة
-    data.phones = Array.from(data.phones);
-
-    return data;
-}
+		let database = await loadDatabase(); // دول ومحافظات ومدن النظام
+		return window.AddrParse.parse(text, database);
+	}
 	// البحث عن العميل باستخدام أرقام الهاتف
 	async function searchClient(phones) {
 	        if (!phones.length) return null; // إذا لم يكن هناك أرقام هاتف

@@ -13,13 +13,13 @@ return [
     "NewOrder" => [
         "view" => "Neworder",
         "title" => "أمر جديد",
-        "js" => ["selectProduct.js","inventoryMatrix.js","sreach_client.js","newOrderShop.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"],
         "css" => ["neworder-shop.css"]
     ],
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","inventoryMatrix.js","sreach_client.js","newOrderShop.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"],
         "css" => ["neworder-shop.css"]
     ],
     "ListOrdersMarketer" => [

@@ -28,7 +28,7 @@ return [
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","inventoryMatrix.js","sreach_client.js","newOrderShop.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"],
         "css" => ["neworder-shop.css"]
     ],
     "DelegatesShipmentReport" => [
@@ -49,7 +49,7 @@ switch ($_GET["Go"]) {
 	        				case 'EditOrder':
 	            		    	$this->Pagelink = "Neworder";
 	            				$this->title= "تحرير امر البيع";
-	            				array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","sreach_client.js");
+	            				array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js");
 	            				break;
             			} 
 */
