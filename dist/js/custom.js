@@ -1889,7 +1889,7 @@ function addressclient(el, css = '', co = '', go = '', ci = '') {
                     <div class="d-flex justify-content-center">
 
                         <div class="form-check col-auto">
-                            <input class="form-check-input areq"
+                            <input id="address_type1" class="form-check-input areq"
                                    type="radio"
                                    value="home"
                                    name="addressType"
@@ -1901,7 +1901,7 @@ function addressclient(el, css = '', co = '', go = '', ci = '') {
                         </div>
 
                         <div class="form-check col-auto">
-                            <input class="form-check-input areq"
+                            <input id="address_type2" class="form-check-input areq"
                                    type="radio"
                                    value="work"
                                    name="addressType">

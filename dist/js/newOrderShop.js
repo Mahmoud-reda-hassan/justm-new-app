@@ -522,6 +522,14 @@
         var $t = $('#cli_address');
         if ($t.length && !$t.prev('.cl-lbl').length) $t.before('<label class="cl-lbl">العنوان بالتفصيل <em class="cl-req">*</em></label>');
     }
+    // الأزرار (واتساب/تليجرام/نوع العنوان) صارت تُنقر على الشكل نفسه بينما مربع الاختيار الأصلي مخفي: الضغط على النص يغيّر الاختيار
+    $(document).on('click', '#addClientform .form-check-label', function (e) {
+        var $i = $(this).prevAll('input.form-check-input').first();
+        if (!$i.length || $i.prop('disabled')) return;
+        e.preventDefault();
+        if ($i.is(':radio')) { $i.prop('checked', true); } else { $i.prop('checked', !$i.prop('checked')); }
+        $i.trigger('change');
+    });
     // أيقونة نوع الهاتف داخل الحقل (تُحدَّد تلقائيًا من الرقم: جوال 010-015 ماعدا 013 | أرضي 02x-03x)
     function telKind(v) {
         v = String(v || '').replace(/\D/g, '');
