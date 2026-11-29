@@ -484,6 +484,16 @@
     $(document).on('click', '.nf-add', function () { $('#btnAddClient').trigger('click'); });
     $(dressSearch);
 
+    /* ---------- شاشة عميل جديد: عنوان + شريط حفظ/إلغاء ثابت (يستدعي نفس زرّي الحفظ والإلغاء الأصليين) ---------- */
+    function dressAddClient() {
+        var $f = $('#addClientform'); if (!$f.length || $('#cbBar').length) return;
+        $f.prepend('<div class="sf-head"><div class="sf-ic"><i class="fa-solid fa-user-plus"></i></div><div><h3>عميل جديد</h3><p>أدخل بيانات العميل وعنوانه</p></div></div>');
+        $f.append('<div id="cbBar" class="cb-bar"><button type="button" class="cb-save"><i class="fa-solid fa-check"></i> حفظ العميل</button><button type="button" class="cb-cancel">إلغاء</button></div>');
+    }
+    $(document).on('click', '#cbBar .cb-save', function () { $('#btnSave').first().trigger('click'); });
+    $(document).on('click', '#cbBar .cb-cancel', function () { $('#btnCancel').first().trigger('click'); });
+    $(dressAddClient);
+
     /* ---------- بناء الواجهة ---------- */
     function build() {
         var $form = $('#addorderform');

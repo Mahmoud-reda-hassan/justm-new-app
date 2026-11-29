@@ -358,3 +358,64 @@ body.shop-ui .ss-head{height:150px}
 .shop-sheet .ss-grp>b,.shop-sheet .ss-form label{display:block;background:none;padding:0;border-radius:0;color:#111;font-weight:800;text-shadow:0 0 6px #fff,0 0 3px #fff}
 .shop-sheet .ss-form label{font-weight:700;font-size:12.5px}
 .shop-sheet .ss-body{background:rgba(255,255,255,.85)}
+
+/* ===== تحديث تصميم شاشات العميل (البحث - الكارت - التنبيه - عميل جديد) — الوظائف كما هي ===== */
+/* كارت العميل: هيدر أبيض مسطح بدل الأزرق */
+#clientview.card,#clientview .card{border-radius:16px;border:1px solid var(--sline);box-shadow:var(--ssh);overflow:hidden}
+#clientview .widget-user-header{background:#fff!important;color:var(--sink)!important;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"img name" "img desc";column-gap:12px;align-items:center;text-align:right;padding:14px 16px;margin-top:0!important;border-bottom:1px solid var(--sline);border-radius:0}
+#clientview .widget-user-image{grid-area:img;margin:0!important;float:none!important}
+#clientview .widget-user-image img{width:52px;height:52px;border:2px solid var(--ssoft);box-shadow:none!important}
+#clientview .widget-user-username,#clientview .widget-user-username.text-primary{grid-area:name;color:var(--sink)!important;text-shadow:none;font-size:18px;justify-content:flex-start;margin:0}
+#clientview .widget-user-desc{grid-area:desc;color:var(--smut)!important;margin:0}
+#clientview .edit-btn,#clientview .btnEditName{background:var(--ssoft)!important;border:0!important;color:var(--sp)!important}
+#clientview .edit-btn:hover,#clientview .btnEditName:hover{background:var(--sp)!important;color:#fff!important}
+/* صفوف الهواتف والعناوين كبطاقات صغيرة */
+#clientview .card-body table.table{border-collapse:separate;border-spacing:0 8px;margin:0}
+#clientview .card-body table.table td{border:0!important;background:#fff;padding:10px 12px}
+#clientview .card-body table.table tr{box-shadow:0 0 0 1px var(--sline);border-radius:12px}
+#clientview .card-body table.table td:first-child{border-radius:0 12px 12px 0}
+#clientview .card-body table.table td:last-child{border-radius:12px 0 0 12px}
+#clientview .card-body table.table tr:has(input:checked){box-shadow:0 0 0 1.5px var(--sp)}
+#clientview .card-body table.table tr:has(input:checked) td{background:var(--ssoft)}
+#clientview .card-body>div{padding:12px 14px!important}
+#clientview .card-body>div+div{border-top:1px solid var(--sline)}
+#clientview .text-danger.text-left{font-size:12.5px;margin-top:2px}
+#clientview #btnAddNewOrder{background:var(--sok);border-color:var(--sok);box-shadow:0 6px 16px rgba(40,167,69,.28)}
+/* تنبيه الأوامر السابقة */
+.alert-box .alertanma{display:flex;align-items:center;gap:10px;background:#fff7e6;border:1px solid #ffe0a3;border-radius:14px;padding:12px 14px;color:#8a5a00;cursor:pointer;transition:.2s}
+.alert-box .alertanma:hover{background:#ffefc7}
+.alert-box .alertanma .alert-icon{color:#d98a00;font-size:20px}
+.alert-box .alertanma .ordercount{font-weight:800;font-size:16px}
+.alert-box .alertanma::after{content:"عرض";margin-inline-start:auto;border:1px solid #f0c36b;border-radius:10px;padding:3px 12px;font-weight:700;font-size:13px;background:#fff}
+/* شاشة البحث */
+.sf-head{background:#fff;border:1px solid var(--sline);border-radius:16px;padding:12px 14px;box-shadow:var(--ssh)}
+#sreachform #fchcil{margin-bottom:6px}
+/* عميل جديد */
+#addClientform .card{border:0;background:transparent;box-shadow:none;margin-bottom:90px!important}
+#addClientform .card-body{padding:0}
+#addClientform #coCli,#addClientform #coAd{background:#fff;border:1px solid var(--sline);border-radius:16px;box-shadow:var(--ssh);padding:14px 16px 8px;margin-bottom:14px}
+#addClientform #coCli::before,#addClientform #coAd::before{display:block;font-weight:800;color:var(--sink);font-size:15px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--sline)}
+#addClientform #coCli::before{content:"بيانات العميل"}
+#addClientform #coAd::before{content:"العنوان"}
+#addClientform label{font-weight:700;font-size:13px;color:var(--sink);margin-bottom:4px}
+#addClientform .form-control{height:48px;border:1.5px solid var(--sline);border-radius:12px;box-shadow:none}
+#addClientform textarea.form-control{height:auto;min-height:90px}
+#addClientform .form-control:focus{border-color:var(--sp);box-shadow:0 0 0 3px rgba(0,123,255,.15)}
+#addClientform .select2-container--default .select2-selection--single{height:48px;border:1.5px solid var(--sline);border-radius:12px}
+#addClientform .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:46px}
+#addClientform .select2-container--default .select2-selection--single .select2-selection__arrow{height:46px}
+#addClientform .form-check-input{accent-color:var(--sp)}
+#addClientform #phoneDiv .row{align-items:center;margin:0 0 6px}
+#addClientform #telspan{font-size:12px}
+#addClientform .col-sm-6{flex:0 0 100%;max-width:100%}
+#addClientform .sf-head{margin-bottom:14px}
+/* شريط الحفظ والإلغاء الثابت */
+.cb-bar{position:fixed;inset-inline:0;bottom:0;z-index:1040;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--sline);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.cb-bar button{height:50px;border:0;border-radius:12px;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer}
+.cb-bar .cb-save{flex:1;background:var(--sok);color:#fff;box-shadow:0 6px 16px rgba(40,167,69,.28)}
+.cb-bar .cb-cancel{flex:0 0 28%;background:#f1f3f5;color:var(--sink)}
+@media(min-width:992px){.cb-bar{inset-inline-start:250px}#addClientform{max-width:760px;margin-inline:auto}}
+.alert-box{background:transparent!important;border:0!important;box-shadow:none!important}
+#addClientform form>.row{margin-inline:0}
+#addClientform form>.row>[class*=col-]{padding-inline:0}
+#addClientform #coCli,#addClientform #coAd{width:100%}

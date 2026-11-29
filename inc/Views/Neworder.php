@@ -281,6 +281,8 @@ document.addEventListener("DOMContentLoaded", () => {
 	    
 	});
 	$(document).on("click","#btnAddClient",function (){
+		// باقي الأرقام الملصوقة (غير الأول) تُحفظ للعميل بعد حفظه
+		window.extraNewPhones = clientData ? (clientData.phones || []).slice(1) : [];
 		if(clientData){
 			const cd = clientData;
 			clientData = ""; // تُستخدم مرة واحدة فقط حتى لا تظهر بيانات قديمة في عميل جديد لاحقًا

@@ -1356,6 +1356,13 @@ $(document).on("click", "#btnSave", function () {
         let elm = $("#addressCity").children(":selected");
         
         if (Array.isArray(datarq) && datarq[0] === "done") {
+            // أرقام إضافية كانت ضمن النص الملصوق: تُحفظ للعميل الجديد (الرقم المسجل مسبقًا يرفضه الخادم)
+            let extra = (window.extraNewPhones || []).filter(function (ph) { return ph && ph !== $('#cli_tel').val(); });
+            window.extraNewPhones = [];
+            extra.forEach(function (ph) {
+                sendRequest(urlControl, {CONTROL: 'addClientTel', cli_id: datarq[1], cli_tel: ph,
+                    tel_type: 'هاتف جوال', whatsapp: '0', telegram: '0', defultTel: '0'});
+            });
             Swal.fire({
                 title: 'تم حفظ بيانات العميل بنجاح',
                 icon: 'success',
