@@ -39,7 +39,8 @@
 	var GREET = /(السلام عليكم|ورحمه الله|وبركاته|صباح الخير|مساء الخير|تحياتي|شكرا)/g;
 	var NAME_LABEL = /^(باسم|بسم|اسم|الاسم|العميل|العميله|المستلم|المستلمه|الاستاذ|الاستاذه|مدام|السيد|السيده)$/;
 	var ADDR_CUE = /^(العنوان|عنوان|شارع|ش|بجوار|محافظه|مدينه|حي|شقه|الدور|دور|منطقه|قسم|مدخل|متفرع|امام|فوق|خلف|عماره|عمارة|برج|ميدان|طريق|كمبوند|مركز|قريه|نجع|عزبه|مساكن|حاره|ع|بالقرب|تقاطع|مول|محطه|مسجد|مدرسه|مستشفي|كوبري|بلوك|مجاوره|حارة)$/;
-	var EDGE_LABEL = /^(العنوان|عنوان|محافظه|مدينه|منطقه|حي|ب|في|ف|ال)$/;
+	function isCue(n) { return ADDR_CUE.test(n) || /^و?(عنوان|بعنوان)/.test(n); }
+	var EDGE_LABEL = /^(العنوان|عنوان|و?عنواني|و?عنوانه|بعنوان|محافظه|مدينه|منطقه|حي|ب|في|ف|ال)$/;
 
 	/* أسماء شائعة بالعامية لمدن أسماؤها الرسمية مختلفة */
 	var COLLOQUIAL = {
@@ -109,6 +110,34 @@
 		return digits(line).replace(/(?:\+?\s*20|0020)?[\s\-.()]*0?1[0125](?:[\s\-.]?\d){8}(?!\d)/g, ' ');
 	}
 
+	/* كلمات تمهيدية للهاتف تُحذف مع الرقم: «ويتصل على 0122…» ، «تليفون: 0122…» ، «رقمي 0122…» */
+	var PHONE_VERB = /^(يتصل|ويتصل|اتصل|واتصل|كلم|وكلم|كلمني|وكلمني|رن|ورن|تواصل|وتواصل|للتواصل|اتصلوا)$/;
+	var PHONE_LEAD = /^(تليفون|وتليفون|تلفون|رقم|رقمي|ورقم|ورقمي|هاتف|الهاتف|موبايل|واتس|واتساب|للتواصل|بالرقم|عالرقم|لو|مردش|ماردش|مجاوبش|رديش|او|تاني|الثاني|اخر|والرقم)$/;
+	var PHONE_PREP = /^(على|علي|ع|ب)$/;
+	function lineTokens(raw) {
+		var withPh = digits(raw).replace(/(?:\+?\s*20|0020)?[\s\-.()]*0?1[0125](?:[\s\-.]?\d){8}(?!\d)/g, ' PHONEX ');
+		var tk = tokens(withPh), out = [], i, j;
+		var drop = {};
+		for (i = 0; i < tk.length; i++) {
+			if (tk[i].raw !== 'PHONEX') { continue; }
+			drop[i] = 1;
+			j = i - 1;
+			while (j >= 0 && !drop[j]) {
+				var n = tk[j].n;
+				if (PHONE_LEAD.test(n)) { drop[j] = 1; j--; continue; }
+				if (PHONE_PREP.test(n) && j > 0 && PHONE_VERB.test(tk[j - 1].n)) { drop[j] = 1; drop[j - 1] = 1; j -= 2; continue; }
+				if (PHONE_VERB.test(n)) { drop[j] = 1; j--; continue; }
+				break;
+			}
+		}
+		var afterPhone = false;
+		for (i = 0; i < tk.length; i++) {
+			if (tk[i].raw === 'PHONEX') { afterPhone = true; continue; }
+			if (!drop[i]) { if (afterPhone) { tk[i].ap = true; afterPhone = false; } out.push(tk[i]); }
+		}
+		return out;
+	}
+
 	function parse(text, db) {
 		var P = prepare(db || {});
 		var out = {name: '', phones: [], country_id: 0, gov_id: 0, city_id: 0, country: '', governorate: '', city: '', address: '', ambiguousCity: false};
@@ -118,11 +147,9 @@
 		var lines = text.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean);
 		var info = lines.map(function (raw) {
 			var hadPhone = extractPhones(raw).length > 0;
-			var clean = stripPhones(raw).replace(GREET, function (g) { return ''; });
-			clean = norm(clean).replace(GREET, ' ');
+			var tkn = tokens(norm(stripPhones(raw)).replace(GREET, ' '));
+			var tk = lineTokens(raw);
 			var cleanRaw = stripPhones(raw);
-			var tk = tokens(cleanRaw);
-			var tkn = tokens(clean);
 			var noise = tk.some(function (t) { return NOISE.test(t.n); });
 			var mathOnly = /^[\d\s+\-*/x×=.,]+$/.test(cleanRaw.replace(/ج(نيه)?|جنيه|ريال/g, '').trim() || '0');
 			return {raw: raw, tk: tk, hadPhone: hadPhone, noise: noise || (mathOnly && !hadPhone), greetOnly: tkn.length === 0 && tk.length > 0};
@@ -189,21 +216,39 @@
 
 		/* 3) مواضع الكلمات المستهلكة (محافظة/مدينة) لإزالتها من العنوان */
 		var used = {};
-		function mark(li, s, e) { used[li] = used[li] || {}; for (var k = s; k < e; k++) { used[li][k] = 1; } }
+		function mark(li, s, e) {
+			used[li] = used[li] || {};
+			var toks = work[li].tk;
+			while (s > 0 && /^(محافظه|مدينه|منطقه|حي|قسم|مركز|ب|في)$/.test(toks[s - 1].n)) { s--; }
+			for (var k = s; k < e; k++) { used[li][k] = 1; }
+		}
 		if (gov && govHits[gov.id]) { govHits[gov.id].spans.forEach(function (s) { mark(s.line, s.start, s.end); }); }
 		citySpans.forEach(function (s) { mark(s.line, s.start, s.end); });
 
 		/* 4) الاسم */
-		var nameLine = -1, name = '', nameCount = 0;
+		var nameLine = -1, name = '', nameCount = 0, nameSkip = null;
+		/* كلمة تسمية (باسم/اسم العميل/المستلم/للاستاذ…) في أي موضع: الاسم هو الكلمات التالية لها */
+		var MID_LABEL = /^(باسم|بسم|اسم|الاسم|العميل|العميله|المستلم|المستلمه|الاستاذ|الاستاذه|للاستاذ|للاستاذه|للسيد|للسيده|صاحب|صاحبه)$/;
+		var START_LABEL = /^(السيد|السيده|مدام|م)$/;
 		work.forEach(function (l, li) {
 			if (name) { return; }
-			var i = 0;
-			while (i < l.tk.length && NAME_LABEL.test(l.tk[i].n)) { i++; }
-			if (i > 0 && i < l.tk.length) {
-				var rest = l.tk.slice(i).filter(function (t, k) { return !(used[li] && used[li][i + k]) && !/^\d+$/.test(t.n); });
-				var firstCue = rest.findIndex(function (t) { return ADDR_CUE.test(t.n); });
-				if (firstCue > 0) { rest = rest.slice(0, firstCue); }
-				if (rest.length && firstCue !== 0) { name = rest.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
+			for (var i = 0; i < l.tk.length; i++) {
+				var n = l.tk[i].n;
+				if (!(MID_LABEL.test(n) || (i === 0 && START_LABEL.test(n)))) { continue; }
+				var j = i + 1;
+				while (j < l.tk.length && (MID_LABEL.test(l.tk[j].n) || /^(الاسم|اسم)$/.test(l.tk[j].n))) { j++; }
+				var got = [];
+				while (j < l.tk.length && got.length < 4) {
+					var t = l.tk[j];
+					if (/^\d+$/.test(t.n) || isCue(t.n) || (used[li] && used[li][j]) || MID_LABEL.test(t.n)) { break; }
+					got.push(t); j++;
+				}
+				if (got.length) {
+					name = got.map(function (t) { return t.raw; }).join(' '); nameLine = li;
+					nameSkip = {}; for (var q = i; q < i + 1 + (j - i - 1); q++) { nameSkip[q] = 1; }
+					nameSkip.line = li;
+					break;
+				}
 			}
 		});
 		if (!name) {
@@ -213,15 +258,30 @@
 				var pre = [];
 				for (var k = 0; k < l.tk.length; k++) {
 					var t = l.tk[k];
-					if (/^\d+$/.test(t.n) || ADDR_CUE.test(t.n) || (used[li] && used[li][k])) { break; }
+					if (/^\d+$/.test(t.n) || isCue(t.n) || (used[li] && used[li][k])) { break; }
 					pre.push(t);
 				}
 				if (pre.length) {
 					name = pre.map(function (t) { return t.raw; }).join(' '); nameLine = li; nameCount = pre.length;
 				} else {
+					/* الاسم بعد الرقم مباشرة: كلمات عادية حتى أول رقم/كلمة عنوان/مدينة */
+					var ai = -1; for (var z = 0; z < l.tk.length; z++) { if (l.tk[z].ap) { ai = z; break; } }
+					if (ai >= 0) {
+						var aft = [];
+						for (var y = ai; y < l.tk.length && aft.length < 4; y++) {
+							var tt = l.tk[y];
+							if (/^\d+$/.test(tt.n) || isCue(tt.n) || (used[li] && used[li][y])) { break; }
+							aft.push(tt);
+						}
+						if (aft.length) {
+							name = aft.map(function (t) { return t.raw; }).join(' '); nameLine = li;
+							nameSkip = {line: li}; for (var w = ai; w < ai + aft.length; w++) { nameSkip[w] = 1; }
+							return;
+						}
+					}
 					/* الاسم بعد الرقم في نفس السطر (الرقم أولًا) */
 					var rest = l.tk.filter(function (t) { return !/^\d+$/.test(t.n); });
-					var isAddr = rest.some(function (t) { return ADDR_CUE.test(t.n); }) || (used[li] && Object.keys(used[li]).length);
+					var isAddr = rest.some(function (t) { return isCue(t.n); }) || (used[li] && Object.keys(used[li]).length);
 					if (rest.length && !isAddr) { name = rest.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
 				}
 			});
@@ -231,7 +291,7 @@
 			work.forEach(function (l, li) {
 				if (name) { return; }
 				var hasDigit = l.tk.some(function (t) { return /^\d+$/.test(t.n); });
-				var isAddr = l.tk.some(function (t) { return ADDR_CUE.test(t.n); }) || (used[li] && Object.keys(used[li]).length);
+				var isAddr = l.tk.some(function (t) { return isCue(t.n); }) || (used[li] && Object.keys(used[li]).length);
 				if (!hasDigit && !isAddr && !l.hadPhone) { name = l.tk.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
 			});
 		}
@@ -240,12 +300,12 @@
 		/* 5) العنوان: الأسطر التي ليست اسمًا ولا بيانات شحن، بعد حذف المحافظة/المدينة والكلمات التمهيدية */
 		var addr = [];
 		work.forEach(function (l, li) {
-			var kept = l.tk.filter(function (t, k) { return !(used[li] && used[li][k]) && !(li === nameLine && k < nameCount); });
-			if (li === nameLine && !nameCount) { return; }
+			var kept = l.tk.filter(function (t, k) { return !(used[li] && used[li][k]) && !(li === nameLine && k < nameCount) && !(nameSkip && nameSkip.line === li && nameSkip[k]); });
+			if (li === nameLine && !nameCount && !nameSkip) { return; }
 			while (kept.length && EDGE_LABEL.test(kept[0].n)) { kept.shift(); }
 			while (kept.length && EDGE_LABEL.test(kept[kept.length - 1].n)) { kept.pop(); }
 			if (!kept.length) { return; }
-			var hasCue = l.tk.some(function (t) { return ADDR_CUE.test(t.n); });
+			var hasCue = l.tk.some(function (t) { return isCue(t.n); });
 			var hasDigit = kept.some(function (t) { return /^\d+$/.test(t.n); });
 			var hasGeo = used[li] && Object.keys(used[li]).length;
 			if (hasCue || hasDigit || hasGeo) { addr.push(kept.map(function (t) { return t.raw; }).join(' ')); }
