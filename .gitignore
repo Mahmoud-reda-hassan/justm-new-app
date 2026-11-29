@@ -26,3 +26,8 @@ Thumbs.db
 /vendor/
 node_modules/
 .user.ini
+
+# Uploaded product images (kept on the server, not in git)
+media/products/*
+!media/products/.gitkeep
+!media/products/.htaccess

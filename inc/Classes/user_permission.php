@@ -338,7 +338,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            		} else if ($usc['Admin']['Products']['View'] == "true" && $_GET["Go"] === "Products"){
 	            				$this->Pagelink = "AddProduct";
 	            				$this->title="المنتجات";
-	            				array_push($this->css,"summernote-bs4.css");
+	            				array_push($this->css,"summernote-bs4.css","product-image.css");
 	            				array_push($this->js_footer,"products.js","summernote-bs4.min.js");
 	            			//.........................................................
 	            		

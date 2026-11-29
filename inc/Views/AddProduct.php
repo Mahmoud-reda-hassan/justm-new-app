@@ -129,12 +129,22 @@
 				    </div>
 			    </div>
 				<div class="tab-pane fade" id="custom-tabs-three-img" role="tabpanel" aria-labelledby="custom-tabs-three-img-tab">
-			        <div class="row">
-				        <form action="upload.php" method="post" enctype="multipart/form-data">
-						  Select image to upload:
-						  <input type="file" name="fileToUpload" id="fileToUpload">
-						  <input type="submit" value="Upload Image" name="submit">
-						</form>
+			        <div class="pi-wrap">
+				        <input type="hidden" id="ProductImg" value="">
+				        <input type="file" id="ProductImgFile" accept="image/jpeg,image/png,image/webp" style="display:none">
+				        <div id="piDrop" class="pi-drop" tabindex="0">
+					        <i class="fa-solid fa-cloud-arrow-up"></i>
+					        <b>اضغط لاختيار صورة أو اسحبها هنا</b>
+					        <small>JPG / PNG / WEBP — حتى 5 ميجا — تتصغّر وتتضغط تلقائيًا</small>
+				        </div>
+				        <div class="pi-row">
+					        <div class="pi-prev" id="piPrev"><span>معاينة الصورة</span></div>
+					        <div>
+						        <button type="button" class="btn btn-primary btn-sm" id="piChange">تغيير الصورة</button>
+						        <button type="button" class="btn btn-danger btn-sm" id="piRemove">حذف الصورة</button>
+						        <small class="d-block text-muted mt-2" id="piMsg">تُحفظ مع المنتج عند الضغط على حفظ</small>
+					        </div>
+				        </div>
 				    </div>
 			    </div>
 		    </div>

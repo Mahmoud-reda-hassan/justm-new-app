@@ -1,0 +1,9 @@
+.pi-wrap{width:100%;max-width:560px;margin:0 auto;padding:6px 4px}
+.pi-drop{border:2px dashed #007bff;border-radius:10px;background:#f2f8ff;text-align:center;padding:26px 12px;color:#0056b3;cursor:pointer;transition:.15s}
+.pi-drop:hover,.pi-drop.over,.pi-drop:focus{background:#e3f0ff;outline:0;border-color:#0056b3}
+.pi-drop.busy{opacity:.6;pointer-events:none}
+.pi-drop i{display:block;font-size:34px;margin-bottom:6px}
+.pi-drop small{display:block;color:#6c757d;margin-top:6px}
+.pi-row{display:flex;gap:14px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.pi-prev{width:120px;height:120px;border-radius:10px;background:linear-gradient(135deg,#cfd8e3,#eef2f7);display:flex;align-items:center;justify-content:center;color:#7a8794;font-size:13px;overflow:hidden;flex:none}
+.pi-prev img{width:100%;height:100%;object-fit:cover}

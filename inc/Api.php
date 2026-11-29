@@ -1243,6 +1243,23 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	    exit;
 	}
 	
+	if($uTAdmin ==1 && $http_RQM == 'POST' && isset($_POST['CONTROL']) && $_POST['CONTROL'] == 'uploadProductImage') {
+	    if($UserScript['Admin']['Products']["Addnew"] == "true" || $UserScript['Admin']['Products']["Update"] == "true"){
+	        session_write_close();
+	        try {
+	            require_once __DIR__ . '/Classes/ProductImage.php';
+	            $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
+	            $url = ProductImage::save($_FILES['image'] ?? [], $base);
+	            ResponseData(array('success', 'تم', 'تم رفع الصورة', array('url' => $url)));
+	        } catch (Exception $e) {
+	            ResponseData(array('error', 'خطأ', $e->getMessage(), []));
+	        }
+	    } else {
+	        echo 'not_permission_view';
+	    }
+	    exit;
+	}
+
 	if($uTAdmin ==1 && $http_RQM == 'POST' && isset($_POST['CONTROL']) && $_POST['CONTROL'] == 'addProduct') {
 	    if($UserScript['Admin']['Products']["Addnew"] == "true"){
 	        if(!empty($_POST['ProductName']) &&

@@ -107,7 +107,7 @@ return [
         "view" => "AddProduct",
         "title" => "المنتجات",
         "js" => ["products.js","summernote-bs4.min.js"],
-        "css" => ["summernote-bs4.css"],
+        "css" => ["summernote-bs4.css","product-image.css"],
         "permission" => $perm['Products']['View']
     ],
     
