@@ -266,6 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
 		        	
 		        	inputField.blur(foundPhone);
 		        	searchClientData()
+		        	offerNewPhones()
 				    console.log('تم العثور على الرقم:', foundPhone);
 				} else {
 					$('#btnAddClient').click();
@@ -381,28 +382,53 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 	// البحث عن العميل باستخدام أرقام الهاتف
 	async function searchClient(phones) {
-	        if (!phones.length) return null; // إذا لم يكن هناك أرقام هاتف
-	
-	        for (let phone of phones) {
-	            let x = await getClientData(0, 0, 0, phone); // البحث عن العميل
-	            $("#result").html('<div class="centered text-primary lds-roller"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>');
-	
-	            return new Promise((resolve) => {
-	                setTimeout(() => {
-	                    $("#result").html("");
-	                    if (x !== undefined && x !== "") {
-	                        $("#result").html(x);
-	                        resolve(phone);
-	                    } else {
-	                        $("#result").html('<div class="centered text-center">لا يوجد بيانات مسجلة لهذا الرقم</div>');
-	                        resolve(null);
-	                    }
-	                }, 1000);
-	            });
-	        }
-	        return null;
+		// يبحث بكل الأرقام (مطابقة حرفية). أول رقم يطابق عميل يُعتمد، والأرقام غير المسجلة تُعرض للحفظ كأرقام جديدة لنفس العميل
+		window.pendingNewPhones = null;
+		if (!phones.length) return null;
+		let found = null, foundId = null, missing = [];
+		for (let phone of phones) {
+			let x = getClientData(0, 0, 0, phone);
+			if (x !== undefined && x !== "") {
+				let id = $('<div>').html(x).find('#btnEditName').attr('data-id');
+				if (!found) { found = phone; foundId = id; }
+				// رقم مسجل لعميل آخر: لا نضيفه ولا نعرضه
+			} else {
+				missing.push(phone);
+			}
+		}
+		if (found && foundId && missing.length) {
+			window.pendingNewPhones = { clientId: foundId, phones: missing };
+		}
+		return found;
 	}
-	
+	// عرض رسالة للأرقام الجديدة بعد ظهور كارت العميل
+	function offerNewPhones() {
+		let p = window.pendingNewPhones;
+		window.pendingNewPhones = null;
+		if (!p || !p.phones.length) return;
+		setTimeout(function () {
+			Swal.fire({
+				title: "رقم جديد للعميل",
+				html: "العميل مسجل، لكن الأرقام التالية غير مسجلة له:<br><b dir='ltr'>" + p.phones.join(" - ") + "</b><br>هل تريد حفظها للعميل؟",
+				icon: "question",
+				showCancelButton: true,
+				confirmButtonText: "نعم، احفظ",
+				cancelButtonText: "لا"
+			}).then(function (r) {
+				if (!r.isConfirmed) return;
+				let ok = 0, fail = 0;
+				p.phones.forEach(function (ph) {
+					let res = sendRequest(urlControl, {CONTROL: 'addClientTel', cli_id: p.clientId, cli_tel: ph,
+						tel_type: 'هاتف جوال', whatsapp: '0', telegram: '0', defultTel: '0'});
+					if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
+					if (res && res[0] === 's') ok++; else fail++;
+				});
+				Swal.fire({icon: fail ? "warning" : "success", title: fail ? "تم حفظ " + ok + " وتعذر حفظ " + fail : "تم حفظ الرقم", timer: 1800, showConfirmButton: false})
+					.then(function () { if (ok) searchClientData(); });
+			});
+		}, 1200);
+	}
+
 	async function requestClipboardPermission() {
 		    try {
 		        // فحص حالة إذن الوصول للحافظة
