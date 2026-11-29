@@ -7,7 +7,7 @@ return [
     "dashboard" => [
         "view" => "cp_admin",
         "title" => "لوحة التحكم",
-        "js" => ["raphael.min.js","jquery.mapael.js","world_countries.min.js","Chart.min.js","dashboard2.js"]
+        "js" => ["raphael.min.js","jquery.mapael.js","world_countries.min.js","Chart.min.js","dashboard2.js","inventoryMatrix.js","marketerStock.js"]
     ],
     
     

@@ -553,7 +553,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            					"raphael.min.js",
 	            					"world_countries.min.js",
 	            					"Chart.min.js",
-	            					"dashboard2.js");
+	            					"dashboard2.js","inventoryMatrix.js","marketerStock.js");
 	    			}
 	    		} else if($pageType == 2 && isset($_SESSION["AFFILIATE_TYPE"]) && $_SESSION["AFFILIATE_TYPE"] == 1){ 
 	            		    if(isset($_GET["Go"]) ){

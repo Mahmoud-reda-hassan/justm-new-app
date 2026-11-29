@@ -164,6 +164,26 @@ if(isset($_SESSION) && count($_SESSION)>0 && isset($_SESSION['USER_ID']) && !emp
     	$uTDelivery = $_SESSION['DELIVERY_TYPE'];
     }
 }
+
+/**
+ * أي كمية تظهر في تقرير المخزون بلوحة التحكم:
+ *  - المسوق: USER_QTY (بعد خصم المحجوز)
+ *  - الإدارة/خدمة العملاء: ADMIN_QTY (مخزون خدمة العملاء بدون محجوز التجهيز والشحن)
+ *  - أمين المخزن (صلاحيات إذن استلام/صرف/تحويل/جرد) والمدير: STORE_QTY الفعلية، وله التبديل
+ */
+function dashInvPolicy($uTAdmin, $uTAffil, $UserScript) {
+	if ($uTAffil && !$uTAdmin) { return array('modes' => array('USER_QTY' => 'المتاح للبيع'), 'default' => 'USER_QTY'); }
+	$modes = array('ADMIN_QTY' => 'مخزون خدمة العملاء');
+	$def = 'ADMIN_QTY';
+	$a = isset($UserScript['Admin']) ? $UserScript['Admin'] : array();
+	$keeper = false;
+	foreach (array('StockReceipt','StockIssue','StockTransfer','StockAudit') as $k) { if (isset($a[$k]['view']) && $a[$k]['view'] == 'true') { $keeper = true; } }
+	$grp = isset($_SESSION['USER_GRUOP_NAME']) ? trim($_SESSION['USER_GRUOP_NAME']) : '';
+	$owner = in_array($grp, array('Administrator','Owner'), true);
+	if ($keeper || $owner) { $modes['STORE_QTY'] = 'الكمية الفعلية بالمخزن'; }
+	if ($keeper) { $def = 'STORE_QTY'; }
+	return array('modes' => $modes, 'default' => $def);
+}
 $http_RQM = $_SERVER['REQUEST_METHOD'];
 // طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
 $__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
@@ -1518,7 +1538,10 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
     if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventoryScopes') {
 		session_write_close();
 		require_once __DIR__ . '/Classes/InventoryScopes.php';
-		ResponseData((new InventoryScopes($db))->scopes());
+		$__sc = (new InventoryScopes($db))->scopes();
+		$__pol = dashInvPolicy($uTAdmin, $uTAffil, $UserScript);
+		$__sc['qty'] = array('default' => $__pol['default'], 'modes' => array_map(function($k, $v){ return array('key' => $k, 'label' => $v); }, array_keys($__pol['modes']), array_values($__pol['modes'])));
+		ResponseData($__sc);
         exit;
     }
     if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventory') {
@@ -1529,7 +1552,16 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		$invStore = (new InventoryScopes($db))->resolveStore($_POST['stoid'] ?? 0);
 		$order_tbl->rq_parm['stoid'] = $invStore;
 	
-		ResponseData($order_tbl->getInventory(array() ,$invStore));
+		$__r = $order_tbl->getInventory(array() ,$invStore);
+		if (!empty($_POST['dash'])) {
+			// لوحة التحكم: نُرجع عمود كمية واحد فقط حسب صلاحية المستخدم
+			$__pol = dashInvPolicy($uTAdmin, $uTAffil, $UserScript);
+			$__qk = (isset($_POST['qk']) && isset($__pol['modes'][$_POST['qk']])) ? $_POST['qk'] : $__pol['default'];
+			foreach ($__r['data'] as &$__row) { $__row['QTY'] = $__row[$__qk]; unset($__row['USER_QTY'], $__row['ADMIN_QTY'], $__row['PROCES_QTY'], $__row['STORE_QTY']); }
+			unset($__row);
+			$__r['qty_key'] = $__qk;
+		}
+		ResponseData($__r);
         exit;
     }
 /*===================================================

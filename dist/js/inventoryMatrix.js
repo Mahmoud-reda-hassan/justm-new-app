@@ -162,7 +162,7 @@
 			return {
 			load: function (done) {
 				const st = opts.getStore ? opts.getStore() : 0;
-				$.ajax({url: opts.url || '../../inc/Api.php', type: 'POST', dataType: 'json', data: {CONTROL: 'getInventory', stoid: st || 0, ptype: 2, ex: 2}})
+				$.ajax({url: opts.url || '../../inc/Api.php', type: 'POST', dataType: 'json', data: Object.assign({CONTROL: 'getInventory', stoid: st || 0, ptype: 2, ex: 2}, opts.extra ? opts.extra() : {})})
 					.done(function (r) { invRows = (r && r.data) || []; build(); if (done) { done(); } })
 					.fail(function () { $('#invMatrix').html('<div class="inve">تعذر تحميل المخزون</div>'); });
 			},
