@@ -257,6 +257,34 @@ $(document).ready(function (){
 		tblClintOrders.columns.adjust();
 	});
 	 
+    // ---- تحليل وصف الصنف إلى لون ومقاس وباقي الصفات (للعرض والترتيب) ----
+    const invAttrs = (row) => {
+        const out = {color: '', size: '', other: []};
+        String(row.OPT_JSON || '').split('|').forEach(function (part) {
+            const i = part.indexOf(':'); if (i < 0) { return; }
+            const name = part.slice(0, i).trim(), val = part.slice(i + 1).trim();
+            if (/لون/.test(name)) { out.color = val; } else if (/مقاس|size/i.test(name)) { out.size = val; } else if (val) { out.other.push(name + ': ' + val); }
+        });
+        return out;
+    };
+    const SIZE_WORDS = ['xxs','xs','s','m','l','xl','xxl','xxxl','2xl','3xl','4xl','5xl','free','فري'];
+    // مفتاح ترتيب المقاس: الأرقام أولاً بترتيب رقمي، ثم S/M/L.. ثم أي نص
+    const sizeKey = (v) => {
+        v = String(v || '').trim().toLowerCase();
+        if (v === '') { return 'd'; }
+        if (/^\d+(\.\d+)?$/.test(v)) { return 'a' + ('000000000' + Math.round(parseFloat(v) * 100)).slice(-9); }
+        const w = SIZE_WORDS.indexOf(v);
+        return w >= 0 ? 'b' + ('000' + w).slice(-3) : 'c' + v;
+    };
+    const invQtyKey = () => {
+        let store = 'USER_QTY';
+        if (Go == 'EditOrder' || Go == 'NewOrder') {
+            if (ptype == 1 && ordercook && ordercook['exists_id'] < 7) { store = 'ADMIN_QTY'; }
+            else if (ptype == 1 && ordercook && ordercook['exists_id'] == 7) { store = 'PROCES_QTY'; }
+            else if (ptype == 1 && ordercook && ordercook['exists_id'] > 7) { store = 'STORE_QTY'; }
+        }
+        return store;
+    };
     table = $('#tbl').DataTable({
 	        scrollY : '70vh',
 	        scrollX : true,
@@ -264,41 +292,31 @@ $(document).ready(function (){
 	        ajax: {
 	        	url:'../../inc/Api.php',
 	        	type:'POST',
-	        	//data:{'CONTROL':'getInventory','stoid':1}
 	        	data: function(d) {
 		        	d.CONTROL = 'getInventory';
-		        	d.stoid = 1,
+		        	d.stoid = 1;
 		            d.ptype = 2;
 		            d.ex = 2;
-		            //d.st = 0;
-		            //d.last_update = '2000-01-01'
-		            //d.url = wls;
-		            //d.search.value = 'ABCD' // نبعت البحث يدوي
 		        }
 	        },
 	        processing: true,
-	        serverSide: true,
+	        serverSide: false,   // السيرفر يرجّع كل الأصناف: الترتيب والبحث يتمان هنا
+	        paging: false,
+	        // الترتيب الافتراضي: بالمقاس ثم بالاسم
+	        order: [[3, 'asc'], [1, 'asc']],
 	        columns: [
-	            { title: "كود", data: "PRO_CODE" ,orderable: true }, // العمود الأول
-            	{ title: "اسم المنتج", data: "PRO_NAME" ,orderable: true }, // العمود الثاني
-            	{ title: "وصف المنتج", data: "OPT_JSON",className:"text-nowrap col-6" , orderable: true}, // العمود الرابع
+	            { title: "الباركود", data: "PRO_CODE", orderable: true },
+            	{ title: "اسم المنتج", data: "PRO_NAME", orderable: true, render: (d, type, row) => { const o = invAttrs(row).other.join(' | '); return type === 'display' && o ? $('<div>').text(d || '').html() + '<div class="small text-muted">' + $('<div>').text(o).html() + '</div>' : d; } },
+            	{ title: "اللون", data: null, orderable: true, render: (d, type, row) => invAttrs(row).color || '-' },
+            	{ title: "المقاس", data: null, orderable: true, render: (d, type, row) => type === 'sort' || type === 'type' ? sizeKey(invAttrs(row).size) : (invAttrs(row).size || '-') },
             	{
 				orderable: true,
-				className: 'text-center col-12 text-nowrap',
-				render: (data, type, row, meta) => {
-					let store ="USER_QTY";
-					if(Go =='EditOrder' || Go =='NewOrder'){
-		                if(ptype==1 && ordercook['exists_id'] <7){
-		                    store='ADMIN_QTY';
-		                } else if(ptype==1 && ordercook['exists_id'] ==7){
-		                    store='PROCES_QTY';
-		                } else if(ptype==1 && ordercook['exists_id'] > 7){
-		                	store='STORE_QTY'
-		                }
-					}
-					return parseInt(row[store]);
-				},
-				title: 'الكميه المتوفرة'
+				className: 'text-center text-nowrap',
+				title: 'الكميه المتوفرة',
+				render: (data, type, row) => {
+					const q = parseInt(row[invQtyKey()]);
+					return (type === 'sort' || type === 'type') ? (isNaN(q) ? 0 : q) : (isNaN(q) ? 0 : q);
+				}
 			},
             ],
 	        columnDefs: [
@@ -307,17 +325,7 @@ $(document).ready(function (){
 	                className: 'mdc-data-table__cell text-nowarp text-center',
 	            },
 	        ],
-	        buttons: [
-		        {
-		            text: 'تحديث البيانات',
-		            action: function ( e, dt, node, config ) {
-		                dt.ajax.reload();
-		            }
-		        }
-		    ],
-	        paging: {
-	            pageLength: 50,
-	        },
+	        language: {search: 'بحث:', emptyTable: 'لا توجد بيانات', zeroRecords: 'لا توجد نتائج مطابقة', processing: 'جاري التحميل ...', info: 'عدد الأصناف: _TOTAL_', infoEmpty: '', infoFiltered: '(من _MAX_)'},
 	}).on('draw', function() {
 		table.columns.adjust();
 	});
