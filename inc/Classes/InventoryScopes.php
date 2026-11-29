@@ -10,7 +10,7 @@ class InventoryScopes {
     const SALE_STORE_TYPE = 2;
 
     private $db;
-    public function __construct(PDO $db) { $this->db = $db; }
+    public function __construct($db) { $this->db = $db; }
 
     /** @return array [branches => [...], zones => [...], default_store => int] */
     public function scopes(): array {
