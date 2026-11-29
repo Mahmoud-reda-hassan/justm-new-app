@@ -354,3 +354,7 @@ body.shop-ui .ss-head{height:150px}
 .shop-sheet .ss-info{background:rgba(241,243,245,.92)}
 .shop-sheet .ss-head img{object-fit:cover;object-position:center top;height:100%;margin:0}
 .shop-sheet .ss-head .img-bg{display:none}
+/* اسم الصفة عنوان عادي (مش شكل زرار/اختيار) */
+.shop-sheet .ss-grp>b,.shop-sheet .ss-form label{display:block;background:none;padding:0;border-radius:0;color:#111;font-weight:800;text-shadow:0 0 6px #fff,0 0 3px #fff}
+.shop-sheet .ss-form label{font-weight:700;font-size:12.5px}
+.shop-sheet .ss-body{background:rgba(255,255,255,.7)}
