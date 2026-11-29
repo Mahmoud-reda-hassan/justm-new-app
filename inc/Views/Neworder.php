@@ -59,12 +59,11 @@
                                 <label for='COM_NAME'>اسم العميل</label>
                                 <input type='text' class='form-control cli req' id="cli_name" name="cliname" placeholder='ادخل اسم العميل'>
                             </div>
+                            <div id="cliTel"></div>
                             <div class="form-group">
                                 <label for='comEmail'>بريد الكترونى</label>
                                 <input type='email' class='form-control email cli' id='cli_email' name="cliemail" placeholder='أدخل البريد الإلكترونى'>
                             </div>
-                        
-                            <div id="cliTel"></div>
                         </div>
                         <div id="coAd" class='col-sm-6'></div>
                     </div>

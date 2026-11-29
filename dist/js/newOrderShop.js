@@ -507,6 +507,20 @@
     $(document).on('click', '#cbBar .cb-save', function () { $('#btnSave').first().trigger('click'); });
     $(document).on('click', '#cbBar .cb-cancel', function () { $('#btnCancel').first().trigger('click'); });
     $(dressAddClient);
+    // تحسين عناوين الحقول بعد بناء النموذج (الحقول نفسها لا تتغير)
+    function decorateAddClient() {
+        var $f = $('#addClientform'); if (!$f.length) return;
+        $f.find('label').each(function () {
+            var $l = $(this), t = $.trim($l.text());
+            if ($l.data('clDone')) return;
+            if (t === 'بريد الكترونى') { $l.text('البريد الإلكتروني (اختياري)'); $l.data('clDone', 1); }
+            else if (t === 'اسم العميل' || t === 'الهاتف' || t === 'الدولة' || t === 'المحافظة' || t === 'المدينة') { $l.append(' <em class="cl-req">*</em>'); $l.data('clDone', 1); }
+            else if (t === 'العنوان' && $l.closest('.row').length) { $l.text('نوع العنوان'); $l.data('clDone', 1); }
+        });
+        var $t = $('#cli_address');
+        if ($t.length && !$t.prev('.cl-lbl').length) $t.before('<label class="cl-lbl">العنوان بالتفصيل <em class="cl-req">*</em></label>');
+    }
+    $(document).on('click', '#btnAddClient', function () { setTimeout(decorateAddClient, 120); });
 
     /* ---------- بناء الواجهة ---------- */
     function build() {

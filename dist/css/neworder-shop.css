@@ -482,3 +482,49 @@ body.shop-ui .ss-head{height:150px}
 /* مسافة بين شريط البحث ونتيجة البحث (كارت العميل) */
 #sreachform #result{margin-top:16px}
 #sreachform #result .nf-card{margin-top:0}
+
+/* ===== شاشة عميل جديد (الاقتراح 1): كروت + أزرار اختيار + نوع العنوان أولًا ===== */
+#addClientform .cl-req{color:#dc3545;font-style:normal}
+#addClientform #coCli{margin-top:-28px;position:relative;z-index:1}
+/* الهاتف: الحقل أولًا ثم أزرار (جوال/أرضي - واتساب - تليجرام) */
+#addClientform #phoneDiv{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#addClientform #phoneDiv>.row{display:contents!important}
+#addClientform #phoneDiv>.row>label{order:0;flex:0 0 100%;margin:0 0 -2px}
+#addClientform #phoneDiv #cli_tel{order:1;flex:0 0 100%}
+#addClientform #phoneDiv #telspan{order:2;flex:0 0 100%;margin-top:-4px}
+#addClientform #phoneDiv .form-check,#addClientform #phoneDiv .row>div.d-flex{order:3;position:static;padding:0;margin:0;display:inline-flex!important;width:auto;flex:0 0 auto;gap:8px}
+#addClientform #phoneDiv .form-check-input{position:absolute;opacity:0;pointer-events:none}
+#addClientform #phoneDiv .form-check-label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--sline);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--smut)!important;background:#fff;margin:0;cursor:pointer}
+#addClientform #tel_type1+label::after{content:"جوال"}
+#addClientform #tel_type2+label::after{content:"أرضي"}
+#addClientform #whatsapp+label::after{content:"واتساب"}
+#addClientform #telegram+label::after{content:"تليجرام"}
+#addClientform #phoneDiv input:checked+label{background:#e7f1ff;border-color:#9ec5fe;color:#0a58ca!important}
+#addClientform #whatsapp:checked+label{background:#e3f6e8;border-color:#8fd19e;color:#1e7e34!important}
+#addClientform #telegram:checked+label{background:#e1f2fb;border-color:#8cc9ea;color:#0a7bb5!important}
+/* العنوان: نوع العنوان أولًا (مفتاح منزل/مكتب) ثم الدولة والمحافظة جنب بعض ثم المدينة والتفاصيل */
+#addClientform #elCountryAdd{display:flex;flex-wrap:wrap;gap:0 10px}
+#addClientform #elCountryAdd>.form-group:nth-child(4){display:contents}
+#addClientform #elCountryAdd>.form-group:nth-child(4)>.row{order:0;flex:0 0 100%;margin:0 0 8px;display:block!important}
+#addClientform #elCountryAdd>.form-group:nth-child(4)>.row>label{display:block;margin-bottom:6px}
+#addClientform #elCountryAdd>.form-group:nth-child(4)>.row>div.d-flex{display:flex!important;background:#eef0f2;border-radius:12px;padding:3px;gap:3px}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check{flex:1;padding:0;margin:0}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check-input{position:absolute;opacity:0;pointer-events:none}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check-label{display:block;text-align:center;padding:9px 0;border-radius:10px;margin:0;font-weight:700;color:var(--smut)!important;cursor:pointer}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check-label::before{font-family:"Font Awesome 6 Free";font-weight:900;margin-inline-end:6px}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check:first-child .form-check-label::before{content:"\f015"}
+#addClientform #elCountryAdd>.form-group:nth-child(4) .form-check:last-child .form-check-label::before{content:"\f0b1"}
+#addClientform #elCountryAdd>.form-group:nth-child(4) input:checked+label{background:#fff;color:var(--sp)!important;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#addClientform #elCountryAdd>.form-group:nth-child(1){order:1;flex:1 1 calc(50% - 5px)}
+#addClientform #elCountryAdd>.form-group:nth-child(2){order:2;flex:1 1 calc(50% - 5px)}
+#addClientform #elCountryAdd>.form-group:nth-child(3){order:3;flex:0 0 100%}
+#addClientform #elCountryAdd .cl-lbl,#addClientform #elCountryAdd #cli_address{order:5;flex:0 0 100%}
+#addClientform #elCountryAdd .cl-lbl{margin-top:4px}
+#addClientform #elCountryAdd>.form-check{order:9;flex:0 0 100%}
+#addClientform .select2-container{width:100%!important}
+@media(min-width:992px){#addClientform form>.row{display:flex;gap:14px;flex-wrap:nowrap}#addClientform form>.row>.col-sm-6{flex:1 1 0;max-width:none;padding-inline:0}#addClientform #coCli,#addClientform #coAd{margin-inline:0}}
+#addClientform #phoneDiv>.row>label,#addClientform #elCountryAdd>.form-group:nth-child(4)>.row>label{padding:0;max-width:none;width:auto}
+#addClientform #phoneDiv .form-check-label{padding:6px 11px;font-size:12.5px;gap:4px}
+#addClientform #phoneDiv{gap:6px}
+#addClientform #phoneDiv .row>div.d-flex{gap:6px}
+@media(min-width:992px){#addClientform #coAd{margin-top:-28px;position:relative;z-index:1}}
