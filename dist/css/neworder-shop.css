@@ -570,3 +570,35 @@ body.shop-ui .ss-head{height:150px}
 .clp-note i{color:#d98a00;font-size:16px}
 .clp-note span{flex:1}
 .clp-note button{flex:none;border:0;background:#fff;border:1px solid #f0c36b;border-radius:10px;padding:6px 12px;font-weight:700;color:#8a5a00;cursor:pointer;font-family:inherit}
+
+/* ===== الحافظة: شرح + شكل رسالة المتصفح + تنبيه صغير أعلى البحث ===== */
+.clp-box{max-height:92vh;overflow-y:auto}
+.clp-sec{text-align:right;margin:0 0 12px}
+.clp-sec>b{display:block;font-size:14px;color:#212529;margin-bottom:4px}
+.clp-sec p{margin:0 0 8px;text-align:right}
+.clp-mini{font-size:12px!important;color:#6c757d}
+.clp-ex{background:#f8f9fa;border:1px solid #e3e7ec;border-radius:12px;padding:10px;font-size:12.5px;line-height:1.8;text-align:right}
+.clp-ex small{display:block;color:#6c757d;font-weight:700;font-size:11px}
+.clp-ex-in{background:#fff;border:1px dashed #ced4da;border-radius:8px;padding:6px 9px;color:#343a40}
+.clp-ex-arrow{text-align:center;color:#0d6efd;margin:2px 0}
+.clp-ex-out{background:#e8f7ec;border:1px solid #b7e4c7;border-radius:8px;padding:6px 9px;color:#1e5f2d}
+.clp-bm{border:1px solid #cfd4da;border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(0,0,0,.18);padding:12px 14px;text-align:right;max-width:340px;margin:0 auto 8px;position:relative}
+.clp-bm-t{font-size:12.5px;font-weight:700;color:#212529;margin-bottom:6px}
+.clp-bm-t span{font-weight:400;color:#6c757d}
+.clp-bm-b{font-size:13px;color:#343a40;padding:8px 0;border-top:1px solid #eef0f2;border-bottom:1px solid #eef0f2;margin-bottom:10px}
+.clp-bm-b i{color:#6c757d;margin-inline-end:6px}
+.clp-bm-a{display:flex;gap:8px;justify-content:flex-start}
+.clp-bm-a span{padding:6px 18px;border-radius:99px;font-size:13px;font-weight:700}
+.clp-bm-a .alw{background:#0b57d0;color:#fff;box-shadow:0 0 0 3px rgba(11,87,208,.25);animation:clpPulse 1.4s infinite}
+.clp-bm-a .blk{background:#eef0f2;color:#343a40}
+.clp-bm-hint{margin-top:8px;font-size:12px;color:#0b57d0;font-weight:700}
+@keyframes clpPulse{0%,100%{box-shadow:0 0 0 3px rgba(11,87,208,.25)}50%{box-shadow:0 0 0 7px rgba(11,87,208,.12)}}
+/* تنبيه صغير داخل الهيدر أعلى البحث */
+.cl-hero .clp-note{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:4px 10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:99px;color:#fff;font-size:12px;line-height:1.4;cursor:pointer;font-family:inherit}
+.cl-hero .clp-note i{color:#ffd666;font-size:12px}
+.cl-hero .clp-note .clp-info{color:#fff;font-size:14px;margin-inline-start:2px}
+.cl-hero .clp-note:hover{background:rgba(255,255,255,.3)}
+.clp-dlg{text-align:right;font-size:13.5px}
+.clp-dlg .clp-warn{background:#fff7e6;border:1px solid #ffe0a3;color:#8a5a00;border-radius:10px;padding:8px 10px;margin-bottom:12px;font-weight:700}
+.clp-steps{padding-inline-start:18px;margin:0;line-height:1.9;color:#495057}
+.clp-box .clp-go{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 14px #fff,0 6px 16px rgba(40,167,69,.28)}

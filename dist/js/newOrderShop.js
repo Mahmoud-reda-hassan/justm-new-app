@@ -551,16 +551,37 @@
     $(document).on('input keyup change', '#cli_tel', function () { setTimeout(updateTelIcon, 0); });
     $(document).on('click', '#btnAddClient', function () { setTimeout(function () { decorateAddClient(); updateTelIcon(); }, 120); });
 
-    /* ---------- الحافظة: اقتراح استخدام النص المنسوخ (واتساب/ماسنجر) في شاشة البحث ---------- */
+    /* ---------- الحافظة: اقتراح استخدام النص المنسوخ (واتساب/ماسنجر) في شاشة البحث ----------
+       الحالات: granted (ممنوح: نقترح النص مباشرة) | prompt (لم يُسأل بعد: بطاقة شرح + شكل رسالة المتصفح) | denied (مرفوض: تنبيه صغير + شرح التفعيل) */
     (function () {
         var state = 'unknown', seen = '';
         try { seen = sessionStorage.getItem('clipSeen') || ''; } catch (e) { }
-        function norm(t) { return String(t || '').replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[\u06F0-\u06F9]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }); }
+        function norm(t) { return String(t || '').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }); }
         function hasPhone(t) { return /(?:\+?20|0020)?0?1[0125]\d{8}/.test(norm(t).replace(/[\s\-.]/g, '')); }
         function esc(t) { return $('<div>').text(t).html(); }
         function onSearch() { return $('#sreachform').is(':visible') && $('#fchcil').is(':visible'); }
         function seenSet(t) { seen = t; try { sessionStorage.setItem('clipSeen', t); } catch (e) { } }
         function closeCard() { $('#clipCard').remove(); }
+        // شرح الاستخدام + مثال (يُستخدم في بطاقة الطلب وفي نافذة المعلومات)
+        function whatHtml() {
+            return '<div class="clp-sec"><b>بنستخدمها في إيه؟</b><p>لو نسخت بيانات العميل من واتساب أو ماسنجر، الصفحة تجهّز الاسم والهاتف والعنوان وتدوّر على العميل بدل ما تكتبهم بإيدك. بنقرأ الحافظة عند فتح الصفحة والرجوع لها فقط، ولا نحفظ منها شيئًا. وبتشوف البيانات وتأكدها قبل أي حفظ.</p></div>' +
+                '<div class="clp-sec"><b>مثال</b><div class="clp-ex"><div class="clp-ex-in"><small>النص المنسوخ</small>أحمد إبراهيم 01125133341<br>حلوان - 15 شارع برهان</div>' +
+                '<div class="clp-ex-arrow"><i class="fa-solid fa-arrow-down"></i></div>' +
+                '<div class="clp-ex-out"><small>اللي بنجهّزه</small>الاسم: أحمد إبراهيم · الهاتف: 01125133341<br>المحافظة: القاهرة · المدينة: حلوان · العنوان: 15 شارع برهان</div></div></div>';
+        }
+        function howHtml() {
+            return '<div class="clp-sec"><b>إزاي تفعّل الإذن؟</b><ol class="clp-steps">' +
+                '<li><b>كروم على الكمبيوتر:</b> اضغط على أيقونة القفل 🔒 (أو ⚙) بجوار رابط الصفحة ← <i>إعدادات الموقع</i> ← <i>الحافظة</i> ← <i>السماح</i>، ثم حدّث الصفحة.</li>' +
+                '<li><b>كروم على الموبايل:</b> اضغط على أيقونة القفل بجوار الرابط ← <i>الأذونات</i> ← <i>الحافظة</i> ← <i>السماح</i>.</li>' +
+                '<li><b>الآيفون (سفاري):</b> مفيش إذن دائم؛ في كل مرة بتظهر فقاعة «لصق» اضغط عليها.</li></ol></div>';
+        }
+        // شكل رسالة المتصفح التي ستظهر
+        function browserMock() {
+            return '<div class="clp-bm"><div class="clp-bm-t"><i class="fa-solid fa-lock"></i> ' + esc(location.hostname) + ' <span>يريد أن:</span></div>' +
+                '<div class="clp-bm-b"><i class="fa-regular fa-clipboard"></i> يطّلع على النصوص والصور المنسوخة في الحافظة</div>' +
+                '<div class="clp-bm-a"><span class="blk">حظر</span><span class="alw">السماح</span></div>' +
+                '<div class="clp-bm-hint"><i class="fa-solid fa-hand-point-up"></i> اضغط «السماح»</div></div>';
+        }
         function card(kind, text) {
             if ($('#clipCard').length) return;
             var h = '<div id="clipCard" class="clp-ov"><div class="clp-box"><button type="button" class="clp-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button><div class="clp-ic"><i class="fa-regular fa-clipboard"></i></div>';
@@ -569,48 +590,51 @@
                 h += '<h3>وجدنا نصًا منسوخًا فيه رقم هاتف</h3><div class="clp-pv">' + esc(pv) + '</div>' +
                     '<p>عند الضغط على «استخدام النص» نقرأ منه الاسم والهاتف والعنوان وندوّر على العميل. بتشوف البيانات وتأكدها قبل أي حفظ.</p>' +
                     '<button type="button" class="clp-go" data-act="use"><i class="fa-solid fa-wand-magic-sparkles"></i> استخدام النص المنسوخ</button>';
-            } else if (kind === 'denied') {
-                h += '<h3>الحافظة محظورة لهذا الموقع</h3><p>لو نسخت بيانات عميل من واتساب أو ماسنجر نقدر نجهّزها لك بضغطة. لتفعيل ذلك: اضغط على القفل 🔒 بجوار رابط الصفحة ← إعدادات الموقع ← الحافظة ← السماح، ثم حدّث الصفحة.</p>';
             } else {
-                h += '<h3>استخدام النص المنسوخ بضغطة واحدة</h3><p>لو نسخت بيانات عميل من واتساب أو ماسنجر، اسمح للصفحة بقراءة الحافظة وسنجهّز الاسم والهاتف والعنوان لك. نقرأ الحافظة فقط عند ضغطك على الزر ولا نحفظ منها شيئًا.</p>' +
-                    '<button type="button" class="clp-go" data-act="ask"><i class="fa-solid fa-paste"></i> السماح ولصق من الحافظة</button>';
+                h += '<h3>استخدم النص المنسوخ بضغطة واحدة</h3>' + whatHtml() +
+                    '<div class="clp-sec"><b>هتظهر لك رسالة من المتصفح</b><p>بعد ما تضغط الزر الأخضر هيظهر مربع زي ده (الشكل قد يختلف قليلًا حسب المتصفح). اضغط <b>السماح</b>:</p>' + browserMock() +
+                    '<p class="clp-mini">على الموبايل ممكن تظهر فقاعة صغيرة مكتوب عليها «لصق» بدل المربع، اضغط عليها.</p></div>' +
+                    '<button type="button" class="clp-go" data-act="ask"><i class="fa-solid fa-paste"></i> تمام، اطلب الإذن</button>';
             }
             h += '<button type="button" class="clp-skip">متابعة بدون</button></div></div>';
             $('body').append(h);
             if (text) $('#clipCard').data('t', text);
         }
+        // تنبيه صغير أعلى البحث (داخل الهيدر) عندما لا يوجد إذن
         function notice() {
             $('#clipNotice').remove();
-            if (state === 'granted' || !$('.cl-after').length) return;
-            var msg = state === 'denied'
-                ? 'تنبيه: الحافظة محظورة لهذا الموقع، فلن يظهر النص المنسوخ تلقائيًا. فعّلها من القفل 🔒 بجوار الرابط ← الحافظة ← السماح.'
-                : 'تنبيه: لم تسمح للصفحة بقراءة الحافظة. اسمح لتستخدم النص المنسوخ من واتساب أو ماسنجر بضغطة واحدة.';
-            $('.cl-after').after('<div id="clipNotice" class="clp-note"><i class="fa-solid fa-triangle-exclamation"></i><span>' + msg + '</span>' +
-                (state === 'denied' ? '' : '<button type="button" data-act="ask">السماح / لصق</button>') + '</div>');
+            if (state === 'granted' || !$('#clHero').length) return;
+            var msg = state === 'denied' ? 'الحافظة محظورة لهذا الموقع' : 'لم تسمح بقراءة الحافظة';
+            $('#clHero').append('<button type="button" id="clipNotice" class="clp-note" data-act="info"><i class="fa-solid fa-triangle-exclamation"></i><span>' + msg + '</span><i class="fa-solid fa-circle-info clp-info"></i></button>');
+        }
+        function infoDialog() {
+            var denied = state === 'denied';
+            var html = '<div class="clp-dlg">' + (denied ? '<div class="clp-warn"><i class="fa-solid fa-triangle-exclamation"></i> الصلاحية غير موجودة، فلن يظهر لك النص المنسوخ تلقائيًا.</div>' : '') + whatHtml() + howHtml() + '</div>';
+            Swal.fire({ title: 'الوصول للحافظة', html: html, showCancelButton: !denied ? true : false, showConfirmButton: !denied, confirmButtonText: 'السماح الآن', cancelButtonText: 'إغلاق', showCloseButton: true, width: 520 })
+                .then(function (r) { if (r && r.isConfirmed) read(true); });
         }
         // قراءة الحافظة. gesture=true: بضغطة المستخدم (يظهر طلب الإذن إن لزم) | false: بصمت (فقط لو الإذن ممنوح)
         function read(gesture) {
             if (!navigator.clipboard || !navigator.clipboard.readText) { if (gesture) Swal.fire('غير مدعوم', 'متصفحك لا يدعم قراءة الحافظة. استخدم اللصق داخل خانة البحث.', 'info'); return; }
             navigator.clipboard.readText().then(function (t) {
-                state = 'granted';
-                notice();
+                state = 'granted'; notice(); closeCard();
                 t = t || '';
                 if (!$.trim(t)) { if (gesture) Swal.fire({ icon: 'info', title: 'الحافظة فارغة', timer: 1800, showConfirmButton: false }); return; }
                 if (!hasPhone(t)) { if (gesture) Swal.fire({ icon: 'info', title: 'النص المنسوخ لا يحتوي رقم هاتف', timer: 2200, showConfirmButton: false }); return; }
-                if (gesture) { closeCard(); seenSet(t); if (window.useClipboardText) window.useClipboardText(t); return; }
+                if (gesture) { seenSet(t); if (window.useClipboardText) window.useClipboardText(t); return; }
                 if (t === seen || !onSearch()) return;
-                closeCard(); card('found', t);
+                card('found', t);
             }).catch(function () {
-                if (gesture) { state = 'denied'; notice(); closeCard(); card('denied'); }
+                if (gesture) { state = 'denied'; closeCard(); notice(); }
             });
         }
         function check(silent) {
             if (!onSearch()) return;
             if (state === 'granted') read(false);
-            else if (!silent && !$('#clipCard').length) card(state === 'denied' ? 'denied' : 'ask');
+            else if (state !== 'denied' && !silent && !$('#clipCard').length) card('ask');
         }
         function init() {
-            if (!$('.cl-after').length) return;
+            if (!$('#clHero').length) return;
             var go = function () { notice(); setTimeout(function () { check(false); }, 400); };
             if (navigator.permissions && navigator.permissions.query) {
                 navigator.permissions.query({ name: 'clipboard-read' }).then(function (r) {
@@ -620,11 +644,8 @@
             } else go();
         }
         $(document).on('click', '#clipCard .clp-x,#clipCard .clp-skip', function () { var t = $('#clipCard').data('t'); if (t) seenSet(t); closeCard(); });
-        $(document).on('click', '#clipCard .clp-go,#clipNotice button', function () {
-            var act = $(this).attr('data-act');
-            // نقرأ الحافظة بضغطة المستخدم (للتأكد من أنه الأحدث، ويظهر طلب الإذن إن لزم)
-            read(true);
-        });
+        $(document).on('click', '#clipCard .clp-go', function () { read(true); });
+        $(document).on('click', '#clipNotice', function () { infoDialog(); });
         $(window).on('focus', function () { setTimeout(function () { check(true); }, 250); });
         $(document).on('visibilitychange', function () { if (!document.hidden) setTimeout(function () { check(true); }, 250); });
         $(function () { setTimeout(init, 600); });
