@@ -2,10 +2,11 @@
 
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
 
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
 <title>
