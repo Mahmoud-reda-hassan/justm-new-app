@@ -2125,6 +2125,17 @@ function ShipmentDelivery(orderId) {
 						chkShipping.checked = true;
 						chkShipping.dispatchEvent(new Event("change", { bubbles: true }));
 					}
+					// عهدة شركة شحن: تحديد "رفض دفع الشحن" تلقائيًا حسب كشف الشركة (يبقى قابلًا للتعديل)
+					if (Go === "OrdersCustody" && window.ScCustodyStmt) {
+						window.ScCustodyStmt.shippingRefused(Object.keys(orderId || {})[0]).then(r => {
+							if (!r || !document.getElementById('chkShipping')) { return; }
+							if (chkShipping.checked !== r.refused) {
+								chkShipping.checked = r.refused;
+								chkShipping.dispatchEvent(new Event("change", { bubbles: true }));
+							}
+							$('#shipval').show().append('<div class="small text-info">تم التحديد تلقائيًا — ' + r.why + '</div>');
+						});
+					}
 			    },
 			
 			    preConfirm: () => {

@@ -101,6 +101,21 @@
 
 	// لوحة بيانات الكشف داخل نافذة "تسليم أمر البيع" ليقرر أمين المخزن وهو يرى الكمية المسلّمة
 	window.ScCustodyStmt = {
+		// هل تحصيل الشحن تم حسب الكشف؟ true=رُفض الشحن، false=تم تحصيله، null=غير معروف (يبقى يدويًا)
+		shippingRefused: function (orderId) {
+			const oid = Number(orderId);
+			if (!company || !company.linked_orders || !oid) { return Promise.resolve(null); }
+			const calc = (d) => {
+				if (!d || !(Number(d.shipping) > 0) || d.amount == null) { return null; }
+				if (d.derived === 'NO_COLLECTION') { return {refused: true, why: 'الكشف: لا تحصيل على الأمر'}; }
+				if (d.derived === 'RETURN_SHIPPING_PAID') { return {refused: false, why: 'الكشف: المحصل ' + K().money(d.amount) + ' (الشحن فقط)'}; }
+				if ((d.derived === 'FULL' || d.derived === 'PARTIAL') && Number(d.expected) > Number(d.order_value)) { return {refused: false, why: 'الكشف: المحصل ' + K().money(d.amount) + ' شامل الشحن'}; }
+				return null;
+			};
+			if (oid in cache) { return Promise.resolve(calc(cache[oid])); }
+			return call('scStatementOrders', {company_id: company.id, order_ids: JSON.stringify([oid])})
+				.then(map => { cache[oid] = map[oid] || null; return calc(cache[oid]); }).catch(() => null);
+		},
 		panel: function (orderId) {
 			const oid = Number(orderId);
 			if (!company || !company.linked_orders || !oid) { return Promise.resolve(''); }
