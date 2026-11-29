@@ -16,7 +16,8 @@
 				'</style>');
 		}
 		let store = 0, mode = 'store', S = null, qk = '';
-		const inv = window.InvMatrix.create({container: '#mkStockBody', getStore: function () { return store; }, qtyKey: function () { return 'QTY'; }, extra: function () { return {dash: 1, qk: qk}; }});
+		const inv = window.InvMatrix.create({container: '#mkStockBody', getStore: function () { return store; }, qtyKey: function () { return 'QTY_' + qk; }, extra: function () { return {dash: 1}; }});
+		const _load = inv.load; inv.load = function (d) { _load(function () { if (window.__qTotals) { window.__qTotals(); } if (d) { d(); } }); };
 		const storeName = (id) => { let n = ''; S.branches.forEach(function (b) { b.stores.forEach(function (s) { if (s.id === id) { n = b.name + ' — ' + s.name; } }); }); return n; };
 		const save = () => { try { localStorage.setItem('mkStockSel', JSON.stringify({store: store, mode: mode, zone: $('#mkZoneSel').val() || ''})); } catch (e) {} };
 		function setStore(id) {
@@ -26,12 +27,13 @@
 		$.ajax({url: api, type: 'POST', dataType: 'json', data: {CONTROL: 'getInventoryScopes'}}).done(function (r) {
 			S = r;
 			const qm = (S.qty && S.qty.modes) || []; qk = (S.qty && S.qty.default) || '';
+			const qTotals = () => { const rows = inv.rows(); qm.forEach(function (x) { let t = 0; rows.forEach(function (r) { t += parseInt(r['QTY_' + x.key]) || 0; }); $('.mk-q[data-q="' + x.key + '"]').html(esc(x.label) + ' <small>(' + t + ')</small>'); }); };
 			const qLabel = () => { const m = qm.filter(function (x) { return x.key === qk; })[0]; $('#mkQtyLabel').text(m ? 'الكمية: ' + m.label : ''); };
 			try { const sq = localStorage.getItem('mkQty'); if (sq && qm.some(function (x) { return x.key === sq; })) { qk = sq; } } catch (e) {}
-			qLabel();
+			window.__qTotals = qTotals; qLabel();
 			if (qm.length > 1) {
 				$('#mkQtyMode').html(qm.map(function (x) { return '<button type="button" class="mk-m mk-q' + (x.key === qk ? ' on' : '') + '" data-q="' + x.key + '">' + esc(x.label) + '</button>'; }).join('')).show();
-				$(document).on('click', '#mkStock .mk-q', function () { qk = $(this).data('q'); $('.mk-q').removeClass('on'); $(this).addClass('on'); try { localStorage.setItem('mkQty', qk); } catch (e) {} qLabel(); inv.load(); });
+				$(document).on('click', '#mkStock .mk-q', function () { qk = $(this).data('q'); $('.mk-q').removeClass('on'); $(this).addClass('on'); try { localStorage.setItem('mkQty', qk); } catch (e) {} qLabel(); inv.render(); });
 			}
 			const flat = []; S.branches.forEach(function (b) { b.stores.forEach(function (s) { flat.push({id: s.id, label: b.name + (b.main ? ' (الرئيسي)' : '') + ' — ' + s.name}); }); });
 			if (!flat.length) { $('#mkStockLabel').text('لا يوجد مخزن بيع'); $('#mkStockBody').html('<div class="text-center text-muted p-4">لا يوجد مخزن من نوع "بيع مباشر" معرّف.</div>'); return; }

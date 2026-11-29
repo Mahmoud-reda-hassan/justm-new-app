@@ -166,7 +166,8 @@
 					.done(function (r) { invRows = (r && r.data) || []; build(); if (done) { done(); } })
 					.fail(function () { $('#invMatrix').html('<div class="inve">تعذر تحميل المخزون</div>'); });
 			},
-			render: function () { build(); }
+			render: function () { build(); },
+			rows: function () { return invRows; }
 		};
 	}
 		}

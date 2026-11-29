@@ -1551,12 +1551,13 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	
 		$__r = $order_tbl->getInventory(array() ,$invStore);
 		if (!empty($_POST['dash'])) {
-			// لوحة التحكم: نُرجع عمود كمية واحد فقط حسب صلاحية المستخدم
+			// لوحة التحكم: نُرجع أعمدة الكميات المسموحة للمستخدم فقط (QTY_USER_QTY ...) وباقي الأعمدة تُحذف
 			$__pol = dashInvPolicy($uTAdmin, $uTAffil, $UserScript);
-			$__qk = (isset($_POST['qk']) && isset($__pol['modes'][$_POST['qk']])) ? $_POST['qk'] : $__pol['default'];
-			foreach ($__r['data'] as &$__row) { $__row['QTY'] = $__row[$__qk]; unset($__row['USER_QTY'], $__row['ADMIN_QTY'], $__row['PROCES_QTY'], $__row['STORE_QTY']); }
+			foreach ($__r['data'] as &$__row) {
+				foreach (array_keys($__pol['modes']) as $__k) { $__row['QTY_' . $__k] = (int)$__row[$__k]; }
+				unset($__row['USER_QTY'], $__row['ADMIN_QTY'], $__row['PROCES_QTY'], $__row['STORE_QTY']);
+			}
 			unset($__row);
-			$__r['qty_key'] = $__qk;
 		}
 		ResponseData($__r);
         exit;
