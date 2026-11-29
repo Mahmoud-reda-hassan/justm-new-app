@@ -302,8 +302,8 @@ $(document).ready(function (){
 	        processing: true,
 	        serverSide: false,   // السيرفر يرجّع كل الأصناف: الترتيب والبحث يتمان هنا
 	        paging: false,
-	        // الترتيب الافتراضي: بالمقاس ثم بالاسم
-	        order: [[3, 'asc'], [1, 'asc']],
+	        // الترتيب الافتراضي: بالاسم ثم بالمقاس
+	        order: [[1, 'asc'], [3, 'asc']],
 	        columns: [
 	            { title: "الباركود", data: "PRO_CODE", orderable: true },
             	{ title: "اسم المنتج", data: "PRO_NAME", orderable: true, render: (d, type, row) => { const o = invAttrs(row).other.join(' | '); return type === 'display' && o ? $('<div>').text(d || '').html() + '<div class="small text-muted">' + $('<div>').text(o).html() + '</div>' : d; } },
