@@ -28,16 +28,8 @@ class ProductImage {
         // مقاس العرض الموحّد (نفس نسبة كارت المنتج 4:3): أي صورة تتظبط عليه تلقائيًا
         $cw = self::CANVAS_W; $ch = self::CANVAS_H;
         $dst = imagecreatetruecolor($cw, $ch);
-        // خلفية: نسخة مكبّرة ومموّهة من الصورة نفسها (بدون قص للمنتج ولا تشويه)
-        $sw = 160; $sh = 120;
-        $small = imagecreatetruecolor($sw, $sh);
-        $k = max($sw / $w, $sh / $h);
-        $cwid = (int)round($sw / $k); $chei = (int)round($sh / $k);
-        imagecopyresampled($small, $src, 0, 0, (int)(($w - $cwid) / 2), (int)(($h - $chei) / 2), $sw, $sh, $cwid, $chei);
-        for ($i = 0; $i < 12; $i++) { imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR); }
-        imagefilter($small, IMG_FILTER_BRIGHTNESS, 25);
-        imagecopyresampled($dst, $small, 0, 0, 0, 0, $cw, $ch, $sw, $sh);
-        imagedestroy($small);
+        // خلفية بيضاء (الصورة كاملة بلا قص ولا تشويه)
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
         // الصورة الأصلية كاملة في المنتصف
         $r = min($cw / $w, $ch / $h);
         $nw = max(1, (int)round($w * $r)); $nh = max(1, (int)round($h * $r));

@@ -135,10 +135,11 @@
 				        <div id="piDrop" class="pi-drop" tabindex="0">
 					        <i class="fa-solid fa-cloud-arrow-up"></i>
 					        <b>اضغط لاختيار صورة أو اسحبها هنا</b>
-					        <small>JPG / PNG / WEBP — حتى 5 ميجا — تتصغّر وتتضغط تلقائيًا</small>
+					        <small>JPG / PNG / WEBP — حتى 5 ميجا</small>
+					        <div class="pi-spec"><b>المقاس المطلوب: 960 × 720 بكسل (نسبة 4:3 عرضي)</b><br>أي صورة بمقاس مختلف تتظبط تلقائيًا على هذا المقاس بخلفية بيضاء وبدون قص. الأفضل أن يكون المنتج في منتصف الصورة وبعرضها.</div>
 				        </div>
 				        <div class="pi-row">
-					        <div class="pi-prev" id="piPrev"><span>معاينة الصورة</span></div>
+					        <div class="pi-prevbox"><div class="pi-prev" id="piPrev"><span>معاينة الصورة</span></div><small class="text-muted d-block text-center mt-1">هكذا تظهر في إنشاء أمر البيع</small></div>
 					        <div>
 						        <button type="button" class="btn btn-primary btn-sm" id="piChange">تغيير الصورة</button>
 						        <button type="button" class="btn btn-danger btn-sm" id="piRemove">حذف الصورة</button>
