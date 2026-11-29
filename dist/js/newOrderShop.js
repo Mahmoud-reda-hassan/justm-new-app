@@ -97,7 +97,7 @@
             if (q && (p.PRO_NAME + ' ' + p.CAT_NAME + ' ' + codes).toLowerCase().indexOf(q) < 0) return;
             var st = stockLabel(p, sid), price = (p.MINPRICE == p.MAXPRICE) ? money(p.MAXPRICE) : money(p.MINPRICE) + ' - ' + money(p.MAXPRICE);
             h += '<div class="shop-card' + (st[0] === 'no' ? ' is-out' : '') + '" data-pid="' + esc(id) + '" style="animation-delay:' + Math.min(d++ * 40, 600) + 'ms">' +
-                '<div class="shop-img"><img loading="lazy" src="' + img(p) + '" alt=""></div>' +
+                '<div class="shop-img"><i class="img-bg" style="background-image:url(\'' + img(p) + '\')"></i><img loading="lazy" src="' + img(p) + '" alt=""></div>' +
                 '<div class="shop-cb"><h4>' + esc(p.PRO_NAME) + '</h4><div class="shop-pr">' + price + ' ج</div>' +
                 '<div class="shop-st ' + st[0] + '">' + st[1] + '</div>' +
                 '<button type="button" class="shop-pick" ' + (st[0] === 'no' ? 'disabled' : '') + '>' + (st[0] === 'no' ? 'غير متاح' : 'اختيار') + '</button></div></div>';
@@ -220,7 +220,7 @@
                 (it.OPTION_VAL_ID || []).forEach(function (v) { if (g[gid].OPTION && g[gid].OPTION[v]) SH.sel[gid] = String(v); });
             });
         }
-        var h = '<div class="ss-head"><img src="' + img(p) + '" alt=""><button type="button" class="ss-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button></div><div class="ss-body"><h2>' + esc(p.PRO_NAME) + '</h2><div class="ss-cat">' + esc(p.CAT_NAME) + '</div>';
+        var h = '<div class="ss-head"><i class="img-bg" style="background-image:url(\'' + img(p) + '\')"></i><img src="' + img(p) + '" alt=""><button type="button" class="ss-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button></div><div class="ss-body"><h2>' + esc(p.PRO_NAME) + '</h2><div class="ss-cat">' + esc(p.CAT_NAME) + '</div>';
         if (g) Object.keys(g).forEach(function (gid) {
             h += '<div class="ss-grp"><b>' + esc(g[gid].GROUP_NAME) + '</b><div class="ss-opts" data-gid="' + esc(gid) + '">';
             Object.keys(g[gid].OPTION).forEach(function (vid) {

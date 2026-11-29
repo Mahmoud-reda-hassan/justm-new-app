@@ -318,3 +318,9 @@ body.shop-ui .ss-head{height:150px}
 .shop-swal .invalid-feedback,.shop-swal #telspan{font-size:12px}
 #clientview .widget-user-image{float:none!important;display:block;text-align:center}
 #clientview .card-body .row{align-items:center}
+
+/* الصورة خلفية للكارت كله: نسخة مموّهة تملأ المساحة + الصورة كاملة في المنتصف */
+.shop-img,.ss-head{position:relative;overflow:hidden}
+.img-bg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(16px) saturate(1.1);opacity:.9}
+.shop-img img,.ss-head img{position:relative;display:block;margin:0 auto;width:100%;height:100%;object-fit:contain;object-position:center}
+.ss-head .ss-x{z-index:2}
