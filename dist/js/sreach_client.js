@@ -142,6 +142,8 @@ function showInventory(){
 	$('#addorderform ,#editClientData ,#sreachform ,#addClientform').hide();
 	$('#DOL').show();
 	$('#backtoOrder').show();
+	// تحميل المخزون فور فتح الشاشة (كان لا يظهر إلا بعد البحث)
+	try { if (typeof table !== 'undefined' && table && table.ajax) { table.ajax.reload(function () { table.columns.adjust(); }, false); } } catch (e) {}
 }
 function backtoOrder(){
 	btnInvetPro

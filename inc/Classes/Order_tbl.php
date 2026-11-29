@@ -252,16 +252,18 @@ class Order_tbl {
         $where= array();
         $wh = '';
 		if ( isset($this->rq_parm['search']) && $this->rq_parm['search']['value'] != '') {
-	        $str = $this->rq_parm['search']['value'];
-	        $where[] = 'PR.PRO_NAME	LIKE "'.$str.'%" ';
+	        require_once __DIR__.'/secure/SqlSafe.php';
+	        $str = SqlSafe::str(is_array($this->rq_parm['search']['value']) ? '' : $this->rq_parm['search']['value']);
+	        $where[] = "PR.PRO_NAME LIKE '".$str."%' ";
 	    }
 
         if(is_array($codes) && count($codes)>0){
-            $where[] = 'A.PRO_CODE IN ('.implode(",",$codes).')';
+            require_once __DIR__.'/secure/SqlSafe.php';
+            $where[] = 'A.PRO_CODE IN ('.implode(",",array_map(function($c){ return "'".SqlSafe::str($c)."'"; },$codes)).')';
         }
         
         if($storeid && $storeid >0){
-        	$where[] = 'A.STO_ID =' .$storeid;
+        	$where[] = 'A.STO_ID =' .(int)$storeid;
         }
         if ( count( $where ) ) {
 			$wh = ' WHERE '.implode(' AND ', $where);
