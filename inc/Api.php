@@ -181,6 +181,14 @@ function dashInvPolicy($uTAdmin, $uTAffil, $UserScript) {
 	foreach (array('StockReceipt','StockIssue','StockTransfer','StockAudit') as $k) { if (isset($a[$k]['view']) && $a[$k]['view'] == 'true') { $def = 'STORE_QTY'; } }
 	return array('modes' => $modes, 'default' => $def);
 }
+// صلاحيات عرض الأمر: لا عرض بدون تسجيل دخول. الإدارة ترى الكل، المسوّق أوامره فقط، المندوب الأوامر المسندة له
+function orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery) {
+	if (empty($_SESSION['USER_ID'])) { http_response_code(401); ResponseData(['e','يجب تسجيل الدخول']); exit; }
+	if ($uTAdmin) { return; }
+	if ($uTAffil) { $order_tbl->restrictOrderBy = (int)$_SESSION['USER_ID']; return; }
+	if ($uTDelivery) { $order_tbl->restrictDeliveryId = (int)$_SESSION['USER_ID']; return; }
+	http_response_code(403); ResponseData(['e','غير مصرح']); exit;
+}
 $http_RQM = $_SERVER['REQUEST_METHOD'];
 // طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
 $__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
@@ -1513,6 +1521,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		if(!empty($_GET["order_id"])){
 			$order_tbl          = new Order_tbl($db);
 			$order_tbl->order_id = $_GET['order_id'];
+			orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery);
 			ResponseData($order_tbl->orderView());
 		}else{
 			ResponseData('Failure_params');
@@ -2054,6 +2063,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 				if(!empty($_POST["order_id"])){
 					$order_tbl          = new Order_tbl($db);
 					$order_tbl->order_id = $_POST['order_id'];
+					orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery);
 					$order_tbl->orderView();
 				}else{
 					ResponseData('Failure_params');

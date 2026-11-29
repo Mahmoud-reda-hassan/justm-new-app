@@ -14,6 +14,9 @@ class Order_tbl {
     public $order_type_id;
     public $delivery_id;
     public $order_by;
+    // قيود العرض في orderView: المسوّق يرى أوامره فقط، والمندوب أوامره المسندة له. null = بلا قيد (الإدارة/الاستخدام الداخلي)
+    public $restrictOrderBy = null;
+    public $restrictDeliveryId = null;
     public $city_id;
     public $address_id;
     public $address;
@@ -323,6 +326,15 @@ class Order_tbl {
 					    )
 					);
 	    
+        if ($this->restrictOrderBy !== null || $this->restrictDeliveryId !== null) {
+            if (!$orderIds) { return array(); }
+            $phr  = implode(',', array_fill(0, count($orderIds), '?'));
+            $cond = $this->restrictOrderBy !== null ? 'ORDER_BY = ?' : 'DELIVERY_ID = ?';
+            $stR  = $this->conn->prepare("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID IN ($phr) AND $cond");
+            $stR->execute(array_merge($orderIds, array((int)($this->restrictOrderBy !== null ? $this->restrictOrderBy : $this->restrictDeliveryId))));
+            $orderIds = array_map('intval', $stR->fetchAll(PDO::FETCH_COLUMN));
+            if (!$orderIds) { return array(); }
+        }
         $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
         
         //==========================================================================================================================
