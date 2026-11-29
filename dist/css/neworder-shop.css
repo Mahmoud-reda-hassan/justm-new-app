@@ -541,3 +541,17 @@ body.shop-ui .ss-head{height:150px}
 #addClientform .cl-wlbl{order:3;font-size:12.5px;color:var(--smut);font-weight:700;margin-inline-end:2px}
 #addClientform #cli_tel::-webkit-outer-spin-button,#addClientform #cli_tel::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #addClientform #cli_tel{-moz-appearance:textfield;appearance:textfield}
+
+/* واتساب وتليجرام: مفتاح تشغيل/إيقاف بجوار عنوان "الهاتف" في أقصى السطر */
+#addClientform #phoneDiv>.row>label{flex:1 1 auto;order:0}
+#addClientform #phoneDiv .row>div.d-flex{order:0;flex:0 0 auto;gap:12px;margin-inline-start:auto}
+#addClientform .cl-wlbl{display:none}
+#addClientform #phoneDiv #whatsapp+label,#addClientform #phoneDiv #telegram+label{border:0;background:transparent!important;padding:0;gap:6px;font-size:12.5px;color:var(--smut)!important}
+#addClientform #whatsapp+label::before,#addClientform #telegram+label::before{content:"";width:36px;height:20px;border-radius:99px;flex:none;transition:.2s;background:radial-gradient(circle at 26px 50%,#fff 7.5px,transparent 8.5px),#ced4da}
+#addClientform #whatsapp:checked+label::before{background:radial-gradient(circle at 10px 50%,#fff 7.5px,transparent 8.5px),#25d366}
+#addClientform #telegram:checked+label::before{background:radial-gradient(circle at 10px 50%,#fff 7.5px,transparent 8.5px),#229ed9}
+#addClientform #whatsapp+label i{color:#25d366}
+#addClientform #telegram+label i{color:#229ed9}
+#addClientform #phoneDiv #whatsapp:checked+label,#addClientform #phoneDiv #telegram:checked+label{border:0;background:transparent!important}
+#addClientform #phoneDiv #whatsapp:checked+label{color:#1e7e34!important}
+#addClientform #phoneDiv #telegram:checked+label{color:#0a7bb5!important}
