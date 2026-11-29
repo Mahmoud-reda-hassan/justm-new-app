@@ -59,41 +59,46 @@
 
 <!--dirChat-templet-->
 <div id="dirchat" style="display:none">
-	<div  class="card direct-chat direct-chat-warning" style="margin-top: 30px;margin-bottom: 0px">
-		<div class="card-header">
-			<h3 class="card-title float-left">التحدث مع خدمة العملاء</h3>
-			<div class="card-tools float-right">
-				<button type="button" class="btn btn-tool" data-toggle="tooltip" title="Contacts" data-widget="chat-pane-toggle">
-					<i class="fas fa-comments"></i>
+	<div class="card direct-chat sc-wrap" style="margin:0;border-radius:0;box-shadow:none">
+		<div class="card-header sc-hd">
+			<div class="sc-r1">
+				<h3 class="sc-title card-title">الدعم الفني</h3>
+				<button type="button" class="btn btn-tool sc-hbtn" title="تذاكر هذا الأمر" data-widget="chat-pane-toggle">
+					<i class="fas fa-comments"></i> <span class="countmsg badge badge-light">0</span>
 				</button>
-				
-				<span title="3 New Messages" class="countmsg badge badge-info">3</span>
 			</div>
-	    </div>
-	    
-		<div class="card-body">
-			<div id="msgdirscrol" class="direct-chat-messages overflow-auto msgdir " style="height:400px">
-				
-			</div>
-			<div class="direct-chat-contacts" style="height:auto">
-			    <ul class="contacts-list m-0 p-0">
-			        
-			    </ul>
-			</div>
+			<div class="sc-chips"></div>
 		</div>
-
-		<div class="card-footer">
-			<button id ="btn-scroll-new-msg" class="btn-scroll-new-msg"><i class="fa-sharp fa-solid fa-comment"></i></i></button>
-			<form id="msgSend" class="msgForm" action="#" method="post">
-				<div class="input-group">
-					<input type="text" name="message" placeholder="Type Message ..." class="form-control inmsgtext">
+		<div class="card-body p-0">
+			<div id="msgdirscrol" class="direct-chat-messages overflow-auto msgdir sc-body"></div>
+			<div class="direct-chat-contacts" style="height:auto">
+				<ul class="contacts-list m-0 p-0"></ul>
+			</div>
+			<div class="sc-sheet" style="display:none"></div>
+		</div>
+		<div class="card-footer sc-ft">
+			<button id="btn-scroll-new-msg" class="btn-scroll-new-msg"><i class="fa-sharp fa-solid fa-comment"></i></button>
+			<div class="sc-admin" style="display:none">
+				<div class="sc-seg"><span class="on" data-mode="reply">💬 رد للمسوّق</span><span data-mode="note">🔒 ملاحظة داخلية</span></div>
+				<div class="sc-qk">
+					<span data-dec="expedite_done">✔ تم استعجال الشحن</span>
+					<span data-dec="retry_delivery">↻ إعادة محاولة التسليم</span>
+					<span data-dec="info">ℹ تم الرد على استفسارك</span>
+					<span class="r" data-dec="rejected">✖ تعذّر تنفيذ الطلب</span>
+				</div>
+				<div class="sc-confirm" style="display:none"></div>
+			</div>
+			<form id="msgSend" class="msgForm" action="#" method="post" onsubmit="return false">
+				<div class="input-group sc-compose">
+					<span class="input-group-prepend sc-admin" style="display:none"><button type="button" class="sc-plus" title="إرفاق بيانات من الأمر">＋</button></span>
+					<input type="text" name="message" placeholder="اكتب رسالتك…" class="form-control inmsgtext" autocomplete="off">
 					<span class="input-group-append">
-						<button id="btnOSsendMSG" type="button" class="btn btn-primary ossmsg">Send</button>
+						<button id="btnOSsendMSG" type="button" class="ossmsg sc-send" title="إرسال">&#10148;</button>
 					</span>
 				</div>
 			</form>
+			<div class="sc-closedbar">🔒 التذكرة مغلقة — لا يمكن إرسال رسائل. افتح تذكرة جديدة من الأمر عند الحاجة.</div>
 		</div>
-
 	</div>
 </div>
 <!--to Message-Templet-->

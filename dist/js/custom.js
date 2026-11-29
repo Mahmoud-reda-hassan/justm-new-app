@@ -738,6 +738,23 @@ function order and product
     
     
 },
+    loadSupportChat         = (()=>{
+        let p = null;
+        return ()=> p || (p = new Promise((res)=>{
+            const v = '20261130a';
+            if(!document.getElementById('sc-css')){
+                const l = document.createElement('link');
+                l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;
+                document.head.appendChild(l);
+            }
+            if(window.SupportChat){ return res(true); }
+            const sc = document.createElement('script');
+            sc.src = '/dist/js/support_chat.js?v=' + v;
+            sc.onload = ()=> res(true);
+            sc.onerror = ()=> res(false); // نرجع للشكل القديم لو فشل التحميل
+            document.head.appendChild(sc);
+        }));
+    })(),
     scrollToBottom          = (target, speed = 600)=>{
         target.click(() => {
             target.stop();
@@ -756,7 +773,8 @@ function order and product
             'CONTROL':'OrderServeiceSENDMSG',
             'osid': osid,
             'ostxmsg': ostxmsg,
-            'ptype': ptype
+            'ptype': ptype,
+            'internal': (window.SupportChat && SupportChat.isNote()) ? 1 : 0
         },
         ms = $('#msgtemp1'),
         md = $('#swlTicket .msgdir'),
@@ -768,6 +786,12 @@ function order and product
         mt1.html('الان');
         mtx1.html(ostxmsg);
         const returnRQ = sendRequest(urlApi,obj,false);
+        if(window.SupportChat){
+            $('#swlTicket .msgdir').append(SupportChat.localBubble(ostxmsg, returnRQ[0]=='s', obj.internal==1));
+            if(returnRQ[0]!='s'){ Toast_fire(returnRQ); }
+            const mdd = $('#swlTicket .msgdir'); mdd.scrollTop(mdd.prop('scrollHeight'));
+            return returnRQ;
+        }
         if(returnRQ[0]=='s'){
             mrd1.addClass('text-success');
             mrd1.html('نجح الارسال');
@@ -782,7 +806,12 @@ function order and product
     },
     ticketView              = async (oid,osid,type,view=0,newMsg=false)=>{
         let intrval;
+        await loadSupportChat();
+        if(window.SupportChat){ SupportChat.state.lastDay = ''; }
         Swal.fire({
+            width: 'min(96vw, 560px)',
+            padding: 0,
+            customClass: { popup: 'sc-popup', htmlContainer: 'sc-htmlc' },
             html: `<div id="swlTicket" style="margin-top: !important; padding-bottom:0px !important">
                         <div class="text-center">
                           <div class="spinner-border m-5" role="status">
@@ -808,7 +837,9 @@ function order and product
                             if(x.OS_STATUSE ==1 && x.OS_ID == osid){
                                 $('#swlTicket .msgForm').remove();
                             }
-                            if(a == 'msg'){
+                            if(a == 'msg' && window.SupportChat){
+                                $('#swlTicket .msgdir').append(SupportChat.bubble(x, ptype));
+                            } else if(a == 'msg'){
                                 $('#msgtemp1 .msgraed').html('');
                                 if(x.MSG_ME ==1 && x.OSTX_USER_TYPE == ptype){
                                     $('#msgtemp1 .msguser1').html('');
@@ -844,6 +875,10 @@ function order and product
                     $('#swlTicket .inmsgtext').attr('data-id', osid);
                     $('#swlTicket .countmsg').html(Object.keys(resolve.contact).length || 0);
                     newMsg(resolve);
+                    if(window.SupportChat){
+                        SupportChat.fillHeader($('#swlTicket'), resolve, osid);
+                        SupportChat.mountAdmin($('#swlTicket'), osid, ptype);
+                    }
                     if(scrollRun ==0){
                         scrollToBottom($('#swlTicket .msgdir'),2000);
                     }
