@@ -362,42 +362,64 @@ $(document).ready(function (){
 			$('#tbl_wrapper').hide();
 		}
 		const cls = (n) => n <= 0 ? 'no' : (n <= LOW ? 'lo' : 'ok');
+		// صفات الصنف كأزواج (الاسم، القيمة) بنفس ترتيب ظهورها
+		const pairs = (row) => String(row.OPT_JSON || '').split('|').map(function (part) {
+			const i = part.indexOf(':'); return i < 0 ? null : [part.slice(0, i).trim(), part.slice(i + 1).trim()];
+		}).filter(function (x) { return x && x[0]; });
+		const cmp = (a, b) => { const x = sizeKey(a === '—' ? '' : a), y = sizeKey(b === '—' ? '' : b); return x < y ? -1 : x > y ? 1 : String(a).localeCompare(String(b), 'ar'); };
 		function build() {
 			const js = table.ajax.json(); const rows = (js && js.data) || [];
 			const qk = invQtyKey(), g = {};
 			rows.forEach(function (r) {
-				const key = r.PRO_ID || r.PRO_NAME, a = invAttrs(r);
-				const o = g[key] || (g[key] = {name: r.PRO_NAME, img: r.PRO_IMG_LINK, cells: {}, colors: {}, sizes: {}, other: {}, total: 0});
-				const c = a.color || '—', z = a.size || '—', n = parseInt(r[qk]) || 0;
-				o.colors[c] = 1; o.sizes[z] = 1; o.total += n;
-				o.cells[c + '\u0001' + z] = {n: n, code: r.PRO_CODE};
-				a.other.forEach(function (x) { o.other[x] = 1; });
+				const key = r.PRO_ID || r.PRO_NAME;
+				const o = g[key] || (g[key] = {name: r.PRO_NAME, img: r.PRO_IMG_LINK, names: [], list: [], total: 0});
+				const pr = pairs(r), n = parseInt(r[qk]) || 0, m = {};
+				pr.forEach(function (x) { m[x[0]] = x[1]; if (o.names.indexOf(x[0]) < 0) { o.names.push(x[0]); } });
+				o.list.push({m: m, n: n, code: r.PRO_CODE}); o.total += n;
 			});
 			const needle = q.trim().toLowerCase();
 			let h = '';
 			Object.keys(g).sort(function (a, b) { return String(g[a].name).localeCompare(String(g[b].name), 'ar'); }).forEach(function (k) {
-				const o = g[k], colors = Object.keys(o.colors).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
-				const sizes = Object.keys(o.sizes).sort(function (a, b) { const x = sizeKey(a === '—' ? '' : a), y = sizeKey(b === '—' ? '' : b); return x < y ? -1 : x > y ? 1 : 0; });
+				const o = g[k];
+				// الصف = اللون (أو أول صفة)، العمود = المقاس (أو الصفة التالية)، وباقي الصفات تفصل جدولًا مستقلًا
+				const rowN = o.names.filter(function (x) { return /لون/.test(x); })[0] || o.names[0] || null;
+				const colN = o.names.filter(function (x) { return x !== rowN && /مقاس|size/i.test(x); })[0] || o.names.filter(function (x) { return x !== rowN; })[0] || null;
+				const grpN = o.names.filter(function (x) { return x !== rowN && x !== colN; });
 				if (needle) {
-					let hit = String(o.name).toLowerCase().indexOf(needle) >= 0 || colors.join(' ').toLowerCase().indexOf(needle) >= 0 || sizes.join(' ').toLowerCase().indexOf(needle) >= 0;
-					if (!hit) { Object.keys(o.cells).forEach(function (ck) { if (String(o.cells[ck].code).toLowerCase().indexOf(needle) >= 0) { hit = true; } }); }
+					const hit = String(o.name).toLowerCase().indexOf(needle) >= 0 || o.list.some(function (v) {
+						return String(v.code).toLowerCase().indexOf(needle) >= 0 || Object.keys(v.m).some(function (nm) { return String(v.m[nm]).toLowerCase().indexOf(needle) >= 0; });
+					});
 					if (!hit) { return; }
 				}
-				const vals = Object.keys(o.cells).map(function (ck) { return o.cells[ck].n; });
-				if (filter === 'low' && !vals.some(function (n) { return n > 0 && n <= LOW; })) { return; }
-				if (filter === 'out' && !vals.some(function (n) { return n <= 0; })) { return; }
-				let t = '<table class="invm"><tr><th></th>' + sizes.map(function (z) { return '<th>' + esc(z) + '</th>'; }).join('') + '</tr>';
-				colors.forEach(function (c) {
-					t += '<tr><td class="c">' + esc(c) + '</td>' + sizes.map(function (z) {
-						const cell = o.cells[c + '\u0001' + z];
-						if (!cell) { return '<td class="na">—</td>'; }
-						const hide = (filter === 'low' && !(cell.n > 0 && cell.n <= LOW)) || (filter === 'out' && cell.n > 0);
-						return '<td class="q ' + cls(cell.n) + '" title="' + esc(cell.code) + '"' + (hide ? ' style="opacity:.28"' : '') + '>' + cell.n + '</td>';
-					}).join('') + '</tr>';
+				if (filter === 'low' && !o.list.some(function (v) { return v.n > 0 && v.n <= LOW; })) { return; }
+				if (filter === 'out' && !o.list.some(function (v) { return v.n <= 0; })) { return; }
+				const groups = {};
+				o.list.forEach(function (v) {
+					const gk = grpN.map(function (nm) { return nm + ': ' + (v.m[nm] || '—'); }).join(' | ');
+					(groups[gk] = groups[gk] || []).push(v);
 				});
-				t += '</table>';
-				const other = Object.keys(o.other).join(' | ');
-				h += '<div class="invc"><div class="invh"><img src="' + esc(o.img || '../../img/default-150x150.png') + '" alt=""><div><b>' + esc(o.name) + '</b><small>' + sizes.length + ' مقاس · ' + colors.length + ' لون' + (other ? ' · ' + esc(other) : '') + '</small></div><div class="invt">' + o.total + '<small>إجمالي</small></div></div><div class="invw">' + t + '</div></div>';
+				let t = '', nr = {}, nc = {};
+				Object.keys(groups).sort().forEach(function (gk) {
+					const items = groups[gk], R = {}, C = {}, cell = {};
+					items.forEach(function (v) {
+						const rv = rowN ? (v.m[rowN] || '—') : '—', cv = colN ? (v.m[colN] || '—') : 'الكمية';
+						R[rv] = 1; C[cv] = 1; nr[rv] = 1; nc[cv] = 1; cell[rv + '\u0001' + cv] = v;
+					});
+					const rs = Object.keys(R).sort(cmp), cs = Object.keys(C).sort(cmp);
+					if (gk) { t += '<div style="font-weight:700;margin:8px 4px 2px;color:#0056b3">' + esc(gk) + '</div>'; }
+					t += '<table class="invm"><tr><th>' + esc(rowN || '') + '</th>' + cs.map(function (z) { return '<th>' + esc(z) + '</th>'; }).join('') + '</tr>';
+					rs.forEach(function (c) {
+						t += '<tr><td class="c">' + esc(c) + '</td>' + cs.map(function (z) {
+							const v = cell[c + '\u0001' + z];
+							if (!v) { return '<td class="na">—</td>'; }
+							const hide = (filter === 'low' && !(v.n > 0 && v.n <= LOW)) || (filter === 'out' && v.n > 0);
+							return '<td class="q ' + cls(v.n) + '" title="' + esc(v.code) + '"' + (hide ? ' style="opacity:.28"' : '') + '>' + v.n + '</td>';
+						}).join('') + '</tr>';
+					});
+					t += '</table>';
+				});
+				const info = (colN ? Object.keys(nc).length + ' ' + esc(colN) : '') + (rowN ? ' · ' + Object.keys(nr).length + ' ' + esc(rowN) : '');
+				h += '<div class="invc"><div class="invh"><img src="' + esc(o.img || '../../img/default-150x150.png') + '" alt=""><div><b>' + esc(o.name) + '</b><small>' + info + '</small></div><div class="invt">' + o.total + '<small>إجمالي</small></div></div><div class="invw">' + t + '</div></div>';
 			});
 			$('#invMatrix').html(h || '<div class="inve">لا توجد نتائج مطابقة</div>');
 		}
