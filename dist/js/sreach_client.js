@@ -143,7 +143,7 @@ function showInventory(){
 	$('#DOL').show();
 	$('#backtoOrder').show();
 	// تحميل المخزون فور فتح الشاشة (كان لا يظهر إلا بعد البحث)
-	try { if (typeof table !== 'undefined' && table && table.ajax) { table.ajax.reload(function () { table.columns.adjust(); if (window.invRender) { window.invRender(); } }, false); } } catch (e) {}
+	window.invLoad(function () { if (window.invRender) { window.invRender(); } });
 }
 function backtoOrder(){
 	btnInvetPro
@@ -257,16 +257,7 @@ $(document).ready(function (){
 		tblClintOrders.columns.adjust();
 	});
 	 
-    // ---- تحليل وصف الصنف إلى لون ومقاس وباقي الصفات (للعرض والترتيب) ----
-    const invAttrs = (row) => {
-        const out = {color: '', size: '', other: []};
-        String(row.OPT_JSON || '').split('|').forEach(function (part) {
-            const i = part.indexOf(':'); if (i < 0) { return; }
-            const name = part.slice(0, i).trim(), val = part.slice(i + 1).trim();
-            if (/لون/.test(name)) { out.color = val; } else if (/مقاس|size/i.test(name)) { out.size = val; } else if (val) { out.other.push(name + ': ' + val); }
-        });
-        return out;
-    };
+    // ---- مساعدات ترتيب المقاس وكمية المخزون ----
     const SIZE_WORDS = ['xxs','xs','s','m','l','xl','xxl','xxxl','2xl','3xl','4xl','5xl','free','فري'];
     // مفتاح ترتيب المقاس: الأرقام أولاً بترتيب رقمي، ثم S/M/L.. ثم أي نص
     const sizeKey = (v) => {
@@ -285,50 +276,13 @@ $(document).ready(function (){
         }
         return store;
     };
-    table = $('#tbl').DataTable({
-	        scrollY : '70vh',
-	        scrollX : true,
-	        deferLoading: 0,
-	        ajax: {
-	        	url:'../../inc/Api.php',
-	        	type:'POST',
-	        	data: function(d) {
-		        	d.CONTROL = 'getInventory';
-		        	d.stoid = 1;
-		            d.ptype = 2;
-		            d.ex = 2;
-		        }
-	        },
-	        processing: true,
-	        serverSide: false,   // السيرفر يرجّع كل الأصناف: الترتيب والبحث يتمان هنا
-	        paging: false,
-	        // الترتيب الافتراضي: بالاسم ثم بالمقاس
-	        order: [[1, 'asc'], [3, 'asc']],
-	        columns: [
-	            { title: "الباركود", data: "PRO_CODE", orderable: true },
-            	{ title: "اسم المنتج", data: "PRO_NAME", orderable: true, render: (d, type, row) => { const o = invAttrs(row).other.join(' | '); return type === 'display' && o ? $('<div>').text(d || '').html() + '<div class="small text-muted">' + $('<div>').text(o).html() + '</div>' : d; } },
-            	{ title: "اللون", data: null, orderable: true, render: (d, type, row) => invAttrs(row).color || '-' },
-            	{ title: "المقاس", data: null, orderable: true, render: (d, type, row) => type === 'sort' || type === 'type' ? sizeKey(invAttrs(row).size) : (invAttrs(row).size || '-') },
-            	{
-				orderable: true,
-				className: 'text-center text-nowrap',
-				title: 'الكميه المتوفرة',
-				render: (data, type, row) => {
-					const q = parseInt(row[invQtyKey()]);
-					return (type === 'sort' || type === 'type') ? (isNaN(q) ? 0 : q) : (isNaN(q) ? 0 : q);
-				}
-			},
-            ],
-	        columnDefs: [
-	            {
-	                targets: ['_all'],
-	                className: 'mdc-data-table__cell text-nowarp text-center',
-	            },
-	        ],
-	        language: {search: 'بحث:', emptyTable: 'لا توجد بيانات', zeroRecords: 'لا توجد نتائج مطابقة', processing: 'جاري التحميل ...', info: 'عدد الأصناف: _TOTAL_', infoEmpty: '', infoFiltered: '(من _MAX_)'},
-	}).on('draw', function() {
-		table.columns.adjust();
-	});
+    // مصدر بيانات المخزون (بدون جدول): يُحمَّل من السيرفر عند فتح الشاشة
+    let invRows = [];
+    window.invLoad = function (done) {
+        $.ajax({url: '../../inc/Api.php', type: 'POST', dataType: 'json', data: {CONTROL: 'getInventory', stoid: 1, ptype: 2, ex: 2}})
+            .done(function (r) { invRows = (r && r.data) || []; if (done) { done(); } })
+            .fail(function () { if (typeof Toast_fire === 'function') { try { Toast_fire(['error', 'خطأ', 'تعذر تحميل المخزون']); } catch (e) {} } });
+    };
 
 	// ================= عرض المخزون كمصفوفة: لون × مقاس لكل منتج =================
 	(function () {
@@ -360,8 +314,6 @@ $(document).ready(function (){
 				'</div>' +
 				'<div id="invLeg"><span><i style="background:#d9f2e0"></i>متوفر</span><span><i style="background:#fff1c9"></i>قليل (' + LOW + ' فأقل)</span><span><i style="background:#fbdada"></i>نافد</span></div>' +
 				'<div id="invMatrix"></div>');
-			// الجدول القديم يعمل كمصدر بيانات فقط (مخفي)
-			$('#tbl_wrapper').hide();
 		}
 		const cls = (n) => n <= 0 ? 'no' : (n <= LOW ? 'lo' : 'ok');
 		// اختيار المستخدم لكل منتج: أي صفة صفوف / أعمدة / تجميع (يُحفظ في المتصفح) + تصفية الصفات الزيادة
@@ -383,7 +335,7 @@ $(document).ready(function (){
 			(withNone ? '<option value=""' + (cur === '' ? ' selected' : '') + '>— بدون —</option>' : '') +
 			names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
 		function build() {
-			const js = table.ajax.json(); const rows = (js && js.data) || [];
+			const rows = invRows;
 			const qk = invQtyKey(), g = {};
 			rows.forEach(function (r) {
 				const key = String(r.PRO_ID || r.PRO_NAME);
@@ -447,7 +399,7 @@ $(document).ready(function (){
 		}
 		$(document).on('change', '.invsel', function () {
 			const k = String($(this).data('k')), role = $(this).data('role'), val = this.value;
-			const row = ((table.ajax.json() || {}).data || []).filter(function (r) { return String(r.PRO_ID || r.PRO_NAME) === k; });
+			const row = invRows.filter(function (r) { return String(r.PRO_ID || r.PRO_NAME) === k; });
 			const names = []; row.forEach(function (r) { pairs(r).forEach(function (x) { if (names.indexOf(x[0]) < 0) { names.push(x[0]); } }); });
 			const cur = pivotFor(k, names), next = {r: cur.r, c: cur.c, g: cur.g};
 			if (val !== '') { ['r', 'c', 'g'].forEach(function (x) { if (x !== role && next[x] === val) { next[x] = cur[role]; } }); }

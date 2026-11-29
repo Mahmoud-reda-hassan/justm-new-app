@@ -215,8 +215,6 @@
 	</div>
 	<div id="DOL" class="card DOL" style="display: none;">
 		<div class="card-body p-4">
-	    	<table id="tbl" class="col-12 tbl table table-hover table-striped m-0 text-table"style="width:100%;">
-	        </table>
         </div>
     </div>
 	
