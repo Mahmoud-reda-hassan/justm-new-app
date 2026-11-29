@@ -551,6 +551,85 @@
     $(document).on('input keyup change', '#cli_tel', function () { setTimeout(updateTelIcon, 0); });
     $(document).on('click', '#btnAddClient', function () { setTimeout(function () { decorateAddClient(); updateTelIcon(); }, 120); });
 
+    /* ---------- الحافظة: اقتراح استخدام النص المنسوخ (واتساب/ماسنجر) في شاشة البحث ---------- */
+    (function () {
+        var state = 'unknown', seen = '';
+        try { seen = sessionStorage.getItem('clipSeen') || ''; } catch (e) { }
+        function norm(t) { return String(t || '').replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[\u06F0-\u06F9]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }); }
+        function hasPhone(t) { return /(?:\+?20|0020)?0?1[0125]\d{8}/.test(norm(t).replace(/[\s\-.]/g, '')); }
+        function esc(t) { return $('<div>').text(t).html(); }
+        function onSearch() { return $('#sreachform').is(':visible') && $('#fchcil').is(':visible'); }
+        function seenSet(t) { seen = t; try { sessionStorage.setItem('clipSeen', t); } catch (e) { } }
+        function closeCard() { $('#clipCard').remove(); }
+        function card(kind, text) {
+            if ($('#clipCard').length) return;
+            var h = '<div id="clipCard" class="clp-ov"><div class="clp-box"><button type="button" class="clp-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button><div class="clp-ic"><i class="fa-regular fa-clipboard"></i></div>';
+            if (kind === 'found') {
+                var pv = $.trim(text).replace(/\s+/g, ' '); if (pv.length > 110) pv = pv.substr(0, 110) + '…';
+                h += '<h3>وجدنا نصًا منسوخًا فيه رقم هاتف</h3><div class="clp-pv">' + esc(pv) + '</div>' +
+                    '<p>عند الضغط على «استخدام النص» نقرأ منه الاسم والهاتف والعنوان وندوّر على العميل. بتشوف البيانات وتأكدها قبل أي حفظ.</p>' +
+                    '<button type="button" class="clp-go" data-act="use"><i class="fa-solid fa-wand-magic-sparkles"></i> استخدام النص المنسوخ</button>';
+            } else if (kind === 'denied') {
+                h += '<h3>الحافظة محظورة لهذا الموقع</h3><p>لو نسخت بيانات عميل من واتساب أو ماسنجر نقدر نجهّزها لك بضغطة. لتفعيل ذلك: اضغط على القفل 🔒 بجوار رابط الصفحة ← إعدادات الموقع ← الحافظة ← السماح، ثم حدّث الصفحة.</p>';
+            } else {
+                h += '<h3>استخدام النص المنسوخ بضغطة واحدة</h3><p>لو نسخت بيانات عميل من واتساب أو ماسنجر، اسمح للصفحة بقراءة الحافظة وسنجهّز الاسم والهاتف والعنوان لك. نقرأ الحافظة فقط عند ضغطك على الزر ولا نحفظ منها شيئًا.</p>' +
+                    '<button type="button" class="clp-go" data-act="ask"><i class="fa-solid fa-paste"></i> السماح ولصق من الحافظة</button>';
+            }
+            h += '<button type="button" class="clp-skip">متابعة بدون</button></div></div>';
+            $('body').append(h);
+            if (text) $('#clipCard').data('t', text);
+        }
+        function notice() {
+            $('#clipNotice').remove();
+            if (state === 'granted' || !$('.cl-after').length) return;
+            var msg = state === 'denied'
+                ? 'تنبيه: الحافظة محظورة لهذا الموقع، فلن يظهر النص المنسوخ تلقائيًا. فعّلها من القفل 🔒 بجوار الرابط ← الحافظة ← السماح.'
+                : 'تنبيه: لم تسمح للصفحة بقراءة الحافظة. اسمح لتستخدم النص المنسوخ من واتساب أو ماسنجر بضغطة واحدة.';
+            $('.cl-after').after('<div id="clipNotice" class="clp-note"><i class="fa-solid fa-triangle-exclamation"></i><span>' + msg + '</span>' +
+                (state === 'denied' ? '' : '<button type="button" data-act="ask">السماح / لصق</button>') + '</div>');
+        }
+        // قراءة الحافظة. gesture=true: بضغطة المستخدم (يظهر طلب الإذن إن لزم) | false: بصمت (فقط لو الإذن ممنوح)
+        function read(gesture) {
+            if (!navigator.clipboard || !navigator.clipboard.readText) { if (gesture) Swal.fire('غير مدعوم', 'متصفحك لا يدعم قراءة الحافظة. استخدم اللصق داخل خانة البحث.', 'info'); return; }
+            navigator.clipboard.readText().then(function (t) {
+                state = 'granted';
+                notice();
+                t = t || '';
+                if (!$.trim(t)) { if (gesture) Swal.fire({ icon: 'info', title: 'الحافظة فارغة', timer: 1800, showConfirmButton: false }); return; }
+                if (!hasPhone(t)) { if (gesture) Swal.fire({ icon: 'info', title: 'النص المنسوخ لا يحتوي رقم هاتف', timer: 2200, showConfirmButton: false }); return; }
+                if (gesture) { closeCard(); seenSet(t); if (window.useClipboardText) window.useClipboardText(t); return; }
+                if (t === seen || !onSearch()) return;
+                closeCard(); card('found', t);
+            }).catch(function () {
+                if (gesture) { state = 'denied'; notice(); closeCard(); card('denied'); }
+            });
+        }
+        function check(silent) {
+            if (!onSearch()) return;
+            if (state === 'granted') read(false);
+            else if (!silent && !$('#clipCard').length) card(state === 'denied' ? 'denied' : 'ask');
+        }
+        function init() {
+            if (!$('.cl-after').length) return;
+            var go = function () { notice(); setTimeout(function () { check(false); }, 400); };
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'clipboard-read' }).then(function (r) {
+                    state = r.state; r.onchange = function () { state = r.state; notice(); };
+                    go();
+                }).catch(function () { go(); });
+            } else go();
+        }
+        $(document).on('click', '#clipCard .clp-x,#clipCard .clp-skip', function () { var t = $('#clipCard').data('t'); if (t) seenSet(t); closeCard(); });
+        $(document).on('click', '#clipCard .clp-go,#clipNotice button', function () {
+            var act = $(this).attr('data-act');
+            // نقرأ الحافظة بضغطة المستخدم (للتأكد من أنه الأحدث، ويظهر طلب الإذن إن لزم)
+            read(true);
+        });
+        $(window).on('focus', function () { setTimeout(function () { check(true); }, 250); });
+        $(document).on('visibilitychange', function () { if (!document.hidden) setTimeout(function () { check(true); }, 250); });
+        $(function () { setTimeout(init, 600); });
+    })();
+
     /* ---------- بناء الواجهة ---------- */
     function build() {
         var $form = $('#addorderform');

@@ -226,9 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let inputField = document.getElementById("clisreach"); // حقل البحث
     let resultDiv = document.getElementById("result"); // الحاوية لعرض البيانات
 	let clientData = "";
-	inputField.addEventListener("paste",  async (event) => {	
-		// نقرأ النص الملصوق مباشرة من الحدث (بدون إذن الحافظة)، وإن لم يتوفر نستخدم الحافظة
-		let clipboardText = (event.clipboardData && event.clipboardData.getData('text')) || await navigator.clipboard.readText();
+	// معالجة نص منسوخ (من اللصق في الخانة أو من زر/إشعار الحافظة): تحليل ← تأكيد ← بحث بكل الأرقام
+	async function processClipboardText(clipboardText) {
 	    clientData = await extractData(clipboardText); // هنا يجب استخدام await
 		
 	    if (clientData.phones.length === 0) {
@@ -277,7 +276,12 @@ document.addEventListener("DOMContentLoaded", () => {
 	        	clientData = "";
 	        }
 	    })
-	    
+	}
+	window.useClipboardText = processClipboardText;
+	inputField.addEventListener("paste",  async (event) => {
+		// نقرأ النص الملصوق مباشرة من الحدث (بدون إذن الحافظة)، وإن لم يتوفر نستخدم الحافظة
+		let clipboardText = (event.clipboardData && event.clipboardData.getData('text')) || await navigator.clipboard.readText();
+		await processClipboardText(clipboardText);
 	});
 	$(document).on("click","#btnAddClient",function (){
 		// باقي الأرقام الملصوقة (غير الأول) تُحفظ للعميل بعد حفظه
