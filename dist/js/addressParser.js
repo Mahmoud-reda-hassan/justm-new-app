@@ -114,6 +114,9 @@
 	var PHONE_VERB = /^(يتصل|ويتصل|اتصل|واتصل|كلم|وكلم|كلمني|وكلمني|رن|ورن|تواصل|وتواصل|للتواصل|اتصلوا)$/;
 	var PHONE_LEAD = /^(تليفون|وتليفون|تلفون|رقم|رقمي|ورقم|ورقمي|هاتف|الهاتف|موبايل|واتس|واتساب|للتواصل|بالرقم|عالرقم|لو|مردش|ماردش|مجاوبش|رديش|او|تاني|الثاني|اخر|والرقم)$/;
 	var PHONE_PREP = /^(على|علي|ع|ب)$/;
+	/* كلمات تعليمات/ملاحظات لا تصلح اسمًا (لو مردش كلم / يوصل عند / قبل / بعد …) */
+	var INSTR = /^(يتصل|ويتصل|اتصل|واتصل|كلم|وكلم|كلمني|رن|ورن|تواصل|لو|مردش|ماردش|مجاوبش|اذا|يوصل|ويوصل|اوصل|توصيل|وصل|توصل|قبل|بعد|عند|ممكن|ياريت|لحد|الظهر|الصبح|مساء|صباحا|مساءا|فقط|رقم|رقمي|تليفون|هاتف|او|تاني|اوعي|ملاحظات|ملاحظه)$/;
+	function badName(toks) { return toks.some(function (t) { return INSTR.test(t.n); }); }
 	function lineTokens(raw) {
 		var withPh = digits(raw).replace(/(?:\+?\s*20|0020)?[\s\-.()]*0?1[0125](?:[\s\-.]?\d){8}(?!\d)/g, ' PHONEX ');
 		var tk = tokens(withPh), out = [], i, j;
@@ -273,7 +276,7 @@
 							if (/^\d+$/.test(tt.n) || isCue(tt.n) || (used[li] && used[li][y])) { break; }
 							aft.push(tt);
 						}
-						if (aft.length) {
+						if (aft.length && !badName(aft)) {
 							name = aft.map(function (t) { return t.raw; }).join(' '); nameLine = li;
 							nameSkip = {line: li}; for (var w = ai; w < ai + aft.length; w++) { nameSkip[w] = 1; }
 							return;
@@ -282,7 +285,7 @@
 					/* الاسم بعد الرقم في نفس السطر (الرقم أولًا) */
 					var rest = l.tk.filter(function (t) { return !/^\d+$/.test(t.n); });
 					var isAddr = rest.some(function (t) { return isCue(t.n); }) || (used[li] && Object.keys(used[li]).length);
-					if (rest.length && !isAddr) { name = rest.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
+					if (rest.length && !isAddr && !badName(rest)) { name = rest.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
 				}
 			});
 		}
@@ -292,7 +295,7 @@
 				if (name) { return; }
 				var hasDigit = l.tk.some(function (t) { return /^\d+$/.test(t.n); });
 				var isAddr = l.tk.some(function (t) { return isCue(t.n); }) || (used[li] && Object.keys(used[li]).length);
-				if (!hasDigit && !isAddr && !l.hadPhone) { name = l.tk.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
+				if (!hasDigit && !isAddr && !l.hadPhone && !badName(l.tk)) { name = l.tk.map(function (t) { return t.raw; }).join(' '); nameLine = li; }
 			});
 		}
 		out.name = name.trim();
