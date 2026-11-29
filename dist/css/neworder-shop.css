@@ -414,7 +414,7 @@ body.shop-ui .ss-head{height:150px}
 .cb-bar button{height:50px;border:0;border-radius:12px;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer}
 .cb-bar .cb-save{flex:1;background:var(--sok);color:#fff;box-shadow:0 6px 16px rgba(40,167,69,.28)}
 .cb-bar .cb-cancel{flex:0 0 28%;background:#f1f3f5;color:var(--sink)}
-@media(min-width:992px){.cb-bar{inset-inline-start:250px}#addClientform{max-width:760px;margin-inline:auto}}
+@media(min-width:992px){.cb-bar{display:none}#addClientform{max-width:760px;margin-inline:auto}}
 .alert-box{background:transparent!important;border:0!important;box-shadow:none!important}
 #addClientform form>.row{margin-inline:0}
 #addClientform form>.row>[class*=col-]{padding-inline:0}
