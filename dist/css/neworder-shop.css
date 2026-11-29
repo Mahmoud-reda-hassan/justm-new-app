@@ -339,3 +339,18 @@ body.shop-ui .ss-head{height:150px}
 .ss-head .ss-title{position:absolute;inset-inline:0;bottom:0;z-index:1;padding:40px 18px 12px;background:linear-gradient(to top,rgba(0,0,0,.78),transparent);color:#fff;text-align:right}
 .ss-head .ss-title h2{margin:0;color:#fff;font-size:20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .ss-head .ss-title .ss-cat{color:#e9ecef;font-size:12.5px;margin-top:2px}
+
+/* نافذة اختيار الصنف: الصورة بطول الكارت كله وتحت اللون والمقاس والسعر والكمية */
+.shop-sheet{position:relative;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.shop-sheet .ss-head{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;z-index:0}
+.shop-sheet .ss-x{z-index:5}
+.shop-sheet .ss-scroll{position:relative;z-index:2;overflow-y:auto;flex:1;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.shop-sheet .ss-title{position:static;flex:none;min-height:clamp(150px,26vh,230px);display:flex;flex-direction:column;justify-content:flex-end;padding:40px 18px 12px;background:linear-gradient(to top,rgba(0,0,0,.6),transparent);color:#fff;text-align:right}
+.shop-sheet .ss-title h2{margin:0;color:#fff;font-size:20px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.shop-sheet .ss-title .ss-cat{color:#f1f3f5;font-size:12.5px;margin-top:2px}
+.shop-sheet .ss-body{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:20px 20px 0 0;flex:1}
+.shop-sheet .ss-grp>b{display:inline-block;background:rgba(255,255,255,.88);padding:2px 10px;border-radius:8px}
+.shop-sheet .ss-form label{display:inline-block;background:rgba(255,255,255,.88);padding:1px 8px;border-radius:7px}
+.shop-sheet .ss-info{background:rgba(241,243,245,.92)}
+.shop-sheet .ss-head img{object-fit:cover;object-position:center top;height:100%;margin:0}
+.shop-sheet .ss-head .img-bg{display:none}
