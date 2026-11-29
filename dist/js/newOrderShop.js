@@ -123,6 +123,7 @@
         Object.keys(items).forEach(function (k) {
             var a = items[k], unit = num(a.CODE_PRICE) - num(a.dis), q = parseInt(a.qty, 10) || 0;
             var p = products()[a.PRODUCT_ID] || {};
+            if (!p.PRO_IMG_LINK && a.PRO_IMG_LINK) { p = {PRO_IMG_LINK: a.PRO_IMG_LINK}; }
             html += '<tr class="item itemorder shop-line" data-code="' + esc(a.PRO_CODE) + '"><td colspan="8">' +
                 '<div class="sl"><div class="sl-img"><img src="' + img(p) + '" alt=""></div>' +
                 '<div class="sl-info"><div class="sl-name">' + esc(a.PRO_NAME) + '</div>' +
@@ -299,7 +300,7 @@
         var item = $.extend({}, c, {
             qty: total.toFixed(2),
             dis: (num(c.CODE_PRICE) - price).toFixed(2),
-            PRO_NAME: p.PRO_NAME, CAT_NAME: p.CAT_NAME,
+            PRO_NAME: p.PRO_NAME, CAT_NAME: p.CAT_NAME, PRO_IMG_LINK: p.PRO_IMG_LINK || c.PRO_IMG_LINK || '',
             PRODUCT_ID: c.PRODUCT_ID || p.PRO_ID,
             OPTION_TEXT: c.OPTION_TEXT || {},
             STQTY: stock - before
