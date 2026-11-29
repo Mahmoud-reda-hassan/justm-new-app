@@ -48,7 +48,7 @@
 		}
 		if (!$('#invBar').length) {
 			$(opts.container).prepend(
-				'<div id="invBar"><input type="search" id="invQ" placeholder="اكتب الاسم + اللون + المقاس معًا، مثال: بنطلون اسود 34" title="اكتب أكثر من كلمة: اسم المنتج ثم أي صفة (لون، مقاس، ...) أو جزءًا من الباركود، وتظهر الأصناف المطابقة فقط">' +
+				'<div id="invBar"><input type="search" id="invQ" placeholder="مثال: بنطلون اسود 34" title="اكتب أكثر من كلمة: اسم المنتج ثم أي صفة (لون، مقاس، ...) أو جزءًا من الباركود، وتظهر الأصناف المطابقة فقط">' +
 				'<button type="button" class="ic on" data-f="all">الكل</button><button type="button" class="ic" data-f="low">قليل</button><button type="button" class="ic" data-f="out">نافد</button>' +
 				'</div>' +
 				'<div id="invLeg"><span><i style="background:#d9f2e0"></i>متوفر</span><span><i style="background:#fff1c9"></i>قليل (' + LOW + ' فأقل)</span><span><i style="background:#fbdada"></i>نافد</span></div>' +
