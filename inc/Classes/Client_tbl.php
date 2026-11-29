@@ -45,12 +45,20 @@ class Client_tbl {
 		}
 		return $returnData;
 	}
+    /** يحوّل الرقم المكتوب لنمط بحث: أرقام لاتينية فقط، وآخر 10 أرقام لتجاهل 0 / +20 / 0020 */
+    public static function phoneLike($n){
+        $n = strtr((string)$n, array('٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9'));
+        $d = preg_replace('/\D+/', '', $n);
+        if ($d === '' || $d === null) { return $n; }
+        return (strlen($d) >= 10) ? '%' . substr($d, -10) : $d;
+    }
     public function searchClient(){
         $this->client_id  = htmlspecialchars(strip_tags($this->client_id));
         $this->tel_id     = htmlspecialchars(strip_tags($this->tel_id));
         $this->address_id = htmlspecialchars(strip_tags($this->address_id));
         if($this->client_id <= 0){
-            $query_id = "(SELECT CLIENT_ID FROM  TELEPHONES WHERE CLIENT_ID is not null AND TEL_NUMBER = ?)";
+            // مطابقة الرقم بعد تنظيفه (مسافات/شرطات/+ /كود الدولة) وبدون خطأ لو الرقم مسجل أكثر من مرة
+            $query_id = "(SELECT GROUP_CONCAT(DISTINCT CLIENT_ID) FROM TELEPHONES WHERE CLIENT_ID is not null AND REPLACE(REPLACE(REPLACE(REPLACE(TEL_NUMBER,' ',''),'-',''),'+',''),'.','') LIKE ?)";
         } else {
             $query_id = "?" ;
         }
@@ -104,7 +112,7 @@ class Client_tbl {
                 $stmt0->bindValue(1,$this->client_id, PDO::PARAM_STR);
             } else {
                 
-                $stmt0->bindValue(1,$this->tel_namber, PDO::PARAM_STR);
+                $stmt0->bindValue(1,self::phoneLike($this->tel_namber), PDO::PARAM_STR);
             }
             if($stmt0->execute() && $stmt0->rowCount()>0) {
                 $result = $stmt0;

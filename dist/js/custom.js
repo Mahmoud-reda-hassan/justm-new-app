@@ -1356,7 +1356,7 @@ function addDays(date, days) {
 }
 function getClientData(id, tel_id, add_id, number) {
     let datarq;
-    datarq = sendRequestGET(urlApi+'?CONTROL=searchClient&cli_search='+number+'&cli_id='+id+'&tel_id='+tel_id+'&add_id='+add_id);
+    datarq = sendRequestGET(urlApi+'?CONTROL=searchClient&cli_search='+encodeURIComponent(number)+'&cli_id='+id+'&tel_id='+tel_id+'&add_id='+add_id);
     return datarq;
 }
 function generateString(length) {
