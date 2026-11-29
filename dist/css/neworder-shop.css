@@ -479,3 +479,6 @@ body.shop-ui .ss-head{height:150px}
 /* بعد ظهور نتيجة البحث (عميل أو لا يوجد عميل) يختفي التلميح وفاصل "أو" وزر عميل جديد.
    #result مخفي أصلًا بـ style="display:none" وفيه مسافات فارغة، فلا يُعتبر نتيجة إلا إذا كان ظاهرًا وفيه محتوى */
 #sreachform:has(#result:not([style*="display: none"]):not([style*="display:none"]) *) .cl-after{display:none}
+/* مسافة بين شريط البحث ونتيجة البحث (كارت العميل) */
+#sreachform #result{margin-top:16px}
+#sreachform #result .nf-card{margin-top:0}
