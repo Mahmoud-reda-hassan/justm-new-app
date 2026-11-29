@@ -1943,6 +1943,9 @@ function ShipmentDelivery(orderId) {
 			            console.log("Rejection Reasons:", reasons);
 			
 			            renderProductsTable(response, reasons);
+			            if (Go === "OrdersCustody" && window.ScCustodyStmt) {
+			                window.ScCustodyStmt.panel(Object.keys(orderId || {})[0]).then(h => { if (h) { $(".swal2-html-container").prepend(h); } });
+			            }
 			
 			            $(".swal2-cancel").show();
 			            Swal.hideLoading();
