@@ -1515,11 +1515,21 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		ResponseData($order_tbl->resetOrder($orderid, $lastUp));
         exit;
     }
+    if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventoryScopes') {
+		session_write_close();
+		require_once __DIR__ . '/Classes/InventoryScopes.php';
+		ResponseData((new InventoryScopes($db))->scopes());
+        exit;
+    }
     if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventory') {
 		$order_tbl          = new Order_tbl($db);
 		$order_tbl->rq_parm = $_POST;
+		// المخزن لازم يكون مخزن بيع مباشر، وإلا يُستخدم مخزن بيع الفرع الرئيسي
+		require_once __DIR__ . '/Classes/InventoryScopes.php';
+		$invStore = (new InventoryScopes($db))->resolveStore($_POST['stoid'] ?? 0);
+		$order_tbl->rq_parm['stoid'] = $invStore;
 	
-		ResponseData($order_tbl->getInventory(array() ,$_POST['stoid']));
+		ResponseData($order_tbl->getInventory(array() ,$invStore));
         exit;
     }
 /*===================================================

@@ -3,7 +3,7 @@ return [
     "dashboard" => [
         "view" => "cp_admin",
         "title" => "لوحة المسوق",
-        "js" => ["raphael.min.js", "world_countries.min.js", "Chart.min.js", "dashboard2.js"]
+        "js" => ["raphael.min.js", "world_countries.min.js", "Chart.min.js", "dashboard2.js", "inventoryMatrix.js", "marketerStock.js"]
     ],
     "Profile" => [
         "view" => "Profile",
@@ -13,13 +13,13 @@ return [
     "NewOrder" => [
         "view" => "Neworder",
         "title" => "أمر جديد",
-        "js" => ["selectProduct.js","sreach_client.js","newOrderShop.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","sreach_client.js","newOrderShop.js"],
         "css" => ["neworder-shop.css"]
     ],
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","sreach_client.js","newOrderShop.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","sreach_client.js","newOrderShop.js"],
         "css" => ["neworder-shop.css"]
     ],
     "ListOrdersMarketer" => [
