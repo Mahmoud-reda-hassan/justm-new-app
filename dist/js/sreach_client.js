@@ -349,6 +349,8 @@ $(document).ready(function (){
 				'.invm th{color:#6c757d;font-weight:600;font-size:12px;white-space:nowrap;padding:0 4px}.invm td.c{text-align:right;font-weight:700;white-space:nowrap;padding:0 6px}' +
 				'.invm td.q{border-radius:7px;padding:7px 8px;font-weight:800;min-width:38px}.invm .ok{background:#d9f2e0;color:#17692f}.invm .lo{background:#fff1c9;color:#8a5a00}.invm .no{background:#fbdada;color:#a31c1c}.invm .na{color:#c5ccd3}' +
 				'.inve{text-align:center;color:#6c757d;padding:24px}' +
+				'.invpv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f1f6ff;border:1px solid #cfe2ff;border-radius:10px;padding:7px 9px;margin-bottom:8px;font-size:12.5px}.invpv span{color:#6c757d}.invsel{border:1px solid #9ec5fe;border-radius:8px;padding:3px 8px;font-weight:700;color:#0056b3;background:#fff;max-width:46%}' +
+				'.invfl{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px}.invfl span{color:#6c757d}.invf{border:1px solid #d9dee4;border-radius:14px;padding:2px 10px;background:#fff;cursor:pointer}.invf.on{background:#007bff;color:#fff;border-color:#007bff}.invg{font-weight:700;margin:8px 4px 2px;color:#0056b3;font-size:12.5px}' +
 				'</style>');
 		}
 		if (!$('#invBar').length) {
@@ -362,29 +364,40 @@ $(document).ready(function (){
 			$('#tbl_wrapper').hide();
 		}
 		const cls = (n) => n <= 0 ? 'no' : (n <= LOW ? 'lo' : 'ok');
-		// صفات الصنف كأزواج (الاسم، القيمة) بنفس ترتيب ظهورها
+		// اختيار المستخدم لكل منتج: أي صفة صفوف / أعمدة / تجميع (يُحفظ في المتصفح) + تصفية الصفات الزيادة
+		let saved = {}; try { saved = JSON.parse(localStorage.getItem('invPivot') || '{}') || {}; } catch (e) { saved = {}; }
+		const flt = {};
+		const persist = () => { try { localStorage.setItem('invPivot', JSON.stringify(saved)); } catch (e) {} };
+		function pivotFor(key, names) {
+			const sv = saved[key] || {}, ok = (x) => x === '' || names.indexOf(x) >= 0;
+			let r = sv.r != null && ok(sv.r) ? sv.r : (names.filter(function (x) { return /لون/.test(x); })[0] || names[0] || '');
+			let c = sv.c != null && ok(sv.c) && sv.c !== r ? sv.c : (names.filter(function (x) { return x !== r && /مقاس|size/i.test(x); })[0] || names.filter(function (x) { return x !== r; })[0] || '');
+			let g = sv.g != null && ok(sv.g) && sv.g !== r && sv.g !== c ? sv.g : (names.filter(function (x) { return x !== r && x !== c; })[0] || '');
+			return {r: r, c: c, g: g};
+		}
 		const pairs = (row) => String(row.OPT_JSON || '').split('|').map(function (part) {
 			const i = part.indexOf(':'); return i < 0 ? null : [part.slice(0, i).trim(), part.slice(i + 1).trim()];
 		}).filter(function (x) { return x && x[0]; });
 		const cmp = (a, b) => { const x = sizeKey(a === '—' ? '' : a), y = sizeKey(b === '—' ? '' : b); return x < y ? -1 : x > y ? 1 : String(a).localeCompare(String(b), 'ar'); };
+		const selHtml = (k, role, label, names, cur, withNone) => '<span>' + label + ':</span><select class="invsel" data-k="' + esc(k) + '" data-role="' + role + '">' +
+			(withNone ? '<option value=""' + (cur === '' ? ' selected' : '') + '>— بدون —</option>' : '') +
+			names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
 		function build() {
 			const js = table.ajax.json(); const rows = (js && js.data) || [];
 			const qk = invQtyKey(), g = {};
 			rows.forEach(function (r) {
-				const key = r.PRO_ID || r.PRO_NAME;
-				const o = g[key] || (g[key] = {name: r.PRO_NAME, img: r.PRO_IMG_LINK, names: [], list: [], total: 0});
-				const pr = pairs(r), n = parseInt(r[qk]) || 0, m = {};
-				pr.forEach(function (x) { m[x[0]] = x[1]; if (o.names.indexOf(x[0]) < 0) { o.names.push(x[0]); } });
+				const key = String(r.PRO_ID || r.PRO_NAME);
+				const o = g[key] || (g[key] = {key: key, name: r.PRO_NAME, img: r.PRO_IMG_LINK, names: [], list: [], total: 0});
+				const n = parseInt(r[qk]) || 0, m = {};
+				pairs(r).forEach(function (x) { m[x[0]] = x[1]; if (o.names.indexOf(x[0]) < 0) { o.names.push(x[0]); } });
 				o.list.push({m: m, n: n, code: r.PRO_CODE}); o.total += n;
 			});
 			const needle = q.trim().toLowerCase();
 			let h = '';
 			Object.keys(g).sort(function (a, b) { return String(g[a].name).localeCompare(String(g[b].name), 'ar'); }).forEach(function (k) {
-				const o = g[k];
-				// الصف = اللون (أو أول صفة)، العمود = المقاس (أو الصفة التالية)، وباقي الصفات تفصل جدولًا مستقلًا
-				const rowN = o.names.filter(function (x) { return /لون/.test(x); })[0] || o.names[0] || null;
-				const colN = o.names.filter(function (x) { return x !== rowN && /مقاس|size/i.test(x); })[0] || o.names.filter(function (x) { return x !== rowN; })[0] || null;
-				const grpN = o.names.filter(function (x) { return x !== rowN && x !== colN; });
+				const o = g[k], pv = pivotFor(k, o.names), extras = o.names.filter(function (x) { return x !== pv.r && x !== pv.c && x !== pv.g; });
+				const fl = flt[k] = flt[k] || {};
+				Object.keys(fl).forEach(function (nm) { if (extras.indexOf(nm) < 0) { delete fl[nm]; } });
 				if (needle) {
 					const hit = String(o.name).toLowerCase().indexOf(needle) >= 0 || o.list.some(function (v) {
 						return String(v.code).toLowerCase().indexOf(needle) >= 0 || Object.keys(v.m).some(function (nm) { return String(v.m[nm]).toLowerCase().indexOf(needle) >= 0; });
@@ -393,21 +406,19 @@ $(document).ready(function (){
 				}
 				if (filter === 'low' && !o.list.some(function (v) { return v.n > 0 && v.n <= LOW; })) { return; }
 				if (filter === 'out' && !o.list.some(function (v) { return v.n <= 0; })) { return; }
+				const vis = o.list.filter(function (v) { return Object.keys(fl).every(function (nm) { return !fl[nm] || v.m[nm] === fl[nm]; }); });
 				const groups = {};
-				o.list.forEach(function (v) {
-					const gk = grpN.map(function (nm) { return nm + ': ' + (v.m[nm] || '—'); }).join(' | ');
-					(groups[gk] = groups[gk] || []).push(v);
-				});
+				vis.forEach(function (v) { const gk = pv.g ? pv.g + ': ' + (v.m[pv.g] || '—') : ''; (groups[gk] = groups[gk] || []).push(v); });
 				let t = '', nr = {}, nc = {};
 				Object.keys(groups).sort().forEach(function (gk) {
-					const items = groups[gk], R = {}, C = {}, cell = {};
-					items.forEach(function (v) {
-						const rv = rowN ? (v.m[rowN] || '—') : '—', cv = colN ? (v.m[colN] || '—') : 'الكمية';
-						R[rv] = 1; C[cv] = 1; nr[rv] = 1; nc[cv] = 1; cell[rv + '\u0001' + cv] = v;
+					const R = {}, C = {}, cell = {};
+					groups[gk].forEach(function (v) {
+						const rv = pv.r ? (v.m[pv.r] || '—') : '—', cv = pv.c ? (v.m[pv.c] || '—') : 'الكمية';
+						R[rv] = 1; C[cv] = 1; nr[rv] = 1; nc[cv] = 1; (cell[rv + '\u0001' + cv] = cell[rv + '\u0001' + cv] || {n: 0, code: v.code}).n += v.n;
 					});
 					const rs = Object.keys(R).sort(cmp), cs = Object.keys(C).sort(cmp);
-					if (gk) { t += '<div style="font-weight:700;margin:8px 4px 2px;color:#0056b3">' + esc(gk) + '</div>'; }
-					t += '<table class="invm"><tr><th>' + esc(rowN || '') + '</th>' + cs.map(function (z) { return '<th>' + esc(z) + '</th>'; }).join('') + '</tr>';
+					if (gk) { t += '<div class="invg">' + esc(gk) + '</div>'; }
+					t += '<table class="invm"><tr><th>' + esc(pv.r) + '</th>' + cs.map(function (z) { return '<th>' + esc(z) + '</th>'; }).join('') + '</tr>';
 					rs.forEach(function (c) {
 						t += '<tr><td class="c">' + esc(c) + '</td>' + cs.map(function (z) {
 							const v = cell[c + '\u0001' + z];
@@ -418,11 +429,34 @@ $(document).ready(function (){
 					});
 					t += '</table>';
 				});
-				const info = (colN ? Object.keys(nc).length + ' ' + esc(colN) : '') + (rowN ? ' · ' + Object.keys(nr).length + ' ' + esc(rowN) : '');
-				h += '<div class="invc"><div class="invh"><img src="' + esc(o.img || '../../img/default-150x150.png') + '" alt=""><div><b>' + esc(o.name) + '</b><small>' + info + '</small></div><div class="invt">' + o.total + '<small>إجمالي</small></div></div><div class="invw">' + t + '</div></div>';
+				if (!vis.length) { t = '<div class="inve">لا توجد أصناف بهذه التصفية</div>'; }
+				let ctl = '';
+				if (o.names.length >= 2) {
+					ctl = '<div class="invpv">' + selHtml(k, 'r', 'الصفوف', o.names, pv.r, false) + selHtml(k, 'c', 'الأعمدة', o.names, pv.c, true) + (o.names.length >= 3 ? selHtml(k, 'g', 'تجميع', o.names, pv.g, true) : '') + '</div>';
+				}
+				let fh = '';
+				extras.forEach(function (nm) {
+					const vals = []; o.list.forEach(function (v) { if (v.m[nm] && vals.indexOf(v.m[nm]) < 0) { vals.push(v.m[nm]); } });
+					fh += '<div class="invfl"><span>تصفية ' + esc(nm) + ':</span><button type="button" class="invf' + (!fl[nm] ? ' on' : '') + '" data-k="' + esc(k) + '" data-n="' + esc(nm) + '" data-v="">الكل</button>' +
+						vals.sort(cmp).map(function (vv) { return '<button type="button" class="invf' + (fl[nm] === vv ? ' on' : '') + '" data-k="' + esc(k) + '" data-n="' + esc(nm) + '" data-v="' + esc(vv) + '">' + esc(vv) + '</button>'; }).join('') + '</div>';
+				});
+				const info = o.names.length ? o.names.length + ' صفات: ' + esc(o.names.join(' · ')) : 'بدون صفات';
+				h += '<div class="invc"><div class="invh"><img src="' + esc(o.img || '../../img/default-150x150.png') + '" alt=""><div><b>' + esc(o.name) + '</b><small>' + info + '</small></div><div class="invt">' + o.total + '<small>إجمالي</small></div></div>' + ctl + fh + '<div class="invw">' + t + '</div></div>';
 			});
 			$('#invMatrix').html(h || '<div class="inve">لا توجد نتائج مطابقة</div>');
 		}
+		$(document).on('change', '.invsel', function () {
+			const k = String($(this).data('k')), role = $(this).data('role'), val = this.value;
+			const row = ((table.ajax.json() || {}).data || []).filter(function (r) { return String(r.PRO_ID || r.PRO_NAME) === k; });
+			const names = []; row.forEach(function (r) { pairs(r).forEach(function (x) { if (names.indexOf(x[0]) < 0) { names.push(x[0]); } }); });
+			const cur = pivotFor(k, names), next = {r: cur.r, c: cur.c, g: cur.g};
+			if (val !== '') { ['r', 'c', 'g'].forEach(function (x) { if (x !== role && next[x] === val) { next[x] = cur[role]; } }); }
+			next[role] = val; if (!next.r) { next.r = cur.r === val ? cur.r : cur.r; }
+			saved[k] = next; persist(); build();
+		});
+		$(document).on('click', '.invf', function () {
+			const k = String($(this).data('k')); (flt[k] = flt[k] || {})[$(this).data('n')] = String($(this).data('v')); build();
+		});
 		window.invRender = function () { try { build(); } catch (e) { console.error(e); } };
 		$(document).on('input', '#invQ', function () { q = this.value; build(); });
 		$(document).on('click', '#invBar [data-f]', function () { filter = $(this).data('f'); $('#invBar [data-f]').removeClass('on'); $(this).addClass('on'); build(); });
