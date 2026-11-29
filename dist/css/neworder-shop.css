@@ -476,5 +476,6 @@ body.shop-ui .ss-head{height:150px}
 #addClientform .sf-head{display:none}
 #clientview .btn-app.newtel::after{content:"إضافة رقم"}
 #clientview .btn-app.newAdd::after{content:"إضافة عنوان"}
-/* بعد ظهور نتيجة البحث (عميل أو لا يوجد عميل) يختفي التلميح وفاصل "أو" وزر عميل جديد */
-#sreachform:has(#result:not(:empty):not([style*="display: none"])) .cl-after{display:none}
+/* بعد ظهور نتيجة البحث (عميل أو لا يوجد عميل) يختفي التلميح وفاصل "أو" وزر عميل جديد.
+   #result مخفي أصلًا بـ style="display:none" وفيه مسافات فارغة، فلا يُعتبر نتيجة إلا إذا كان ظاهرًا وفيه محتوى */
+#sreachform:has(#result:not([style*="display: none"]):not([style*="display:none"]) *) .cl-after{display:none}
