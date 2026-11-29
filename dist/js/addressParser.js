@@ -41,6 +41,12 @@
 	var ADDR_CUE = /^(العنوان|عنوان|شارع|ش|بجوار|محافظه|مدينه|حي|شقه|الدور|دور|منطقه|قسم|مدخل|متفرع|امام|فوق|خلف|عماره|عمارة|برج|ميدان|طريق|كمبوند|مركز|قريه|نجع|عزبه|مساكن|حاره|ع|بالقرب|تقاطع|مول|محطه|مسجد|مدرسه|مستشفي|كوبري|بلوك|مجاوره|حارة)$/;
 	var EDGE_LABEL = /^(العنوان|عنوان|محافظه|مدينه|منطقه|حي|ب|في|ف|ال)$/;
 
+	/* أسماء شائعة بالعامية لمدن أسماؤها الرسمية مختلفة */
+	var COLLOQUIAL = {
+		'السادس من اكتوبر': ['6 اكتوبر', 'ستة اكتوبر', 'سته اكتوبر', 'اكتوبر', '6 october'],
+		'العاشر من رمضان': ['10 رمضان', 'عاشر رمضان'],
+		'الشيخ زايد': ['زايد']
+	};
 	var DB_CACHE = null;
 	function prepare(db) {
 		if (DB_CACHE && DB_CACHE.src === db) { return DB_CACHE; }
@@ -50,10 +56,17 @@
 			if (/^ال/.test(full)) { al.push(full.slice(2)); }
 			return {id: g.GOV_ID, co: g.COUNTRY_ID, name: g.GOV_NAME, aliases: al.filter(function (a) { return a.length >= 3; })};
 		});
+		var govNames = {};
+		govs.forEach(function (g) { g.aliases.forEach(function (a) { govNames[a] = 1; }); });
 		var cities = (db.cities || []).map(function (c) {
 			var full = norm(c.CI_NAME).trim(), al = [full];
 			var seg = full.split(/\s*-\s*/);
-			if (seg.length > 1) { al.push(seg[seg.length - 1].trim()); }
+			if (seg.length > 1) {
+				var last = seg[seg.length - 1].trim();
+				if (govNames[last]) { al.push(seg[0].trim()); }   // «المطريه - الدقهليه»: الاسم هو الجزء الأول
+				else { al.push(last); al.push(full.replace(/\s*-\s*/g, ' ')); }   // «القاهره الجديده - التجمع الثالث»
+			}
+			(COLLOQUIAL[full] || []).forEach(function (x) { al.push(x); });
 			al.slice().forEach(function (a) {
 				if (/^ال/.test(a)) { al.push(a.slice(2)); }
 				var nd = a.replace(/\d+$/, '').trim(); if (nd !== a) { al.push(nd); }
