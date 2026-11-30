@@ -741,7 +741,7 @@ function order and product
     loadSupportChat         = (()=>{
         let p = null;
         return ()=> p || (p = new Promise((res)=>{
-            const v = '20261130d';
+            const v = '20261130c';
             if(!document.getElementById('sc-css')){
                 const l = document.createElement('link');
                 l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;
@@ -830,7 +830,6 @@ function order and product
                 
                 let scrollRun=0;
                 function newMsg(res){
-                    if(window.SupportChat){ SupportChat.setMe(res); }
                     for (var a in res){
                         if(a != 'msg' && a != 'contact'){ continue; }
                         for (var b in res[a]){

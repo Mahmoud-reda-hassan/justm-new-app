@@ -3,8 +3,7 @@
 window.SupportChat = (function () {
     'use strict';
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const state = { mode: 'reply', osid: 0, ptype: 0, lastDay: '', sel: {}, seen: new Set(), after: '', mineUnread: new Set(), me: null };
-    const setMe = res => { if (res && res.me != null) state.me = String(res.me); };
+    const state = { mode: 'reply', osid: 0, ptype: 0, lastDay: '', sel: {}, seen: new Set(), after: '', mineUnread: new Set() };
     // قبل التحميل الأول: نصفّر المؤشرات
     function resetCursor() { state.seen = new Set(); state.after = ''; state.mineUnread = new Set(); state.lastDay = ''; }
     const TYPE_TITLE = { order: ['📋', 'بيانات الأمر'], log: ['🕘', 'سجل الأمر'], ship: ['🚚', 'حركة الشحن'], stock: ['📦', 'المنتجات والتوفر'] };
@@ -56,13 +55,12 @@ window.SupportChat = (function () {
             if (state.seen.has(x.OSTX_ID)) return '';        // وصلت من قبل
             state.seen.add(x.OSTX_ID);
         }
-        // المؤشر من تواريخ الخادم فقط (ساعة جهازي قد تختلف عن ساعة الخادم وتجعل التحديث يتخطى رسائل جديدة)
-        if (!x.__local && x.OSTX_DATE && String(x.OSTX_DATE) > state.after) state.after = String(x.OSTX_DATE);
+        if (x.OSTX_DATE && String(x.OSTX_DATE) > state.after) state.after = String(x.OSTX_DATE);
         let out = '';
         const d = dayOf(x.OSTX_DATE);
         if (d && d !== state.lastDay) { state.lastDay = d; out += `<div class="sc-day"><span>${esc(dayLabel(d))}</span></div>`; }
         // رسالتي = أنا مرسلها (بالمستخدم وليس بنوع الصفحة، فمستخدمان من نفس النوع لا يختلطان)
-        const me = state.me != null ? state.me : ((typeof userlogin_data !== 'undefined' && userlogin_data && userlogin_data.ui != null) ? String(userlogin_data.ui) : null);
+        const me = (typeof userlogin_data !== 'undefined' && userlogin_data && userlogin_data.ui != null) ? String(userlogin_data.ui) : null;
         const mine = me !== null && x.OSTX_USER_ID != null ? String(x.OSTX_USER_ID) === me : Number(x.OSTX_USER_TYPE) === Number(ptype);
         if (mine && !Number(x.OSTX_READ) && x.OSTX_ID && !Number(x.OSTX_INTERNAL)) state.mineUnread.add(x.OSTX_ID);
         const who = mine ? '' : `<div class="sc-who">${esc(x.OSTX_UNAME || '')}</div>`;
@@ -78,7 +76,7 @@ window.SupportChat = (function () {
     // رسالة أرسلتها الآن (قبل إعادة التحميل)
     function localBubble(text, ok, internal, id) {
         const d = new Date(), p = n => String(n).padStart(2, '0');
-        const x = { OSTX_DATE: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`, OSTX_USER_TYPE: state.ptype, OSTX_MSG: esc(text), OSTX_READ: 0, OSTX_INTERNAL: internal ? 1 : 0, OSTX_UNAME: 'أنا', OSTX_ID: id || '', OSTX_USER_ID: state.me, __local: true };
+        const x = { OSTX_DATE: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`, OSTX_USER_TYPE: state.ptype, OSTX_MSG: esc(text), OSTX_READ: 0, OSTX_INTERNAL: internal ? 1 : 0, OSTX_UNAME: 'أنا', OSTX_ID: id || '', OSTX_USER_ID: (typeof userlogin_data !== 'undefined' && userlogin_data) ? userlogin_data.ui : null };
         const h = bubble(x, state.ptype);
         return ok ? h : h.replace('sc-meta">', 'sc-meta"><span class="sc-fail">فشل الإرسال</span>');
     }
@@ -98,7 +96,6 @@ window.SupportChat = (function () {
     }
 
     function render($root, res, ptype) {
-        setMe(res);
         const $m = $root.find('.msgdir');
         Object.values(res.msg || {}).forEach(x => $m.append(bubble(x, ptype)));
     }
@@ -122,7 +119,6 @@ window.SupportChat = (function () {
         return fetch(`${urlApi}?CONTROL=OrderServeiceCHAT&ptype=${ptype}&osid=${osid}`).then(r => r.json()).then(res => {
             resetCursor();
             $root.find('.msgdir').empty();
-            setMe(res);
             render($root, res, ptype);
             fillHeader($root, res, osid);
             const $m = $root.find('.msgdir'); $m.scrollTop($m.prop('scrollHeight'));
@@ -274,6 +270,6 @@ window.SupportChat = (function () {
         }).catch(() => Swal.update({ html: '<div class="sc-empty" style="padding:30px">تعذّر تحميل التذاكر</div>' }));
     }
 
-    return { setMe, pollUrl, applyReads, resetCursor, openInbox, esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
+    return { pollUrl, applyReads, resetCursor, openInbox, esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
              isNote: () => state.mode === 'note' && Number(state.ptype) === 1 };
 })();
