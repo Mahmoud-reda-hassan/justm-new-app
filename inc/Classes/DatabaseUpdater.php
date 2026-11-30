@@ -8,7 +8,7 @@
  */
 class DatabaseUpdater {
     /** الملفات بالترتيب. أي ملف جديد يُضاف هنا. */
-    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql'];
+    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql'];
     const FORBIDDEN = '/^\s*(UPDATE|DELETE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|CREATE\s+USER|LOAD|REPLACE)\b/i';
 
     protected $db;
@@ -120,6 +120,19 @@ class DatabaseUpdater {
         return $checks;
     }
 
+    /** فحوصات ملف مساحة عمل التذاكر */
+    public function verifySupport(): array {
+        $checks = [];
+        // مساحة عمل تذاكر الدعم (SUPPORT_CASE_WORKSPACE.sql)
+        $col = $this->db->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
+        foreach ([['order_service', 'OS_ASSIGNED_TO'], ['order_service', 'OS_PRIORITY'], ['order_service', 'OS_FIRST_REPLY_AT'],
+                  ['order_service_text', 'OSTX_KIND'], ['order_service_text', 'OSTX_INTERNAL'], ['order_service_text', 'OSTX_PAYLOAD']] as $c) {
+            $col->execute($c);
+            $checks[] = ['label' => 'عمود ' . $c[0] . '.' . $c[1], 'ok' => (int)$col->fetchColumn() > 0];
+        }
+        return $checks;
+    }
+
     /** ينفّذ ملفًا واحدًا. عند الخطأ يتوقف ويذكر رقم الأمر؛ إعادة التشغيل آمنة. */
     public function run(string $name, int $userId): array {
         @set_time_limit(0);
@@ -146,6 +159,6 @@ class DatabaseUpdater {
         }
         $st = $this->db->prepare("REPLACE INTO schema_migrations (name, checksum, statements, applied_at, applied_by) VALUES (?, ?, ?, NOW(), ?)");
         $st->execute([$name, md5($sql), count($stmts), $userId ?: null]);
-        return ['executed' => $done, 'skipped' => $skipped, 'total' => count($stmts), 'checks' => $this->verify()];
+        return ['executed' => $done, 'skipped' => $skipped, 'total' => count($stmts), 'checks' => $name === 'SUPPORT_CASE_WORKSPACE.sql' ? $this->verifySupport() : $this->verify()];
     }
 }

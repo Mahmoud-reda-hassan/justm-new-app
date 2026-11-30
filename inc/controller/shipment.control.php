@@ -393,7 +393,7 @@ function ResponseData($data){
 						include_once(ABSPATH.'/inc/Classes/DatabaseUpdater.php');
 						$dbu = new DatabaseUpdater($db);
 						if ($_POST['CONTROL'] === 'dbUpdateStatus') {
-							ResponseData(array('success', 'ناجح', '', array('files' => $dbu->status(), 'checks' => $dbu->verify())));
+							ResponseData(array('success', 'ناجح', '', array('files' => $dbu->status(), 'checks' => array_merge($dbu->verify(), $dbu->verifySupport()))));
 						}
 						$dbuUser = (int)$_SESSION["USER_ID"];
 						session_write_close();
