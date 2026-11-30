@@ -107,7 +107,7 @@ class Order_Service_tbl {
             $Qarr[] = 'INSERT INTO `'.$this->TableOLOG.'`(`ORDER_ID`,`USER_ACTION`,`LOG_TEXT`) VALUES (?,?,?) ';
         }else if($Qtype =="u"){
             $Qarr[] = 'UPDATE `USERS_AFFILIATE` SET `AFFILIATEED_WITH`= ?, `COMMISSION_SALES`= ?, `TEAM_COMMISSION`= ? WHERE USER_ID = ? ';
-            $Qarr[] = 'UPDATE `'.$this->TableOSTEXT.'` SET `OSTX_READ`= 1 ,`OSTX_READ_DATE` = current_timestamp() WHERE `OSTX_READ`= 0 AND USER_TYPE <> ? AND FIND_IN_SET (`OSTX_ID`, ? ) ';
+            $Qarr[] = 'UPDATE `'.$this->TableOSTEXT.'` SET `OSTX_READ`= 1 ,`OSTX_READ_DATE` = current_timestamp() WHERE `OSTX_READ`= 0 AND USER_ID <> ? AND FIND_IN_SET (`OSTX_ID`, ? ) ';
             $Qarr[] = 'UPDATE `order_service` SET `OS_DATE_CLOSE`= CURRENT_TIMESTAMP() ,`OS_STATUSE`=1 WHERE OS_ID = ? ';
             $Qarr[] = 'UPDATE `orders` SET `LAST_UPDATE`  = now(3) WHERE FIND_IN_SET (`ORDER_ID`,?) ';
             
@@ -307,7 +307,7 @@ class Order_Service_tbl {
 				}
 				//تأكيد العمليه
 				if ($this->conn->inTransaction()) $this->conn->commit();
-				return array('s', 'تم ارسال رسالتك');
+				return array('s', 'تم ارسال رسالتك', $code); // المعرّف لتتبّع حالة القراءة من الشات
 
 			} else if($insert == 'type'){
 				
@@ -335,7 +335,7 @@ class Order_Service_tbl {
 					$sqlRead .= ' AND OS_ID IN (SELECT os.OS_ID FROM order_service os LEFT JOIN orders o ON o.ORDER_ID = os.ORDER_ID WHERE os.USER_ID = ? OR o.ORDER_BY = ?)';
 				}
 				$stmtRedmsg = $this->conn->prepare($sqlRead);
-				$stmtRedmsg->bindValue(1, $this->USER_TYPE, PDO::PARAM_INT);
+				$stmtRedmsg->bindValue(1, (int)($_SESSION['USER_ID'] ?? 0), PDO::PARAM_INT); // يُعلَّم مقروءًا ما أرسله غيري (حتى لو من نفس نوع المستخدم)
 				$stmtRedmsg->bindValue(2, implode(',', $ids), PDO::PARAM_STR);
 				if ($this->restrictUserId !== null) {
 					$stmtRedmsg->bindValue(3, (int)$this->restrictUserId, PDO::PARAM_INT);
@@ -502,7 +502,13 @@ class Order_Service_tbl {
             $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
             $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0 ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
 
-            if(isset($_GET['uid'],$_GET['ptype'])){
+            // تحديث الشات: يعتمد على آخر تاريخ رسالة وصلت للمتصفح (after) لا على نوع المستخدم، فيعمل بين مستخدمين من نفس النوع
+            $me     = (int)($_SESSION['USER_ID'] ?? 0);
+            $after  = isset($_GET['after']) ? (string)$_GET['after'] : null;
+            $isPoll = ($after !== null && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $after));
+            if ($isPoll) {
+                $sqlQueryrun = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.OSTX_DATE >= ? AND F.USER_ID <> ? ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
+            } else if(isset($_GET['uid'],$_GET['ptype'])){
                 $sqlQueryrun = $sqlQuerylast; // user type
             } else {
                 $sqlQueryrun = $sqlQueryAll; // admin type
@@ -517,7 +523,10 @@ class Order_Service_tbl {
             // استعلام الرسائل
             $stmt = $this->conn->prepare($sqlQueryrun);
             $stmt->bindValue(1, $this->OS_ID, PDO::PARAM_INT);
-            if(isset($_GET['uid'],$_GET['ptype'])){
+            if ($isPoll) {
+                $stmt->bindValue(2, $after, PDO::PARAM_STR);
+                $stmt->bindValue(3, $me, PDO::PARAM_INT);
+            } else if(isset($_GET['uid'],$_GET['ptype'])){
                 $this->USER_ID   = htmlspecialchars(strip_tags($_GET['uid']));
                 $this->USER_TYPE = htmlspecialchars(strip_tags($_GET['ptype']));
                 $stmt->bindValue(2, $this->USER_ID  , PDO::PARAM_INT);
@@ -557,7 +566,7 @@ class Order_Service_tbl {
                 // مفتاح فريد: رسالتان في نفس الثانية (نص + كارت) لا يلغيان بعضهما
                 $records[$record['OSTX_DATE'] . '|' . $record['OSTX_ID']] = $rows;
 
-                if($record['OSTX_READ'] != 1 && $rows['OSTX_USER_TYPE'] != $this->USER_TYPE){
+                if($record['OSTX_READ'] != 1 && (int)$record['OSTX_USER_ID'] !== $me){
                     $ostx_idRmsg[] = $record['OSTX_ID'];
                 }
 
@@ -570,9 +579,21 @@ class Order_Service_tbl {
                 $this->OSupdate('readmsg');
             }
 
-            // استعلام البيانات المرتبطة بالطلب
+            // حالة القراءة لرسائلي التي ما زالت غير مقروءة عند المتصفح (mine = معرّفات)
+            $reads = [];
+            if ($isPoll && !empty($_GET['mine'])) {
+                $mine = array_slice(array_filter(explode(',', (string)$_GET['mine']), 'strlen'), 0, 100);
+                if ($mine) {
+                    $ph = implode(',', array_fill(0, count($mine), '?'));
+                    $stR = $this->conn->prepare("SELECT OSTX_ID FROM `".$this->TableOSTEXT."` WHERE OS_ID = ? AND USER_ID = ? AND OSTX_READ = 1 AND OSTX_ID IN ($ph)");
+                    $stR->execute(array_merge([(int)$this->OS_ID, $me], $mine));
+                    $reads = $stR->fetchAll(PDO::FETCH_COLUMN);
+                }
+            }
+
+            // استعلام البيانات المرتبطة بالطلب (لا يلزم عند التحديث الدوري)
             $records2 = [];
-            if($orderid_cotact !== null){
+            if($orderid_cotact !== null && !$isPoll){
                 $stmt2 = $this->conn->prepare($sqlQuery[1]);
                 $stmt2->bindValue(1, $orderid_cotact, PDO::PARAM_INT);
                 $stmt2->execute();
@@ -600,7 +621,8 @@ class Order_Service_tbl {
 
             return [
                 "msg" => $records,
-                "contact" => $records2
+                "contact" => $records2,
+                "reads" => $reads
             ];
 
         } else if($select == ''){

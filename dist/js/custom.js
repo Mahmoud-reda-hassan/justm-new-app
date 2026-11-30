@@ -741,7 +741,7 @@ function order and product
     loadSupportChat         = (()=>{
         let p = null;
         return ()=> p || (p = new Promise((res)=>{
-            const v = '20261130b';
+            const v = '20261130c';
             if(!document.getElementById('sc-css')){
                 const l = document.createElement('link');
                 l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;
@@ -787,7 +787,7 @@ function order and product
         mtx1.html(ostxmsg);
         const returnRQ = sendRequest(urlApi,obj,false);
         if(window.SupportChat){
-            $('#swlTicket .msgdir').append(SupportChat.localBubble(ostxmsg, returnRQ[0]=='s', obj.internal==1));
+            $('#swlTicket .msgdir').append(SupportChat.localBubble(ostxmsg, returnRQ[0]=='s', obj.internal==1, returnRQ[2]));
             if(returnRQ[0]!='s'){ Toast_fire(returnRQ); }
             const mdd = $('#swlTicket .msgdir'); mdd.scrollTop(mdd.prop('scrollHeight'));
             return returnRQ;
@@ -807,7 +807,7 @@ function order and product
     ticketView              = async (oid,osid,type,view=0,newMsg=false)=>{
         let intrval;
         await loadSupportChat();
-        if(window.SupportChat){ SupportChat.state.lastDay = ''; }
+        if(window.SupportChat){ SupportChat.resetCursor(); }
         Swal.fire({
             width: 'min(96vw, 560px)',
             padding: 0,
@@ -831,11 +831,13 @@ function order and product
                 let scrollRun=0;
                 function newMsg(res){
                     for (var a in res){
+                        if(a != 'msg' && a != 'contact'){ continue; }
                         for (var b in res[a]){
                             let x = res[a][b];
                           	
                             if(x.OS_STATUSE ==1 && x.OS_ID == osid){
                                 $('#swlTicket .msgForm').remove();
+                                $('#swlTicket').addClass('sc-is-closed');
                             }
                             if(a == 'msg' && window.SupportChat){
                                 $('#swlTicket .msgdir').append(SupportChat.bubble(x, ptype));
@@ -891,12 +893,15 @@ function order and product
                 });
                 intrval = setInterval(()=>{ 
                     const PromiseMsg2 = new Promise(async (resolve)=>{
-                        const params = `${urlApi}?CONTROL=OrderServeiceCHAT&ptype=${ptype}&uid=${userlogin_data.ui}&osid=${osid}`;
+                        const params = (window.SupportChat && SupportChat.state.after)
+                            ? SupportChat.pollUrl(osid, ptype)
+                            : `${urlApi}?CONTROL=OrderServeiceCHAT&ptype=${ptype}&uid=${userlogin_data.ui}&osid=${osid}`;
                         const RQ = await fetch(params).then(response => {return response.json()});
                         resolve(RQ);
                     }).then((resolve)=>{
                         let t = online($('#swlTicket .msgForm'))
                         if($('#swlTicket .msgForm').is(':visible')){
+                            if(window.SupportChat){ SupportChat.applyReads($('#swlTicket'), resolve.reads); }
                             newMsg(resolve);
                         }else{
                             clearInterval(intrval);
