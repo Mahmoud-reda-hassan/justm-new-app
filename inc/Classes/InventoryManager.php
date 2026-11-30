@@ -424,7 +424,7 @@ class InventoryManager {
 	            NOW(6)
 	        FROM order_product op
 	        INNER JOIN orders o ON o.ORDER_ID = op.ORDER_ID
-	        INNER JOIN inventory_movement im ON im.REFERENCE = o.ORDER_ID AND im.UNIQUE_ID = ?
+	        INNER JOIN inventory_movement im ON im.REFERENCE = CAST(o.ORDER_ID AS CHAR) AND im.UNIQUE_ID = ?
 	        LEFT JOIN stores_product sp ON sp.PRO_CODE = op.PRO_CODE AND sp.STO_ID = ?
 	        WHERE op.ORDER_ID IN ($placeholders) 
 	        AND (im.IM_MOVE_TYPE IN ('SALES','SHIPPING','REFUND') OR (im.IM_MOVE_TYPE = 'RETURN_SHIPP' AND op.PRO_STATUSE IN ('rejected','partial')) OR (im.IM_MOVE_TYPE = 'RETURN_SALES' AND op.PRO_STATUSE IN ('partial_refund','refund')));
@@ -485,7 +485,7 @@ class InventoryManager {
 	            NOW(6)
 	        FROM $tableProduct op
 	        INNER JOIN $tableOrder o ON o.ORDER_ID = op.ORDER_ID
-	        INNER JOIN inventory_movement im ON im.REFERENCE = o.ORDER_ID AND im.UNIQUE_ID = ?
+	        INNER JOIN inventory_movement im ON im.REFERENCE = CAST(o.ORDER_ID AS CHAR) AND im.UNIQUE_ID = ?
 	        LEFT JOIN stores_product sp ON sp.PRO_CODE = op.PRO_CODE AND sp.STO_ID = ?
 	        WHERE op.ORDER_ID IN ($placeholders)
 	    ");
