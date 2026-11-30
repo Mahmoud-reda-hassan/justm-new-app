@@ -406,8 +406,8 @@ WHERE  C.TEL_NUMBER = ? OR A.SUP_EMAIL = ?';
                 $arr    = array();
                 $arr[]  = "msg";
                 while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
-                    $dbarr[] = strtolower($record['CLIENT_EMAIL']);
-                    $dbarr[] = strtolower($record['TEL_NUMBER']);
+                    $dbarr[] = strtolower((string)$record['SUP_EMAIL']);
+                    $dbarr[] = strtolower((string)$record['TEL_NUMBER']);
                 }
                 if(in_array(strtolower($this->tel_namber),$dbarr,true)){
                     $arr[] = $this->tel_namber;
