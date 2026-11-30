@@ -401,7 +401,7 @@
                 var v = $('#sdDate').val();
                 if (!v) { Swal.showValidationMessage('اختر تاريخ الشحن'); return false; }
                 if (v < minS) { Swal.showValidationMessage('لا يمكن اختيار تاريخ قبل ' + arDate(min)); return false; }
-                return { d: new Date(v + 'T00:00:00'), exact: $('#sdExact').is(':checked') };
+                return { d: new Date(v + 'T00:00:00Z'), exact: $('#sdExact').is(':checked') };
             }
         }).then(function (r) {
             if (!r.isConfirmed || !r.value) return;
