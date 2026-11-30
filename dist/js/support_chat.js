@@ -104,9 +104,10 @@ window.SupportChat = (function () {
     }
 
     /* ---------- أدوات الإدارة ---------- */
-    function mountAdmin($root, osid, ptype) {
+    function mountAdmin($root, osid, ptype, res) {
         state.osid = osid; state.ptype = ptype; state.mode = 'reply';
         if (Number(ptype) !== 1) return;
+        mountSide($root, osid, ptype, res);
         $root.find('.sc-admin').show();
         $root.find('.sc-seg span').off('click').on('click', function () {
             state.mode = $(this).data('mode');
@@ -160,6 +161,93 @@ window.SupportChat = (function () {
         });
     }
 
-    return { esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
+    /* ---------- لوحة ملف الحالة (كمبيوتر، للإدارة) ---------- */
+    const PRI = { 0: 'منخفضة', 1: 'عادية', 2: 'عالية' };
+    const mins = (a, b) => { const x = Date.parse(String(a).replace(' ', 'T')), y = Date.parse(String(b).replace(' ', 'T')); return isFinite(x) && isFinite(y) ? Math.max(0, Math.round((y - x) / 60000)) : null; };
+    const fmtMin = m => m == null ? '—' : m < 60 ? `${m} د` : m < 1440 ? `${Math.floor(m / 60)} س ${m % 60} د` : `${Math.floor(m / 1440)} يوم`;
+    function mountSide($root, osid, ptype, res) {
+        if (window.innerWidth < 992 || $root.find('.sc-side').length) return;
+        const meta = Object.values((res && res.contact) || {}).find(c => String(c.OS_ID) === String(osid)) || {};
+        const $w = $root.find('.sc-wrap');
+        $w.wrapInner('<div class="sc-main"></div>').addClass('sc-wide');
+        $root.closest('.swal2-popup').addClass('sc-wide-popup');
+        const hasMeta = meta.OS_PRIORITY !== undefined;
+        const first = meta.OS_FIRST_REPLY_AT ? fmtMin(mins(meta.OS_DATE_OPEN, meta.OS_FIRST_REPLY_AT)) : null;
+        $w.append(`<div class="sc-side">
+            <div class="sc-sh1"><b>ملف الحالة</b></div>
+            <div class="sc-case">
+              <div><span>فُتحت</span><b>${esc(String(meta.OS_DATE_OPEN || '').slice(0, 16))}</b></div>
+              <div><span>أول رد</span><b>${hasMeta ? (first ? 'بعد ' + esc(first) : 'لم يتم الرد بعد') : '—'}</b></div>
+              <div><span>المسؤول</span><b class="sc-as">${esc(meta.ASSIGNED_NAME || 'بدون مسؤول')}</b></div>
+              <div><span>الأولوية</span><b>${hasMeta ? `<select class="sc-pri">${[0, 1, 2].map(i => `<option value="${i}" ${Number(meta.OS_PRIORITY) === i ? 'selected' : ''}>${PRI[i]}</option>`).join('')}</select>` : '—'}</b></div>
+              ${hasMeta ? `<div class="sc-casebtn"><button class="sc-take">استلام التذكرة</button><button class="sc-free">إلغاء الاستلام</button></div>` : '<div class="sc-casenote">المسؤول والأولوية والمؤقت يظهرون بعد تشغيل سكريبت التحديث.</div>'}
+            </div>
+            <div class="sc-tabs"><span data-k="order" class="on">الأمر</span><span data-k="log">السجل</span><span data-k="ship">الشحن</span><span data-k="stock">المخزون</span></div>
+            <div class="sc-tabbody"></div>
+            <div class="sc-sidefoot"><button class="sc-send-tab" disabled>إرسال هذا القسم للمسوّق</button></div>
+        </div>`);
+        const $side = $root.find('.sc-side');
+        const setMeta = obj => { const r = api(Object.assign({ CONTROL: 'OrderServeiceMETA', osid, ptype }, obj)); notify(r); return r; };
+        $side.find('.sc-take').on('click', () => { if (setMeta({ assign: 'me' })[0] === 's') $side.find('.sc-as').text('أنت'); });
+        $side.find('.sc-free').on('click', () => { if (setMeta({ assign: 'none' })[0] === 's') $side.find('.sc-as').text('بدون مسؤول'); });
+        $side.find('.sc-pri').on('change', function () { setMeta({ priority: $(this).val() }); });
+        let cur = 'order';
+        const load = k => {
+            cur = k;
+            $side.find('.sc-tabs span').removeClass('on').filter(`[data-k=${k}]`).addClass('on');
+            const $b = $side.find('.sc-tabbody').html('<div class="sc-empty">جارى التحميل…</div>');
+            $side.find('.sc-send-tab').prop('disabled', true);
+            fetch(`${urlApi}?CONTROL=OrderServeiceCARDPREVIEW&osid=${osid}&type=${k}&ptype=${ptype}`).then(r => r.json()).then(r => {
+                if (cur !== k) return;
+                if (r[0] !== 's') { $b.html(`<div class="sc-empty">${esc(r[1])}</div>`); return; }
+                let h = cardBody(r[1], true);
+                if (k === 'stock' && r[2]) h += `<div class="sc-nums"><b>أرقام دقيقة للإدارة فقط — لا تُرسل للمسوّق</b>${r[2].map(n => `<div>${esc(n.name)}: متاح للمسوّق ${esc(n.user)} · للإدارة ${esc(n.admin)} · فعلي ${esc(n.store)}</div>`).join('')}</div>`;
+                $b.html(h);
+                $side.find('.sc-send-tab').prop('disabled', false);
+            }).catch(() => $b.html('<div class="sc-empty">تعذّر التحميل</div>'));
+        };
+        $side.find('.sc-tabs span').on('click', function () { load($(this).data('k')); });
+        $side.find('.sc-send-tab').on('click', () => {
+            const r = api({ CONTROL: 'OrderServeiceCARDSEND', osid, types: [cur], ptype });
+            if (r[0] !== 's') { notify(r); return; }
+            reload($root, osid, ptype);
+        });
+        load('order');
+    }
+
+    /* ---------- صندوق وارد التذاكر (للإدارة) ---------- */
+    const SLA_MIN = 30; // حد انتظار الرد قبل اعتبار التذكرة متأخرة
+    function openInbox() {
+        if (typeof Swal === 'undefined') return;
+        Swal.fire({ html: '<div class="sc-empty" style="padding:30px">جارى تحميل التذاكر…</div>', showConfirmButton: false, showCloseButton: true, width: 'min(96vw, 760px)', padding: 0, customClass: { popup: 'sc-popup', htmlContainer: 'sc-htmlc' } });
+        fetch(`${urlApi}?CONTROL=OrderServeiceINBOX&ptype=1`).then(r => r.json()).then(r => {
+            if (r[0] !== 's') { Swal.update({ html: `<div class="sc-empty" style="padding:30px">${esc(r[1])}</div>` }); return; }
+            const d = r[1], rows = d.rows;
+            const late = x => x.waiting !== null && x.waiting >= SLA_MIN;
+            const filters = [['all', 'الكل', () => true], ['unread', 'غير مقروءة', x => x.unread > 0], ['late', 'متأخرة', late]]
+                .concat(d.meta ? [['mine', 'تذاكري', x => x.assignedTo === d.me], ['free', 'بدون مسؤول', x => !x.assignedTo]] : []);
+            let cur = 'all';
+            const kpi = `<div class="sc-kpi"><div><b>${rows.length}</b><span>تذاكر مفتوحة</span></div><div><b class="${rows.filter(late).length ? 'bad' : ''}">${rows.filter(late).length}</b><span>متأخرة (+${SLA_MIN} د)</span></div><div><b>${rows.reduce((a, x) => a + x.unread, 0)}</b><span>رسائل غير مقروءة</span></div>${d.meta ? `<div><b>${rows.filter(x => !x.assignedTo).length}</b><span>بدون مسؤول</span></div>` : ''}</div>`;
+            const draw = () => {
+                const f = filters.find(x => x[0] === cur)[2];
+                const list = rows.filter(f).sort((a, b) => (b.priority - a.priority) || ((b.waiting || 0) - (a.waiting || 0)));
+                $('#sc-inbox-list').html(list.map(x => `<div class="sc-it" data-oid="${x.oid}" data-osid="${x.osid}">
+                    <div class="sc-av">${esc((x.who || '؟').trim().charAt(0))}</div>
+                    <div class="sc-itb"><div class="sc-it1"><b>${esc(x.who)} — أمر #${esc(x.no)}</b>${x.unread ? `<em>${x.unread}</em>` : ''}<small>${x.waiting !== null ? 'منذ ' + esc(fmtMin(x.waiting)) : ''}</small></div>
+                    <div class="sc-it2">${esc(x.last)}</div>
+                    <div class="sc-it3">${late(x) ? '<span class="late">⏱ ينتظر الرد</span>' : x.waiting === null ? '<span class="ok">✓ تم الرد</span>' : ''}<span>${esc(x.type)}</span>${x.priority === 2 ? '<span class="hi">عالية</span>' : ''}${x.assignedName ? `<span class="me">👤 ${esc(x.assignedName)}</span>` : (d.meta ? '<span>بدون مسؤول</span>' : '')}</div></div></div>`).join('') || '<div class="sc-empty">لا توجد تذاكر</div>');
+            };
+            Swal.update({ html: `<div class="sc-inbox" style="direction:rtl">${kpi}<div class="sc-fl">${filters.map(f => `<span data-f="${f[0]}" class="${f[0] === 'all' ? 'on' : ''}">${f[1]}</span>`).join('')}</div><div id="sc-inbox-list"></div></div>` });
+            draw();
+            $('.sc-fl span').on('click', function () { cur = $(this).data('f'); $('.sc-fl span').removeClass('on'); $(this).addClass('on'); draw(); });
+            $('#sc-inbox-list').on('click', '.sc-it', function () {
+                const oid = $(this).data('oid'), osid = $(this).data('osid');
+                Swal.close();
+                if (typeof ticketView === 'function') ticketView(oid, osid, 1);
+            });
+        }).catch(() => Swal.update({ html: '<div class="sc-empty" style="padding:30px">تعذّر تحميل التذاكر</div>' }));
+    }
+
+    return { openInbox, esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
              isNote: () => state.mode === 'note' && Number(state.ptype) === 1 };
 })();

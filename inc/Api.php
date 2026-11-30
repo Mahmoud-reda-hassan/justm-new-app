@@ -1612,6 +1612,11 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			exit;
 		}
 		// ---- مساحة عمل الدعم (للإدارة من صفحة الإدارة فقط) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceINBOX') {
+			$cs = new Order_Service_Case($db);
+			ResponseData(['s', $cs->inbox()]);
+			exit;
+		}
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceCARDPREVIEW') {
 			$cs = new Order_Service_Case($db);
 			$t  = (string)($_GET['type'] ?? '');

@@ -3728,6 +3728,11 @@ document.addEventListener("DOMContentLoaded", function() {
 	    	}
 		}
 	});*/
+	$(document).on("click", "#btnSupportInbox", async function () {
+	    if (typeof loadSupportChat === 'function' && await loadSupportChat() && window.SupportChat) {
+	        SupportChat.openInbox();
+	    }
+	});
 	$(document).on("click", ".btnosClose", function () {
 	    closedTiketSuport($(this).attr('data-osid'),true);
 	});

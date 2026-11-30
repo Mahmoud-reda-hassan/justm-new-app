@@ -8,6 +8,7 @@
 class Order_Service_Case {
     private $conn;
     private static $extCache = null;
+    private static $metaCache = null;
     const TYPES = array('order', 'log', 'ship', 'stock');
     const DECISIONS = array(
         'expedite_done' => 'تم استعجال الشحن',
@@ -31,10 +32,12 @@ class Order_Service_Case {
         return self::$extCache;
     }
     public static function metaReady($db) {
+        if (self::$metaCache !== null) return self::$metaCache;
         try {
             $st = $db->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'order_service' AND COLUMN_NAME IN ('OS_ASSIGNED_TO','OS_PRIORITY','OS_FIRST_REPLY_AT')");
             $st->execute();
-            return ((int)$st->fetchColumn() === 3);
+            self::$metaCache = ((int)$st->fetchColumn() === 3);
+            return self::$metaCache;
         } catch (Exception $e) { return false; }
     }
 
@@ -186,5 +189,43 @@ class Order_Service_Case {
         $st = $this->conn->prepare('UPDATE order_service SET ' . implode(', ', $sets) . ' WHERE OS_ID = ? AND OS_STATUSE = 0');
         $st->execute($vals);
         return $st->rowCount() > 0 ? array('s', 'تم التحديث') : array('e', 'لم يتم التحديث (التذكرة مغلقة أو لا تغيير)');
+    }
+
+    /** صندوق وارد التذاكر المفتوحة للإدارة. waiting = دقائق انتظار رد الإدارة (إن كانت آخر رسالة من غيرها) */
+    public function inbox() {
+        $ext  = self::extReady($this->conn);
+        $meta = self::metaReady($this->conn);
+        $vis  = $ext ? ' AND x.OSTX_INTERNAL = 0 ' : '';
+        $sql = "SELECT os.OS_ID, os.ORDER_ID, o.SUB_ORDER_ID, os.OS_DATE_OPEN, t.OST_TYPE,
+                   CONCAT(u.FORENAME,' ',u.LASTNAME) AS UNAME,
+                   lm.OSTX_MSG AS LAST_MSG, lm.OSTX_DATE AS LAST_DATE, lm.USER_TYPE AS LAST_TYPE,
+                   TIMESTAMPDIFF(MINUTE, lm.OSTX_DATE, NOW()) AS AGE_MIN,
+                   (SELECT COUNT(*) FROM order_service_text x WHERE x.OS_ID = os.OS_ID AND x.USER_TYPE <> 1 AND x.OSTX_READ = 0) AS UNREAD"
+                . ($meta ? ", os.OS_ASSIGNED_TO, os.OS_PRIORITY, CONCAT(au.FORENAME,' ',au.LASTNAME) AS ASSIGNED_NAME" : "")
+                . " FROM order_service os
+                   JOIN orders o ON o.ORDER_ID = os.ORDER_ID
+                   LEFT JOIN order_service_type t ON t.OST_ID = os.OST_ID
+                   LEFT JOIN users u ON u.USER_ID = os.USER_ID"
+                . ($meta ? " LEFT JOIN users au ON au.USER_ID = os.OS_ASSIGNED_TO" : "")
+                . " LEFT JOIN order_service_text lm ON lm.OSTX_ID = (
+                        SELECT x.OSTX_ID FROM order_service_text x WHERE x.OS_ID = os.OS_ID $vis
+                        ORDER BY x.OSTX_DATE DESC, x.OSTX_ID DESC LIMIT 1)
+                   WHERE os.OS_STATUSE = 0
+                   ORDER BY os.OS_ID DESC LIMIT 300";
+        $rows = array();
+        foreach ($this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $fromOther = ($r['LAST_TYPE'] !== null && (int)$r['LAST_TYPE'] !== 1);
+            $rows[] = array(
+                'osid' => (int)$r['OS_ID'], 'oid' => (int)$r['ORDER_ID'], 'no' => self::clean($r['SUB_ORDER_ID'], 30),
+                'type' => self::clean($r['OST_TYPE'], 40), 'who' => self::clean($r['UNAME'], 60),
+                'last' => self::clean(html_entity_decode((string)$r['LAST_MSG'], ENT_QUOTES, 'UTF-8'), 90), 'lastAt' => (string)$r['LAST_DATE'],
+                'waiting' => $fromOther ? (int)$r['AGE_MIN'] : null,
+                'unread' => (int)$r['UNREAD'], 'opened' => (string)$r['OS_DATE_OPEN'],
+                'assignedTo' => $meta ? ($r['OS_ASSIGNED_TO'] !== null ? (int)$r['OS_ASSIGNED_TO'] : null) : null,
+                'assignedName' => $meta ? trim((string)$r['ASSIGNED_NAME']) : '',
+                'priority' => $meta ? (int)$r['OS_PRIORITY'] : 1,
+            );
+        }
+        return array('rows' => $rows, 'meta' => $meta, 'me' => (int)($_SESSION['USER_ID'] ?? 0));
     }
 }

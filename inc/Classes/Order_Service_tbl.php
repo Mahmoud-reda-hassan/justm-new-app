@@ -23,6 +23,7 @@ class Order_Service_tbl {
     public $msgInternal = 0;
     public $msgPayload = null;
     private $ext = false;
+    private $meta = false;
     //---------ORDER SERVICE TEXT-----------------
     private $TableOSTEXT = "order_service_text";
     public $OSTX_ID;
@@ -41,6 +42,7 @@ class Order_Service_tbl {
         $this->conn = $db;
         require_once __DIR__ . '/Order_Service_Case.php';
         $this->ext = Order_Service_Case::extReady($db);
+        $this->meta = Order_Service_Case::metaReady($db);
     } // end function conn
     
     
@@ -129,12 +131,12 @@ class Order_Service_tbl {
                          LEFT JOIN users G ON F.USER_ID = G.USER_ID ';
             $Qarr[] = 'SELECT A.*,
                          Concat(B.FORENAME," ",B.LASTNAME) AS UNAME,
-                         C.OST_TYPE
+                         C.OST_TYPE'.($this->meta ? ', Concat(AU.FORENAME," ",AU.LASTNAME) AS ASSIGNED_NAME' : '').'
                         FROM  order_service A
                          LEFT JOIN users B
                          ON A.USER_ID = B.USER_ID
                          LEFT JOIN order_service_type C
-                         ON A.OST_ID = C.OST_ID 
+                         ON A.OST_ID = C.OST_ID '.($this->meta ? ' LEFT JOIN users AU ON A.OS_ASSIGNED_TO = AU.USER_ID ' : '').'
                         WHERE A.ORDER_ID = ?';
             $Qarr[] = 'SELECT TELEPHONES SET DEFAULTTELL= ?, WHATSAPP= ?, TELEGRAM = ?, TEL_LTYPE = ?, TEL_NUMBER= ? WHERE TEL_ID= ? ';
             $Qarr[] = 'SELECT * FROM orders WHERE ORDER_ID = ? ';
@@ -584,7 +586,13 @@ class Order_Service_tbl {
                         'OS_DATE_CLOSE' => $record['OS_DATE_CLOSE'],
                         'UNAME' => $record['UNAME'],
                     ];
-                    $records2[$record['OS_DATE_OPEN']] = $rows;
+                    if ($this->meta) {
+                        $rows['OS_ASSIGNED_TO']    = $record['OS_ASSIGNED_TO'];
+                        $rows['ASSIGNED_NAME']     = trim((string)$record['ASSIGNED_NAME']);
+                        $rows['OS_PRIORITY']       = (int)$record['OS_PRIORITY'];
+                        $rows['OS_FIRST_REPLY_AT'] = $record['OS_FIRST_REPLY_AT'];
+                    }
+                    $records2[$record['OS_DATE_OPEN'] . '|' . $record['OS_ID']] = $rows;
                 }
             }
 
