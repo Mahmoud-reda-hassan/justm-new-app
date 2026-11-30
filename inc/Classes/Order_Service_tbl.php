@@ -622,7 +622,8 @@ class Order_Service_tbl {
             return [
                 "msg" => $records,
                 "contact" => $records2,
-                "reads" => $reads
+                "reads" => $reads,
+                "me" => $me          // معرّف المستخدم من الجلسة (لتمييز رسائلي عن رسائل غيري في الشات)
             ];
 
         } else if($select == ''){
