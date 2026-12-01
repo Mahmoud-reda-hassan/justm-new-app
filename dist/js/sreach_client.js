@@ -2228,3 +2228,32 @@ if( Go ==="NewOrder" &&
 	localStorage.removeItem('swlitem');
 	localStorage.setItem('orderlog','['+ordernum+']');
 }
+
+
+/* حماية من تجمّد التمرير (يظهر خصوصًا في Safari على iPhone): إذا بقي قفل نافذة SweetAlert على الصفحة
+   بعد إغلاقها (لا توجد نافذة ظاهرة) نفكّه تلقائيًا. لا يغيّر شيئًا أثناء ظهور أي نافذة. */
+(function () {
+	var timer = null, STALE = ['swal2-shown', 'swal2-height-auto', 'swal2-no-backdrop', 'swal2-iosfix', 'swal2-toast-shown'];
+	function unlockIfStale() {
+		try {
+			if (document.querySelector('.swal2-container')) return;
+			var b = document.body, h = document.documentElement, dirty = false;
+			STALE.forEach(function (c) {
+				if (b.classList.contains(c)) { b.classList.remove(c); dirty = true; }
+				if (h.classList.contains(c)) { h.classList.remove(c); dirty = true; }
+			});
+			if (dirty || b.style.overflow === 'hidden' && !b.classList.contains('shop-lock')) {
+				b.style.overflow = ''; b.style.paddingRight = ''; b.style.top = '';
+				h.style.overflow = '';
+			}
+		} catch (e) {}
+	}
+	function schedule() { clearTimeout(timer); timer = setTimeout(unlockIfStale, 400); }
+	function start() {
+		if (!document.body || !window.MutationObserver) return;
+		new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], childList: true });
+		document.addEventListener('touchstart', unlockIfStale, { passive: true, capture: true });
+		schedule();
+	}
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
+})();
