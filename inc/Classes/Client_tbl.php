@@ -723,10 +723,20 @@ class Client_tbl {
         
         try {
             $this->conn->beginTransaction();
+            // الفهرس الفريد (CLIENT_ID, DEFAULTADD) يمنع وجود صفين بنفس القيمة، فلا يمكن تصفير كل العناوين دفعة واحدة.
+            // نحوّل العنوان الافتراضي القديم إلى قيمة مؤقتة (2) ثم نعيّن العنوان الجديد ثم نعيد القديم إلى 0.
+            $swapClient = null;
             if($this->defaultadd*1===1){
-                $stmt0 = $this->conn->prepare($sqlQuery1);
-                $stmt0->bindValue(1,$this->address_id,     PDO::PARAM_INT);
-                $stmt0->execute();
+                $q = $this->conn->prepare('SELECT CLIENT_ID FROM `ADDRESSES` WHERE ADDRESS_ID = ?');
+                $q->bindValue(1,$this->address_id, PDO::PARAM_INT);
+                $q->execute();
+                $swapClient = $q->fetchColumn();
+                if($swapClient){
+                    $stmt0 = $this->conn->prepare('UPDATE `ADDRESSES` SET `DEFAULTADD` = 2 WHERE CLIENT_ID = ? AND ADDRESS_ID <> ? AND DEFAULTADD = 1');
+                    $stmt0->bindValue(1,$swapClient,       PDO::PARAM_INT);
+                    $stmt0->bindValue(2,$this->address_id, PDO::PARAM_INT);
+                    $stmt0->execute();
+                }
             }
             $stmt = $this->conn->prepare($sqlQuery);
             $stmt->bindValue(1,$this->city_id,       PDO::PARAM_INT);
@@ -735,6 +745,11 @@ class Client_tbl {
             $stmt->bindValue(4,trim($this->address," "), PDO::PARAM_STR);
             $stmt->bindValue(5,$this->address_id,     PDO::PARAM_INT);
             if ($stmt->execute()) {
+                if($swapClient){
+                    $stmt2 = $this->conn->prepare('UPDATE `ADDRESSES` SET `DEFAULTADD` = 0 WHERE CLIENT_ID = ? AND DEFAULTADD = 2');
+                    $stmt2->bindValue(1,$swapClient, PDO::PARAM_INT);
+                    $stmt2->execute();
+                }
                 $this->conn->commit();
                 $arr = array("s","تم تحديث بيانات العنوان بنجاح");
                 echo json_encode($arr);
