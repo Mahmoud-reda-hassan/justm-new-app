@@ -460,7 +460,8 @@ document.addEventListener("DOMContentLoaded", () => {
 			$v.find('label.form-check-label').each(function () { regAdds.push($.trim($(this).text())); });
 			let newName = $.trim(pasted.name || ''), newAdd = $.trim(pasted.address || '');
 			let canName = !!(window.userlogin_data && userlogin_data['admin'] == 1) && $v.find('#btnEditName').length > 0;
-			let nameDiff = canName && newName && !sameName(regName, newName);
+			let nameDiff = !!(newName && !sameName(regName, newName)); // الاختلاف يُعرض للجميع، وتعديل الاسم للإداري فقط
+			let nameEdit = nameDiff && canName;
 			let addrDiff = false;
 			if (newAdd) {
 				let na = nrm(newAdd), nc = nrm(pasted.city || '');
@@ -479,24 +480,25 @@ document.addEventListener("DOMContentLoaded", () => {
 				'<div style="border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff8e1"><div style="background:#fef3c7;padding:6px 10px;font-size:12px;font-weight:700;color:#92400e">في النص الملصوق</div>' +
 				(nameDiff ? '<div style="padding:8px 10px"><small class="text-muted">الاسم</small> ' + escH(newName) + '</div>' : '') +
 				(addrDiff ? '<div style="padding:8px 10px"><small class="text-muted">العنوان</small> ' + escH(newAddFull) + '</div>' : '') + '</div>';
-			let multi = nameDiff && canAdd;
+			let multi = nameEdit && canAdd;
 			if (addrDiff && !canAdd) { html += '<div class="text-muted" style="font-size:12.5px">تعذر تحديد المدينة من النص. أضف العنوان يدويًا من زر + في العناوين.</div>'; }
 			if (multi) {
 				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfAdd" checked> إضافة العنوان الجديد لعناوين العميل</label>' +
 					'<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
-			} else if (nameDiff) {
+			} else if (nameEdit) {
 				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
 			}
+			if (nameDiff && !nameEdit) { html += '<div class="text-warning" style="font-size:13px;font-weight:700"><i class="fas fa-triangle-exclamation"></i> الاسم الملصوق مختلف عن المسجل. سيُستخدم الاسم المسجل، وتعديل الاسم متاح للإداري فقط.</div>'; }
 			html += '<div class="text-muted" style="font-size:12px;margin-top:8px">لا يتغير شيء في بيانات العميل إلا إذا اخترت ذلك.</div></div>';
 			Swal.fire({
-				title: addrDiff && !nameDiff ? 'العنوان الملصوق مختلف' : 'بيانات مختلفة عن المسجل',
+				title: addrDiff && !nameDiff ? 'العنوان الملصوق مختلف' : (nameDiff && !addrDiff ? 'الاسم الملصوق مختلف' : 'بيانات مختلفة عن المسجل'),
 				html: html,
-				showCancelButton: canAdd || nameDiff,
-				confirmButtonText: (canAdd && !nameDiff) ? 'إضافة هذا العنوان للعميل' : (multi || nameDiff ? 'تأكيد' : 'حسنًا'),
-				cancelButtonText: (canAdd && !nameDiff) ? 'استخدام العنوان المسجل' : 'تجاهل واستخدام المسجل',
+				showCancelButton: canAdd || nameEdit,
+				confirmButtonText: (canAdd && !nameEdit) ? 'إضافة هذا العنوان للعميل' : (multi || nameEdit ? 'تأكيد' : 'حسنًا'),
+				cancelButtonText: (canAdd && !nameEdit) ? 'استخدام العنوان المسجل' : 'تجاهل واستخدام المسجل',
 				preConfirm: function () {
-					let doAdd = canAdd && (multi ? $('#dfAdd').is(':checked') : !nameDiff);
-					let doName = nameDiff && $('#dfName').is(':checked');
+					let doAdd = canAdd && (multi ? $('#dfAdd').is(':checked') : !nameEdit);
+					let doName = nameEdit && $('#dfName').is(':checked');
 					let done = [];
 					if (doAdd) {
 						let r = sendRequest(urlControl, {CONTROL: 'addClientAdd', cli_id: cid, addressCity: pasted.city_id, address_type: 'المنزل', cli_address: newAdd, defultAdd: '0'});
