@@ -2561,3 +2561,34 @@ $(document).ready(function () {
 	$('.nav-sidebar .active').parent('li').parent('ul').parent('li').children('a').addClass('active');
 	
 }); //end document.ready
+
+/* أي نافذة SweetAlert2 فيها preConfirm (حفظ/تأكيد): يظهر مؤشر التحميل على زر التأكيد فورًا قبل بدء الطلب،
+   بدل أن تبدو الشاشة متجمّدة حتى يأتي رد السيرفر. لا يغيّر نتيجة preConfirm (قيمة أو false أو رسالة تحقق). */
+(function () {
+	try {
+		if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function' || Swal.__loaderOnConfirm) { return; }
+		var origFire = Swal.fire;
+		Swal.fire = function () {
+			var args = Array.prototype.slice.call(arguments);
+			var o = args[0];
+			if (o && typeof o === 'object' && typeof o.preConfirm === 'function' && !o.toast && o.showLoaderOnConfirm !== false && !o.__lw) {
+				var pc = o.preConfirm, copy = {};
+				Object.keys(o).forEach(function (k) { copy[k] = o[k]; });
+				copy.showLoaderOnConfirm = true;
+				copy.preConfirm = function () {
+					var self = this, a = arguments;
+					// نتيح للمتصفح رسم المؤشر قبل تنفيذ الطلب (الذي قد يحجب الصفحة)
+					return new Promise(function (resolve) {
+						setTimeout(function () {
+							try { resolve(pc.apply(self, a)); }
+							catch (e) { console.error(e); try { Swal.hideLoading(); } catch (x) {} resolve(false); }
+						}, 60);
+					});
+				};
+				args[0] = copy;
+			}
+			return origFire.apply(this, args);
+		};
+		Swal.__loaderOnConfirm = true;
+	} catch (e) { /* لا شيء */ }
+})();
