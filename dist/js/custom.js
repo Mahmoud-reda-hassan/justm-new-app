@@ -2592,3 +2592,75 @@ $(document).ready(function () {
 		Swal.__loaderOnConfirm = true;
 	} catch (e) { /* لا شيء */ }
 })();
+
+
+/* مؤشر "جاري المعالجة" عام: يظهر فوق الصفحة (ويمنع الضغط المتكرر) طوال انتظار أي طلب كتابة للسيرفر.
+   - بعد ضغط تأكيد في أي نافذة SweetAlert2: نؤخّر تنفيذ ما بعد التأكيد إطارًا واحدًا ليُرسم المؤشر قبل أن يحجب الطلب الصفحة.
+   - أي طلب POST عبر jQuery.
+   المؤشر يظهر تدريجيًا بعد ~0.25 ثانية فلا يومض مع العمليات السريعة. */
+window.AppBusy = (function () {
+	var n = 0, el = null;
+	function ensure() {
+		if (el) { return el; }
+		var st = document.createElement('style');
+		st.textContent = '#appBusy{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.55);cursor:progress}' +
+			'#appBusy.on{display:flex;animation:abFade .25s .25s both}@keyframes abFade{from{opacity:0}to{opacity:1}}' +
+			'#appBusy .ab-box{background:#fff;border-radius:16px;padding:18px 26px;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center;font-weight:700;color:#334155;direction:rtl}' +
+			'#appBusy .ab-spin{width:34px;height:34px;margin:0 auto 8px;border:4px solid #dbe4ff;border-top-color:#007bff;border-radius:50%;animation:abSpin .8s linear infinite}' +
+			'@keyframes abSpin{to{transform:rotate(360deg)}}';
+		document.head.appendChild(st);
+		el = document.createElement('div');
+		el.id = 'appBusy';
+		el.setAttribute('role', 'status');
+		el.innerHTML = '<div class="ab-box"><div class="ab-spin"></div><div>جاري المعالجة...</div></div>';
+		document.body.appendChild(el);
+		return el;
+	}
+	return {
+		show: function () { n++; ensure().classList.add('on'); },
+		hide: function () { n = Math.max(0, n - 1); if (!n && el) { el.classList.remove('on'); } },
+		count: function () { return n; }
+	};
+})();
+(function () {
+	try {
+		if (window.jQuery) {
+			jQuery(document).ajaxSend(function (e, xhr, s) {
+				if (s && s.type && String(s.type).toUpperCase() === 'POST' && s.global !== false) { xhr.__busy = 1; AppBusy.show(); }
+			}).ajaxComplete(function (e, xhr) {
+				if (xhr && xhr.__busy) { xhr.__busy = 0; AppBusy.hide(); }
+			});
+		}
+		if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function' || Swal.__busyThen) { return; }
+		var prevFire = Swal.fire;
+		Swal.fire = function () {
+			var inst = prevFire.apply(this, arguments);
+			try {
+				if (inst && typeof inst.then === 'function') {
+					var ot = inst.then;
+					inst.then = function (f) {
+						if (typeof f !== 'function') { return ot.call(inst, f); }
+						return ot.call(inst, function (res) {
+							// الإلغاء/الإغلاق بدون تأكيد: لا حاجة لمؤشر
+							if (!res || !(res.isConfirmed || res.isDenied)) { return f(res); }
+							AppBusy.show();
+							return new Promise(function (resolve, reject) {
+								requestAnimationFrame(function () {
+									setTimeout(function () {
+										var out;
+										try { out = f(res); }
+										catch (e) { setTimeout(AppBusy.hide, 0); reject(e); return; }
+										resolve(out);
+										Promise.resolve(out).then(function () { setTimeout(AppBusy.hide, 0); }, function () { setTimeout(AppBusy.hide, 0); });
+									}, 0);
+								});
+							});
+						});
+					};
+				}
+			} catch (e) { /* لا شيء */ }
+			return inst;
+		};
+		Swal.__busyThen = true;
+	} catch (e) { /* لا شيء */ }
+})();
