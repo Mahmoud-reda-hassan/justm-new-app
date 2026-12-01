@@ -264,7 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
 		        	
 		        	inputField.blur(foundPhone);
 		        	searchClientData()
-		        	offerNewPhones()
+		        	let pastedForDiff = clientData;
+		        	offerNewPhones(function () { offerDiffs(pastedForDiff); })
 				    console.log('تم العثور على الرقم:', foundPhone);
 				} else {
 					$('#btnAddClient').click();
@@ -407,10 +408,10 @@ document.addEventListener("DOMContentLoaded", () => {
 		return found;
 	}
 	// عرض رسالة للأرقام الجديدة بعد ظهور كارت العميل
-	function offerNewPhones() {
+	function offerNewPhones(next) {
 		let p = window.pendingNewPhones;
 		window.pendingNewPhones = null;
-		if (!p || !p.phones.length) return;
+		if (!p || !p.phones.length) { if (next) { next(); } return; }
 		setTimeout(function () {
 			Swal.fire({
 				title: "رقم جديد للعميل",
@@ -420,7 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
 				confirmButtonText: "نعم، احفظ",
 				cancelButtonText: "لا"
 			}).then(function (r) {
-				if (!r.isConfirmed) return;
+				if (!r.isConfirmed) { if (next) { next(); } return; }
 				let ok = 0, fail = 0;
 				p.phones.forEach(function (ph) {
 					let res = sendRequest(urlControl, {CONTROL: 'addClientTel', cli_id: p.clientId, cli_tel: ph,
@@ -429,9 +430,91 @@ document.addEventListener("DOMContentLoaded", () => {
 					if (res && res[0] === 's') ok++; else fail++;
 				});
 				Swal.fire({icon: fail ? "warning" : "success", title: fail ? "تم حفظ " + ok + " وتعذر حفظ " + fail : "تم حفظ الرقم", timer: 1800, showConfirmButton: false})
-					.then(function () { if (ok) searchClientData(); });
+					.then(function () { if (ok) searchClientData(); if (next) { setTimeout(next, ok ? 1500 : 0); } });
 			});
 		}, 1200);
+	}
+
+	/* مقارنة الاسم/العنوان الملصوق بالمسجل للعميل (بعد ظهور كارت العميل). لا يغيّر شيئًا إلا بموافقة المستخدم */
+	function nrm(t) {
+		return String(t || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/[ً-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+			.replace(/[^ء-ي0-9a-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+	}
+	function sameName(a, b) {
+		a = nrm(a); b = nrm(b);
+		if (!a || !b) return true;
+		if (a === b) return true;
+		let ta = a.split(' '), tb = b.split(' ');
+		return ta.every(function (t) { return tb.indexOf(t) > -1; }) || tb.every(function (t) { return ta.indexOf(t) > -1; });
+	}
+	function escH(t) { return $('<div>').text(t == null ? '' : String(t)).html(); }
+	function offerDiffs(pasted) {
+		if (!pasted) return;
+		let tries = 0;
+		(function wait() {
+			let $v = $('#result #clientview');
+			if (!$v.length) { if (++tries < 25) { setTimeout(wait, 300); } return; }
+			let cid = $v.find('#btnEditName').attr('data-id');
+			let regName = $.trim($v.find('.widget-user-username').clone().children().remove().end().text());
+			let regAdds = [];
+			$v.find('label.form-check-label').each(function () { regAdds.push($.trim($(this).text())); });
+			let newName = $.trim(pasted.name || ''), newAdd = $.trim(pasted.address || '');
+			let canName = !!(window.userlogin_data && userlogin_data['admin'] == 1) && $v.find('#btnEditName').length > 0;
+			let nameDiff = canName && newName && !sameName(regName, newName);
+			let addrDiff = false;
+			if (newAdd) {
+				let na = nrm(newAdd), nc = nrm(pasted.city || '');
+				addrDiff = !regAdds.some(function (l) {
+					let nl = nrm(l);
+					return (nl.indexOf(na) > -1 || na.indexOf(nl) > -1 || (na.length > 6 && nl.split(' ').filter(function (w) { return w.length > 2 && na.indexOf(w) > -1; }).length >= Math.min(3, na.split(' ').length))) && (!nc || nl.indexOf(nc) > -1);
+				});
+			}
+			if (!nameDiff && !addrDiff) return;
+			let canAdd = !!(addrDiff && pasted.city_id);
+			let newAddFull = [newAdd, pasted.city, pasted.governorate, pasted.country].filter(Boolean).join(' - ');
+			let html = '<div style="text-align:right">' +
+				'<div style="border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden"><div style="background:#f1f5f9;padding:6px 10px;font-size:12px;font-weight:700;color:#475569">المسجل للعميل</div>' +
+				(nameDiff ? '<div style="padding:8px 10px"><small class="text-muted">الاسم</small> ' + escH(regName) + '</div>' : '') +
+				(addrDiff ? '<div style="padding:8px 10px"><small class="text-muted">العناوين</small><br>' + (regAdds.length ? regAdds.map(escH).join('<br>') : 'لا يوجد') + '</div>' : '') + '</div>' +
+				'<div style="border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff8e1"><div style="background:#fef3c7;padding:6px 10px;font-size:12px;font-weight:700;color:#92400e">في النص الملصوق</div>' +
+				(nameDiff ? '<div style="padding:8px 10px"><small class="text-muted">الاسم</small> ' + escH(newName) + '</div>' : '') +
+				(addrDiff ? '<div style="padding:8px 10px"><small class="text-muted">العنوان</small> ' + escH(newAddFull) + '</div>' : '') + '</div>';
+			let multi = nameDiff && canAdd;
+			if (addrDiff && !canAdd) { html += '<div class="text-muted" style="font-size:12.5px">تعذر تحديد المدينة من النص. أضف العنوان يدويًا من زر + في العناوين.</div>'; }
+			if (multi) {
+				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfAdd" checked> إضافة العنوان الجديد لعناوين العميل</label>' +
+					'<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
+			} else if (nameDiff) {
+				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
+			}
+			html += '<div class="text-muted" style="font-size:12px;margin-top:8px">لا يتغير شيء في بيانات العميل إلا إذا اخترت ذلك.</div></div>';
+			Swal.fire({
+				title: addrDiff && !nameDiff ? 'العنوان الملصوق مختلف' : 'بيانات مختلفة عن المسجل',
+				html: html,
+				showCancelButton: canAdd || nameDiff,
+				confirmButtonText: (canAdd && !nameDiff) ? 'إضافة هذا العنوان للعميل' : (multi || nameDiff ? 'تأكيد' : 'حسنًا'),
+				cancelButtonText: (canAdd && !nameDiff) ? 'استخدام العنوان المسجل' : 'تجاهل واستخدام المسجل',
+				preConfirm: function () {
+					let doAdd = canAdd && (multi ? $('#dfAdd').is(':checked') : !nameDiff);
+					let doName = nameDiff && $('#dfName').is(':checked');
+					let done = [];
+					if (doAdd) {
+						let r = sendRequest(urlControl, {CONTROL: 'addClientAdd', cli_id: cid, addressCity: pasted.city_id, address_type: 'المنزل', cli_address: newAdd, defultAdd: '0'});
+						if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
+						if (!r || r[0] !== 's') { Swal.showValidationMessage((r && r[1]) || 'تعذر حفظ العنوان'); return false; }
+						done.push('العنوان');
+					}
+					if (doName) {
+						let r2 = $.ajax({url: urlApi, type: 'POST', async: false, dataType: 'json', data: {CONTROL: 'updateClientName', cli_id: cid, cli_name: newName}}).responseJSON;
+						if (!r2 || r2[0] !== 's') { Swal.showValidationMessage('تعذر تعديل الاسم'); return false; }
+						done.push('الاسم');
+					}
+					return done;
+				}
+			}).then(function (r) {
+				if (r.isConfirmed && r.value && r.value.length) { searchClientData(); Toast_fire(['s', 'تم حفظ: ' + r.value.join(' و')]); }
+			});
+		})();
 	}
 
 	async function requestClipboardPermission() {
