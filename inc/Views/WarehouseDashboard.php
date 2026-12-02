@@ -253,10 +253,14 @@
 		var t='', c='';
 		list.forEach(function(r){
 			var i=sum(r,IN_T), o=sum(r,OUT_T), tot=i+o;
-			t += '<tr class="dayrow" data-d="'+esc(r.report_date)+'"><td>'+dayName(r.report_date)+'</td><td class="num">'+f(r.opening_balance)+'</td><td class="num text-success">+'+f(i)+'</td><td class="num text-danger">−'+f(o)+'</td><td class="num">'+f(r.closing_balance)+'</td><td><i class="fas fa-chevron-left text-muted"></i></td></tr>';
+			var si = filter==='out' ? '<span class="text-muted">—</span>' : '+'+f(i);
+			var so = filter==='in'  ? '<span class="text-muted">—</span>' : '−'+f(o);
+			var ci = filter==='out' ? '' : '<b class="text-success">+'+f(i)+'</b> ';
+			var co = filter==='in'  ? '' : '<b class="text-danger">−'+f(o)+'</b>';
+			t += '<tr class="dayrow" data-d="'+esc(r.report_date)+'"><td>'+dayName(r.report_date)+'</td><td class="num">'+f(r.opening_balance)+'</td><td class="num text-success">'+si+'</td><td class="num text-danger">'+so+'</td><td class="num">'+f(r.closing_balance)+'</td><td><i class="fas fa-chevron-left text-muted"></i></td></tr>';
 			c += '<div class="card dayc'+(i<o?' neg':'')+' mb-2 shadow-none border" data-d="'+esc(r.report_date)+'"><div class="card-body py-2 d-flex justify-content-between align-items-center"><div><div class="d">'+dayName(r.report_date)+'</div><div class="v"><span class="ltr">'+f(r.opening_balance)+' ← '+f(r.closing_balance)+'</span></div>'
 				+ '<div class="progress mt-1" style="height:5px"><div class="progress-bar bg-success" style="width:'+(tot?i/tot*100:0)+'%"></div><div class="progress-bar bg-danger" style="width:'+(tot?o/tot*100:0)+'%"></div></div></div>'
-				+ '<div class="text-left"><b class="text-success">+'+f(i)+'</b> <b class="text-danger">−'+f(o)+'</b></div></div></div>';
+				+ '<div class="text-left">'+ci+co+'</div></div></div>';
 		});
 		$('#wdRows').html(t); $('#wdCards').html(c);
 	}
@@ -265,6 +269,7 @@
 		$('#wdash .chips .btn').each(function(){
 			var k=$(this).data('f'), col = k==='in'?'success':(k==='out'?'danger':'primary');
 			$(this).attr('class','btn btn-sm '+(k===filter?'btn-'+col:'btn-outline-'+col));
+			$(this).find('.badge').attr('class','badge '+(k===filter?'badge-light':'badge-'+col));
 		});
 		drawDays();
 	});
