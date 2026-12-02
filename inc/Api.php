@@ -3,6 +3,12 @@ $__tp = array('start' => microtime(true));
 ob_start("ob_gzhandler");
 include_once(__dir__.'/../config.php');
 include_once(ABSPATH.'/inc/Classes/user_permission.php'); // session_start() هنا (قد ينتظر قفل الجلسة)
+// أوامر البيع الكبيرة تصل كـ JSON (انظر PostJson) حتى لا تُقطع عند حد max_input_vars
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !empty($_POST['jsonKeys'])) {
+	include_once(ABSPATH.'/inc/Classes/PostJson.php');
+	$__pjErr = PostJson::apply($_POST);
+	if ($__pjErr !== null) { ob_end_clean(); header('Content-Type: application/json; charset=utf-8'); echo json_encode(array('e', $__pjErr), JSON_UNESCAPED_UNICODE); exit; }
+}
 $__tp['session'] = microtime(true);
 include_once(ABSPATH.'/inc/auth_system.php'); // تحميل ملف التشفير
 include_once(ABSPATH.'/inc/Databases/dbconn.php');

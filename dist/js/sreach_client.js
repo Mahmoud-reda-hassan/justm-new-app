@@ -1955,9 +1955,11 @@ $(document).on("click","#btnSave_order",function (){
     		let rqd; 
 	       	const params={
 	        	'CONTROL':'',
-	        	'order':order,
-	        	'item':item,
-	        	'olog':olog,
+	        	// order/item/olog تُرسل كنص JSON (حقل واحد لكل منها) حتى لا يقطعها PHP عند حد max_input_vars (حوالي 50 سطر)
+	        	'jsonKeys':'order,item,olog',
+	        	'order':JSON.stringify(order),
+	        	'item':JSON.stringify(item),
+	        	'olog':JSON.stringify(olog),
 	    		'sttye':ordertype,
 	    		'ptype':pt
 	       	};
@@ -1965,7 +1967,7 @@ $(document).on("click","#btnSave_order",function (){
 				params.CONTROL = 'addOrder';
 				if($(this).attr('data-vid') == 'saveAndReceived'){
 					order['exist'] = 11;
-					params.order = order;
+					params.order = JSON.stringify(order);
 				}
 	   	   	} else if(Go === 'EditOrder'){
 		    	params.CONTROL = 'updateOrder';
