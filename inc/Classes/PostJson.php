@@ -11,6 +11,8 @@
  */
 class PostJson {
     const KEYS = array('order', 'item', 'olog');
+    const MAX_LINES = 100; // نفس ORDER_LIMITS في sreach_client.js
+    const MAX_LOG   = 300;
 
     /** @return string|null رسالة خطأ إن تعذّر فك الحقول، وإلا null */
     public static function apply(array &$post) {
@@ -21,6 +23,8 @@ class PostJson {
             if (!is_string($post[$k])) { continue; }
             $v = json_decode($post[$k], true);
             if (json_last_error() !== JSON_ERROR_NONE) { return 'تعذر قراءة بيانات الأمر (' . $k . '). لم يتم الحفظ.'; }
+            if ($k === 'item' && is_array($v) && count($v) > self::MAX_LINES) { return 'عدد سطور الأمر أكبر من الحد المسموح (' . self::MAX_LINES . ' سطر). لم يتم الحفظ.'; }
+            if ($k === 'olog' && is_array($v) && count($v) > self::MAX_LOG) { return 'سجل التعديلات على الأمر أكبر من الحد المسموح. لم يتم الحفظ.'; }
             $v = self::formLike($v);
             if ($v === null) { unset($post[$k]); } else { $post[$k] = $v; }
         }

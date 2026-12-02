@@ -297,6 +297,10 @@
         var old = SH.edit ? items[SH.edit] : null;
         if (SH.edit) delete items[SH.edit];
         var ex = items[c.PRO_CODE], total = q + (ex ? parseInt(ex.qty, 10) || 0 : 0);
+        if (!ex && typeof window.orderLimitMsg === 'function') {
+            var lm = window.orderLimitMsg(jget('newOrder', {}), items, jget('orderlog', []), 1);
+            if (lm) { if (old) items[SH.edit] = old; toast('e', lm); return; }
+        }
         var item = $.extend({}, c, {
             qty: total.toFixed(2),
             dis: (num(c.CODE_PRICE) - price).toFixed(2),

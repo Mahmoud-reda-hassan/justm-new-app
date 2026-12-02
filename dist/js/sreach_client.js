@@ -1,3 +1,17 @@
+/* ---- حدود حجم أمر البيع (نفس القيم في inc/Classes/PostJson.php) ----
+   السطر الواحد ≈ 1 ك في الطلب، وبعض الاستضافات/الجدران النارية تقطع الطلب عند 128 ك */
+window.ORDER_LIMITS = {lines: 100, log: 300, bytes: 120000};
+/* يرجع نص الرسالة إن تجاوز الأمر أي حد، وإلا '' */
+window.orderLimitMsg = function(order, item, olog, extra){
+	try{
+		var n = Object.keys(item||{}).length + (extra||0), L = window.ORDER_LIMITS;
+		if(n > L.lines) return 'عدد سطور الأمر ('+n+') أكبر من الحد المسموح ('+L.lines+' سطر). قسّم الأمر إلى أكثر من أمر.';
+		if(Array.isArray(olog) && olog.length > L.log) return 'سجل التعديلات على الأمر كبير جدًا ('+olog.length+' سجل). احفظ الأمر ثم أنشئ أمرًا جديدًا.';
+		var sz = $.param({order:JSON.stringify(order), item:JSON.stringify(item), olog:JSON.stringify(olog)}).length;
+		if(sz > L.bytes) return 'حجم بيانات الأمر ('+Math.round(sz/1024)+' ك) أكبر من الحد المسموح ('+Math.round(L.bytes/1024)+' ك). قلّل عدد السطور أو قسّم الأمر.';
+	}catch(e){}
+	return '';
+};
 var getulog = localStorage.getItem('orderlog');
 var ordercook = JSON.parse(localStorage.getItem('newOrder'));
 var ulog =[] ;
@@ -1936,6 +1950,14 @@ $(document).on("click","#btnSave_order",function (){
 		pt = localStorage.getItem('pt') ? localStorage.getItem('pt') : null,
 		ex = $(this).attr('data-exid'),
 	    oid = order['order_id'];
+	// تجاوز الحدود: رسالة قبل الحفظ ولا يُرسل شيء
+	var limMsg = window.orderLimitMsg(order, item, olog);
+	if(limMsg){
+		$(this).attr('disabled',false);
+		$('.orderOv').fadeOut(100);
+		Swal.fire({title:'لا يمكن الحفظ', text:limMsg, icon:'warning', confirmButtonText:'حسنًا'});
+		return;
+	}
 	    
 	    
 		$(this).addClass('save');

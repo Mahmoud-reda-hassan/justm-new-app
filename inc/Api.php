@@ -3,6 +3,15 @@ $__tp = array('start' => microtime(true));
 ob_start("ob_gzhandler");
 include_once(__dir__.'/../config.php');
 include_once(ABSPATH.'/inc/Classes/user_permission.php'); // session_start() هنا (قد ينتظر قفل الجلسة)
+// طلب أكبر من post_max_size (أو قطعه الخادم) يصل $_POST فارغًا؛ نرجّع رسالة واضحة بدل فشل صامت
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST) && empty($_FILES)) {
+	$__lim = ini_get('post_max_size'); $__u = strtoupper(substr($__lim, -1)); $__b = (int)$__lim;
+	if ($__u === 'G') { $__b *= 1073741824; } elseif ($__u === 'M') { $__b *= 1048576; } elseif ($__u === 'K') { $__b *= 1024; }
+	if ($__b > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $__b) {
+		ob_end_clean(); header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(array('e', 'حجم البيانات المرسلة أكبر من المسموح في الخادم. لم يتم الحفظ.'), JSON_UNESCAPED_UNICODE); exit;
+	}
+}
 // أوامر البيع الكبيرة تصل كـ JSON (انظر PostJson) حتى لا تُقطع عند حد max_input_vars
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !empty($_POST['jsonKeys'])) {
 	include_once(ABSPATH.'/inc/Classes/PostJson.php');
