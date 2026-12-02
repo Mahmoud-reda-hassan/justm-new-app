@@ -122,7 +122,7 @@
 (function(){
 	var URL = '/inc/controller/reports.control.php';
 	var IN_T  = [['supplier_receiving','استلام من مورد'],['refund_from_courier','استرداد من مندوب'],['return_shipp','مرتجع مندوب'],['return_change','مرتجع استبدال'],['return_sales','مرتجع بيع مباشر'],['settlement_in','تسوية وارد'],['transfer_in','تحويل وارد']];
-	var OUT_T = [['supplier_return','مرتجع لمورد'],['shipping_to_courier','عهدة مندوب'],['direct_sales','بيع مباشر'],['settlement_out','تسوية منصرف'],['transfer_out','تحويل منصرف']];
+	var OUT_T = [['supplier_return','مرتجع لمورد'],['shipping_to_courier','عهدة مندوب'],['direct_sales','بيع مباشر'],['settlement_out','تسوية منصرف'],['transfer_out','تحويل منصرف'],['reopen_out','صرف تصحيح مرتجع مندوب']];
 	var DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 	var rows = [], filter = 'all', typeKey = null, mDir = 'all', mType = '', chart = null, curStore = '', curFrom = '', curTo = '', seq = 0;
 
@@ -185,7 +185,13 @@
 		post({CONTROL:'inventoryDailyReport', store_id:curStore, date_from:curFrom, date_to:curTo}, function(d){
 			if(my!==seq) return;
 			rows = Array.isArray(d) ? d : [];
-			render();
+			rows.forEach(function(r){ r.reopen_out = 0; });
+			/* صرف تصحيح مرتجع مندوب: له استعلام مستقل، ولو فشل تُعرض الصفحة بدونه */
+			$.ajax({url:URL, type:'POST', dataType:'json', data:{CONTROL:'inventoryReopenDaily', store_id:curStore, date_from:curFrom, date_to:curTo}})
+			.done(function(x){
+				if(my!==seq) return;
+				(Array.isArray(x)?x:[]).forEach(function(e){ rows.forEach(function(r){ if(r.report_date===e.report_date) r.reopen_out = n(e.reopen_out); }); });
+			}).always(function(){ if(my===seq) render(); });
 		});
 		$('#wdTop').html('<li class="list-group-item empty">جاري التحميل...</li>');
 		post({CONTROL:'inventoryProDailyReport', store_id:curStore, date_from:curFrom, date_to:curTo}, function(d){
@@ -314,6 +320,8 @@
 	}
 
 	/* ===== تفاصيل اليوم ===== */
+	var LBL = {'REOPEN_RETURN_SHIPP':'صرف تصحيح مرتجع مندوب'};
+	function tl(t){ return LBL[t] || t; }
 	var dayList = [];
 	$(document).on('click','#wdash [data-d]',function(){
 		var d = $(this).data('d');
@@ -334,7 +342,7 @@
 			return true;
 		});
 		/* أنواع الحركة الموجودة في هذا اليوم (حسب الاتجاه المختار) */
-		var types = {}; view.forEach(function(x){ var t=x.r.IM_MOVE_TYPE||'—'; types[t]=(types[t]||0)+1; });
+		var types = {}; view.forEach(function(x){ var t=tl(x.r.IM_MOVE_TYPE||'—'); types[t]=(types[t]||0)+1; });
 		if(mType && !types[mType]) mType = '';
 		var tk = Object.keys(types);
 		var h = '<div class="mchips">'
@@ -346,7 +354,7 @@
 				+ tk.map(function(t){ return '<button class="btn btn-sm '+(mType===t?'btn-secondary':'btn-outline-secondary')+'" data-mt="'+esc(t)+'">'+esc(t)+' <span class="badge badge-light">'+types[t]+'</span></button>'; }).join('')
 				+ '</div>';
 		}
-		view = view.filter(function(x){ return !mType || (x.r.IM_MOVE_TYPE||'—')===mType; });
+		view = view.filter(function(x){ return !mType || tl(x.r.IM_MOVE_TYPE||'—')===mType; });
 		var ti=0, to=0; view.forEach(function(x){ if(mDir!=='out') ti+=n(x.r.QTY_IN); if(mDir!=='in') to+=n(x.r.QTY_OUT); });
 		h += '<div class="small text-muted mb-2">'+view.length+' حركة'+(mDir!=='out'?' · وارد <b class="text-success ltr">+'+f(ti)+'</b>':'')+(mDir!=='in'?' · منصرف <b class="text-danger ltr">−'+f(to)+'</b>':'')+'</div>';
 		if(!view.length){ $('#wdMBody').html(h+'<div class="empty">لا توجد حركات</div>'); return; }
@@ -355,7 +363,7 @@
 			var r = x.r;
 			h += '<a class="list-group-item list-group-item-action py-2" data-i="'+x.i+'"><div class="d-flex justify-content-between"><b>'+esc(r.ORDER_ID)+'</b><span class="text-nowrap">'
 				+ (mDir!=='out' && n(r.QTY_IN)?'<b class="text-success ltr">+'+f(r.QTY_IN)+'</b> ':'') + (mDir!=='in' && n(r.QTY_OUT)?'<b class="text-danger ltr">−'+f(r.QTY_OUT)+'</b>':'') + '</span></div>'
-				+ '<div class="small text-muted">'+esc(r.IM_MOVE_TYPE)+(r.PARTNER_NAME?' · '+esc(r.PARTNER_NAME):'')+'</div></a>';
+				+ '<div class="small text-muted">'+esc(tl(r.IM_MOVE_TYPE))+(r.PARTNER_NAME?' · '+esc(r.PARTNER_NAME):'')+'</div></a>';
 		});
 		$('#wdMBody').html(h+'</div>');
 	}
@@ -375,7 +383,7 @@
 		});
 	});
 	function showItems(r, all){
-		var h = '<div class="mb-2"><b>'+esc(r.ORDER_ID)+'</b><div class="small text-muted">'+esc(r.IM_MOVE_TYPE)+(r.PARTNER_NAME?' · '+esc(r.PARTNER_NAME):'')+(r.IM_DETAILS?' · '+esc(r.IM_DETAILS):'')+'</div></div><ul class="list-group">';
+		var h = '<div class="mb-2"><b>'+esc(r.ORDER_ID)+'</b><div class="small text-muted">'+esc(tl(r.IM_MOVE_TYPE))+(r.PARTNER_NAME?' · '+esc(r.PARTNER_NAME):'')+(r.IM_DETAILS?' · '+esc(r.IM_DETAILS):'')+'</div></div><ul class="list-group">';
 		if(!all.length) h += '<li class="list-group-item empty">لا توجد أصناف</li>';
 		all.forEach(function(x){
 			var inn = x.IPM_TYPE_MOV==='وارد';

@@ -2074,6 +2074,30 @@ ORDER BY report_date
 	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
 	
+	/**
+	 * منصرف "تصحيح مرتجع مندوب" (REOPEN_RETURN_SHIPP) لكل يوم - لا يغيّر الاستعلامات القديمة.
+	 * يُستخدم في لوحة المخزن لإظهار هذا النوع الذي لا يوجد له عمود في inventoryDailyReport.
+	 */
+	public function inventoryReopenDaily($storeId, $dateFrom, $dateTo){
+	    $sql = "SELECT DATE(ipm.CREATE_AT) AS report_date, SUM(ipm.IPM_QTY) AS reopen_out
+	            FROM inventory_product_movement ipm
+	            INNER JOIN inventory_movement im ON im.IM_ID = ipm.IM_ID
+	            WHERE im.STO_ID = :store_id
+	              AND im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP'
+	              AND ipm.IPM_TYPE_MOV = 'OUT'
+	              AND ipm.CREATE_AT >= :date_from
+	              AND ipm.CREATE_AT < DATE_ADD(:date_to, INTERVAL 1 DAY)
+	            GROUP BY DATE(ipm.CREATE_AT)
+	            ORDER BY report_date";
+	    $stmt = $this->conn->prepare($sql);
+	    $stmt->execute([
+	        ':store_id'  => $storeId,
+	        ':date_from' => $dateFrom,
+	        ':date_to'   => $dateTo
+	    ]);
+	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
 	public function inventoryDailyDetails($storeId, $reportDate){
 	    $sql = "
 	    SELECT
