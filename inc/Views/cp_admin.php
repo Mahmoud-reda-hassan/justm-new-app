@@ -3,6 +3,14 @@
 ?>
 <section class="content">
 			  <div class="container-fluid">
+<?php
+// أقسام لوحة التحكم تظهر حسب صلاحية المجموعة (لوحة التحكم > المخزن ...)
+$__dbUsc = isset($_SESSION['USER_SCRIPT']) ? @unserialize($_SESSION['USER_SCRIPT']) : null;
+$__dbPerm = $__dbUsc['Admin']['dashboard'] ?? array();
+if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'Admin.php' && isset($__dbPerm['Storage']) && ($__dbPerm['Storage'] === true || $__dbPerm['Storage'] === 'true' || $__dbPerm['Storage'] === 1 || $__dbPerm['Storage'] === '1')) {
+	include __DIR__ . '/WarehouseDashboard.php';
+}
+?>
 				<!-- Info boxes -->
 				<div class="row">
 				  <div class="col-lg-3 col-6">
