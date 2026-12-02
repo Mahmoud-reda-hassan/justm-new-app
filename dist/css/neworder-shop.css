@@ -606,3 +606,14 @@ body.shop-ui .ss-head{height:150px}
 .clp-bm[dir=ltr]{text-align:left}
 .clp-bm[dir=ltr] .clp-bm-a{justify-content:flex-start}
 .clp-bm[dir=ltr] .clp-bm-b i{margin-inline-end:6px}
+
+/* ===== موبايل/تابلت: زر "استخدام البيانات وإنشاء الأمر" يظهر دائمًا فوق الفوتر الثابت، وبيانات الكارت كاملة قابلة للوصول ===== */
+@media (max-width:991.98px){
+  /* مسافة أسفل النتيجة بقدر ارتفاع الشريط حتى لا يغطي آخر بيانات الكارت */
+  #result:has(#clientview){padding-bottom:84px}
+  /* كارت واحد فقط: الشريط ثابت أسفل الشاشة فوق الفوتر (الزر نفسه ونفس المعالج) */
+  #result:has(#clientview):not(:has(#clientview ~ #clientview)) #clientview .card-body>.text-center:last-child{
+    position:fixed;inset-inline:0;bottom:var(--ftH,57px);z-index:1031;
+    background:#fff;margin:0!important;padding:10px 14px;border-top:1px solid var(--sline);
+    box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+}

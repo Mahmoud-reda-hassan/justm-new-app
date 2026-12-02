@@ -693,3 +693,15 @@
     }
     $(build);
 })(window.jQuery);
+
+/* ارتفاع الفوتر الثابت (لتثبيت شريط زر العميل فوقه على الموبايل) */
+(function () {
+    function setFt() {
+        var f = document.querySelector('.main-footer');
+        var h = f ? Math.round(f.getBoundingClientRect().height) : 0;
+        document.documentElement.style.setProperty('--ftH', h + 'px');
+    }
+    $(setFt);
+    $(window).on('resize orientationchange', setFt);
+    $(function () { var f = document.querySelector('.main-footer'); if (f && window.ResizeObserver) { new ResizeObserver(setFt).observe(f); } });
+})();
