@@ -398,6 +398,16 @@ if ($loginType === 1 && $pageType > 0) {
                             	<?php } ?>
                             	<?php if(isset($usm["DelegatesInventoryReport"]) && $usm["DelegatesInventoryReport"]["view"] == "true"){ ?>    
                                 	<li class="nav-item">
+	                                    <a href="?Go=WarehouseDashboard" class="nav-link">
+	                                        <i class="fas fa-tachometer-alt nav-icon"></i>
+	                                        <p>
+	                                            لوحة أمين المخزن 
+	                                        </p>
+	                                    </a>
+	                                </li>
+                            	<?php } ?>
+                            	<?php if(isset($usm["DelegatesInventoryReport"]) && $usm["DelegatesInventoryReport"]["view"] == "true"){ ?>    
+                                	<li class="nav-item">
 	                                    <a href="?Go=DelegatesInventoryReport" class="nav-link">
 	                                        <i class="far fa-circle nav-icon"></i>
 	                                        <p>

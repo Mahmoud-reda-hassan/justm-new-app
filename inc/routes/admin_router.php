@@ -225,6 +225,12 @@ return [
         "js" => [],
         "permission" => $perm['DelegatesInventoryReport']['view']
     ],
+    "WarehouseDashboard" => [
+        "view" => "WarehouseDashboard",
+        "title" => "لوحة أمين المخزن",
+        "js" => ["Chart.min.js"],
+        "permission" => $perm['DelegatesInventoryReport']['view']
+    ],
     "AddPurchaseOrder" => [
         "view" => "AddPurchaseOrder",
         "title" => "طلب توريد",

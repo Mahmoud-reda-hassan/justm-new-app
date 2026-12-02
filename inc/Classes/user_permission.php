@@ -475,6 +475,11 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "يومية حركة المخزون";
 	            				$this->Pagelink = "InventoryMovement-report";
 	            				//array_push($this->js_footer,"reports.js");
+	            		} else if (isset($usc['Admin']['DelegatesInventoryReport']['view']) && 
+	            				$usc['Admin']['DelegatesInventoryReport']['view'] == "true" && $_GET["Go"] === "WarehouseDashboard"){
+	            				$this->title 	= "لوحة أمين المخزن";
+	            				$this->Pagelink = "WarehouseDashboard";
+	            				array_push($this->js_footer,"Chart.min.js");
 	            		} else if (isset($usc['Admin']['suppliersQtyReport']['view']) && 
 	            				$usc['Admin']['suppliersQtyReport']['view'] == "true" && $_GET["Go"] === "SuppliersQtyReport"){
 	            				$this->title 	= "تقرير استلامات الموردين";
