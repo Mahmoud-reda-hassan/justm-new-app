@@ -31,6 +31,11 @@
 #wdash td.num{direction:ltr!important;unicode-bidi:isolate;text-align:center}
 #wdash tr.dayrow{cursor:pointer}
 #wdash .chips .btn{border-radius:50rem}
+#wdash .pg[data-t]{cursor:pointer;border-radius:.25rem;padding:2px 4px}
+#wdash .pg[data-t].sel{background:#e8f1ff;outline:1px solid #b8d4ff}
+#wdash .tf{display:none;margin-bottom:8px}
+#wdash .mchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+#wdash .mchips .btn{white-space:nowrap;border-radius:50rem}
 #wdash .empty{text-align:center;color:#6c757d;padding:24px 8px}
 #wdash .dlist .list-group-item{cursor:pointer}
 @media print{#wdash .no-print,.main-sidebar,.main-header,.main-footer{display:none!important}.content-wrapper{margin:0!important}}
@@ -91,6 +96,7 @@
 			<button class="btn btn-sm btn-outline-success" data-f="in">وارد <span class="badge badge-success" id="wdCIn">0</span></button>
 			<button class="btn btn-sm btn-outline-danger" data-f="out">منصرف <span class="badge badge-danger" id="wdCOut">0</span></button>
 		</div>
+		<div class="tf no-print" id="wdTF"><span class="badge badge-info p-2" style="font-size:.85rem">نوع الحركة: <b id="wdTFName"></b> <a href="#" id="wdTFx" class="text-white mr-2">✕</a></span></div>
 		<div class="d-none d-lg-block"><table class="table table-sm table-hover mb-0"><thead><tr><th>اليوم</th><th class="text-center">أول</th><th class="text-center text-success">وارد</th><th class="text-center text-danger">منصرف</th><th class="text-center">آخر</th><th></th></tr></thead><tbody id="wdRows"></tbody></table></div>
 		<div class="d-lg-none" id="wdCards"></div>
 	</div>
@@ -118,7 +124,7 @@
 	var IN_T  = [['supplier_receiving','استلام من مورد'],['refund_from_courier','استرداد من مندوب'],['return_shipp','مرتجع مندوب'],['return_change','مرتجع استبدال'],['return_sales','مرتجع بيع مباشر'],['settlement_in','تسوية وارد'],['transfer_in','تحويل وارد']];
 	var OUT_T = [['supplier_return','مرتجع لمورد'],['shipping_to_courier','عهدة مندوب'],['direct_sales','بيع مباشر'],['settlement_out','تسوية منصرف'],['transfer_out','تحويل منصرف']];
 	var DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-	var rows = [], filter = 'all', chart = null, curStore = '', curFrom = '', curTo = '', seq = 0;
+	var rows = [], filter = 'all', typeKey = null, mDir = 'all', mType = '', chart = null, curStore = '', curFrom = '', curTo = '', seq = 0;
 
 	function n(v){ v = Number(v); return isFinite(v) ? v : 0; }
 	function f(v){ return n(v).toLocaleString('en-US'); }
@@ -211,7 +217,7 @@
 		IN_T.concat(OUT_T).forEach(function(k){ mx = Math.max(mx, typeSum[k[0]]||0); });
 		function line(k, isIn){
 			var v = typeSum[k[0]]||0; if(!v) return '';
-			return '<div class="pg"><div class="pgl"><span><i class="fas fa-arrow-'+(isIn?'down text-success':'up text-danger')+'"></i> '+k[1]+'</span><b class="'+(isIn?'text-success':'text-danger')+'">'+(isIn?'+':'−')+f(v)+'</b></div>'
+			return '<div class="pg'+(typeKey===k[0]?' sel':'')+'" data-t="'+k[0]+'" data-in="'+(isIn?1:0)+'"><div class="pgl"><span><i class="fas fa-arrow-'+(isIn?'down text-success':'up text-danger')+'"></i> '+k[1]+'</span><b class="'+(isIn?'text-success':'text-danger')+'">'+(isIn?'+':'−')+f(v)+'</b></div>'
 				+ '<div class="progress"><div class="progress-bar '+(isIn?'bg-success':'bg-danger')+'" style="width:'+(v/mx*100)+'%"></div></div></div>';
 		}
 		IN_T.forEach(function(k){ h += line(k,true); });
@@ -246,13 +252,18 @@
 		var cAll = rows.length, cIn=0, cOut=0;
 		rows.forEach(function(r){ if(sum(r,IN_T)>0) cIn++; if(sum(r,OUT_T)>0) cOut++; });
 		$('#wdCAll').text(cAll); $('#wdCIn').text(cIn); $('#wdCOut').text(cOut);
+		var tIn = typeKey && IN_T.some(function(k){return k[0]===typeKey;});
+		function vi(r){ return typeKey ? (tIn ? n(r[typeKey]) : 0) : sum(r,IN_T); }
+		function vo(r){ return typeKey ? (tIn ? 0 : n(r[typeKey])) : sum(r,OUT_T); }
 		var list = rows.slice().reverse().filter(function(r){
-			return filter==='all' || (filter==='in' && sum(r,IN_T)>0) || (filter==='out' && sum(r,OUT_T)>0);
+			if(typeKey) return n(r[typeKey])>0;
+			return filter==='all' || (filter==='in' && vi(r)>0) || (filter==='out' && vo(r)>0);
 		});
+		if(typeKey){ var tn=''; IN_T.concat(OUT_T).forEach(function(k){ if(k[0]===typeKey) tn=k[1]; }); $('#wdTFName').text(tn); $('#wdTF').show(); } else { $('#wdTF').hide(); }
 		if(!list.length){ $('#wdRows').html('<tr><td colspan="6" class="empty">لا توجد حركة</td></tr>'); $('#wdCards').html('<div class="empty">لا توجد حركة</div>'); return; }
 		var t='', c='';
 		list.forEach(function(r){
-			var i=sum(r,IN_T), o=sum(r,OUT_T), tot=i+o;
+			var i=vi(r), o=vo(r), tot=i+o;
 			var si = filter==='out' ? '<span class="text-muted">—</span>' : '+'+f(i);
 			var so = filter==='in'  ? '<span class="text-muted">—</span>' : '−'+f(o);
 			var ci = filter==='out' ? '' : '<b class="text-success">+'+f(i)+'</b> ';
@@ -264,15 +275,27 @@
 		});
 		$('#wdRows').html(t); $('#wdCards').html(c);
 	}
-	$(document).on('click','#wdash .chips [data-f]',function(){
-		filter = $(this).data('f');
+	function setChips(){
 		$('#wdash .chips .btn').each(function(){
 			var k=$(this).data('f'), col = k==='in'?'success':(k==='out'?'danger':'primary');
 			$(this).attr('class','btn btn-sm '+(k===filter?'btn-'+col:'btn-outline-'+col));
 			$(this).find('.badge').attr('class','badge '+(k===filter?'badge-light':'badge-'+col));
 		});
-		drawDays();
+	}
+	$(document).on('click','#wdash .chips [data-f]',function(){
+		filter = $(this).data('f'); typeKey = null;
+		$('#wdash .pg[data-t]').removeClass('sel');
+		setChips(); drawDays();
 	});
+	/* فلتر نوع الحركة: بالضغط على النوع في "الحركة حسب النوع" */
+	$(document).on('click','#wdash .pg[data-t]',function(){
+		var k = $(this).data('t');
+		if(typeKey===k){ typeKey = null; filter = 'all'; }
+		else { typeKey = k; filter = $(this).data('in')==1 ? 'in' : 'out'; }
+		$('#wdash .pg[data-t]').removeClass('sel'); if(typeKey) $('#wdash .pg[data-t="'+typeKey+'"]').addClass('sel');
+		setChips(); drawDays();
+	});
+	$(document).on('click','#wdTFx',function(e){ e.preventDefault(); typeKey=null; filter='all'; $('#wdash .pg[data-t]').removeClass('sel'); setChips(); drawDays(); });
 
 	function renderTop(d){
 		var m = {};
@@ -294,6 +317,7 @@
 	var dayList = [];
 	$(document).on('click','#wdash [data-d]',function(){
 		var d = $(this).data('d');
+		mDir = filter; mType = '';
 		$('#wdMTitle').text('حركات ' + dayName(d)); $('#wdMBack').hide(); $('#wdMBody').html('<div class="empty">جاري التحميل...</div>');
 		$('#wdModal').modal('show');
 		post({CONTROL:'inventoryDailyDetails', store_id:curStore, report_date:d}, function(r){
@@ -303,19 +327,44 @@
 	});
 	function showDay(){
 		$('#wdMBack').hide();
-		if(!dayList.length){ $('#wdMBody').html('<div class="empty">لا توجد حركات</div>'); return; }
-		var h='<div class="list-group dlist">';
-		dayList.forEach(function(r,i){
-			h += '<a class="list-group-item list-group-item-action py-2" data-i="'+i+'"><div class="d-flex justify-content-between"><b>'+esc(r.ORDER_ID)+'</b><span class="text-nowrap">'
-				+ (n(r.QTY_IN)?'<b class="text-success ltr">+'+f(r.QTY_IN)+'</b> ':'') + (n(r.QTY_OUT)?'<b class="text-danger ltr">−'+f(r.QTY_OUT)+'</b>':'') + '</span></div>'
+		var view = dayList.map(function(r,i){ return {r:r,i:i}; }).filter(function(x){
+			var qi = n(x.r.QTY_IN), qo = n(x.r.QTY_OUT);
+			if(mDir==='in' && !qi) return false;
+			if(mDir==='out' && !qo) return false;
+			return true;
+		});
+		/* أنواع الحركة الموجودة في هذا اليوم (حسب الاتجاه المختار) */
+		var types = {}; view.forEach(function(x){ var t=x.r.IM_MOVE_TYPE||'—'; types[t]=(types[t]||0)+1; });
+		if(mType && !types[mType]) mType = '';
+		var tk = Object.keys(types);
+		var h = '<div class="mchips">'
+			+ [['all','الكل','primary'],['in','وارد','success'],['out','منصرف','danger']].map(function(b){
+				return '<button class="btn btn-sm '+(mDir===b[0]?'btn-'+b[2]:'btn-outline-'+b[2])+'" data-md="'+b[0]+'">'+b[1]+'</button>'; }).join('')
+			+ '</div>';
+		if(tk.length>1){
+			h += '<div class="mchips"><button class="btn btn-sm '+(mType===''?'btn-secondary':'btn-outline-secondary')+'" data-mt="">كل الأنواع</button>'
+				+ tk.map(function(t){ return '<button class="btn btn-sm '+(mType===t?'btn-secondary':'btn-outline-secondary')+'" data-mt="'+esc(t)+'">'+esc(t)+' <span class="badge badge-light">'+types[t]+'</span></button>'; }).join('')
+				+ '</div>';
+		}
+		view = view.filter(function(x){ return !mType || (x.r.IM_MOVE_TYPE||'—')===mType; });
+		var ti=0, to=0; view.forEach(function(x){ if(mDir!=='out') ti+=n(x.r.QTY_IN); if(mDir!=='in') to+=n(x.r.QTY_OUT); });
+		h += '<div class="small text-muted mb-2">'+view.length+' حركة'+(mDir!=='out'?' · وارد <b class="text-success ltr">+'+f(ti)+'</b>':'')+(mDir!=='in'?' · منصرف <b class="text-danger ltr">−'+f(to)+'</b>':'')+'</div>';
+		if(!view.length){ $('#wdMBody').html(h+'<div class="empty">لا توجد حركات</div>'); return; }
+		h += '<div class="list-group dlist">';
+		view.forEach(function(x){
+			var r = x.r;
+			h += '<a class="list-group-item list-group-item-action py-2" data-i="'+x.i+'"><div class="d-flex justify-content-between"><b>'+esc(r.ORDER_ID)+'</b><span class="text-nowrap">'
+				+ (mDir!=='out' && n(r.QTY_IN)?'<b class="text-success ltr">+'+f(r.QTY_IN)+'</b> ':'') + (mDir!=='in' && n(r.QTY_OUT)?'<b class="text-danger ltr">−'+f(r.QTY_OUT)+'</b>':'') + '</span></div>'
 				+ '<div class="small text-muted">'+esc(r.IM_MOVE_TYPE)+(r.PARTNER_NAME?' · '+esc(r.PARTNER_NAME):'')+'</div></a>';
 		});
 		$('#wdMBody').html(h+'</div>');
 	}
+	$(document).on('click','#wdMBody [data-md]',function(){ mDir = $(this).data('md'); showDay(); });
+	$(document).on('click','#wdMBody [data-mt]',function(){ mType = String($(this).data('mt')); showDay(); });
 	$(document).on('click','#wdMBody .dlist [data-i]',function(){
 		var r = dayList[$(this).data('i')]; if(!r) return;
 		$('#wdMBack').show(); $('#wdMBody').html('<div class="empty">جاري التحميل...</div>');
-		var dirs = []; if(n(r.QTY_IN)) dirs.push('IN'); if(n(r.QTY_OUT)) dirs.push('OUT');
+		var dirs = []; if(n(r.QTY_IN) && mDir!=='out') dirs.push('IN'); if(n(r.QTY_OUT) && mDir!=='in') dirs.push('OUT');
 		var all = [], left = dirs.length;
 		if(!left){ $('#wdMBody').html('<div class="empty">لا توجد أصناف</div>'); return; }
 		dirs.forEach(function(dir){
