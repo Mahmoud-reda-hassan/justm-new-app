@@ -8,7 +8,7 @@
  */
 class DatabaseUpdater {
     /** الملفات بالترتيب. أي ملف جديد يُضاف هنا. */
-    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql'];
+    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql'];
     const FORBIDDEN = '/^\s*(UPDATE|DELETE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|CREATE\s+USER|LOAD|REPLACE)\b/i';
 
     protected $db;
@@ -117,6 +117,7 @@ class DatabaseUpdater {
         }
         $ct = $this->db->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='inventory_movement' AND COLUMN_NAME='IM_MOVE_TYPE'")->fetchColumn();
         $checks[] = ['label' => 'نوع حركة المخزن REOPEN_RETURN_SHIPP', 'ok' => is_string($ct) && strpos($ct, 'REOPEN_RETURN_SHIPP') !== false];
+        $checks[] = ['label' => 'نوع حركة المخزن SCRAP (الهالك)', 'ok' => is_string($ct) && strpos($ct, "'SCRAP'") !== false];
         return $checks;
     }
 
@@ -148,7 +149,10 @@ class DatabaseUpdater {
             // نوع حركة المخزن: لا يُعاد تعديله إن كان محدّثًا بالفعل
             if (preg_match('/^ALTER\s+TABLE\s+`?inventory_movement`?\s+MODIFY\s+`?IM_MOVE_TYPE`?/i', $s)) {
                 $ct = $this->db->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='inventory_movement' AND COLUMN_NAME='IM_MOVE_TYPE'")->fetchColumn();
-                if (is_string($ct) && strpos($ct, 'REOPEN_RETURN_SHIPP') !== false) { $skipped++; continue; }
+                // آخر قيمة في قائمة ENUM داخل الأمر: لو موجودة بالفعل في العمود يُتخطى الأمر (حتى لا نُرجع قائمة أقدم)
+                preg_match_all("/'([A-Z_]+)'/", $s, $lm);
+                $last = $lm[1] ? end($lm[1]) : 'REOPEN_RETURN_SHIPP';
+                if (is_string($ct) && strpos($ct, "'" . $last . "'") !== false) { $skipped++; continue; }
             }
             try {
                 $this->db->exec($s);

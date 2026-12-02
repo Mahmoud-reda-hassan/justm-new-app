@@ -796,9 +796,23 @@ class InventoryManager {
 	}
 
 	/**
-	 * صرف هالك: خروج من المخزن (حركة OUT) دون مقابل. تُسجَّل كحركة تسوية مرجعها SCRAP:<id> (بدون تغيير بنية الجداول).
+	 * صرف هالك: خروج من المخزن (حركة OUT) دون مقابل. تُسجَّل كحركة من نوع SCRAP مرجعها SCRAP:<id>
+	 * (وتبقى SETTLEMENT لو لم يُشغَّل ملف التحديث بعد). أثناء الجرد يمنعها update_stores لأنها ليست SETTLEMENT.
 	 * سبب الهالك يؤخذ من $this->imdetails. يرجع نتيجة update_stores، ورقم الحركة في $this->lastImId.
 	 */
+	/**
+	 * نوع حركة الهالك: SCRAP بعد تشغيل ملف التحديث PHASE1I_SCRAP_MOVEMENT_TYPE.sql.
+	 * قبل تشغيله (قيمة SCRAP غير موجودة في ENUM) يبقى الهالك SETTLEMENT كما كان، فلا يتعطل.
+	 * المرجع 'SCRAP:<id>' يُسجَّل في الحالتين، وبه تقرأ التقارير الهالك القديم والجديد.
+	 */
+	private function scrapMoveType(): string {
+	    static $type = null;
+	    if ($type !== null) return $type;
+	    $ct = $this->conn->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='inventory_movement' AND COLUMN_NAME='IM_MOVE_TYPE'")->fetchColumn();
+	    $type = (is_string($ct) && strpos($ct, "'SCRAP'") !== false) ? 'SCRAP' : 'SETTLEMENT';
+	    return $type;
+	}
+
 	private function processScrap(array $productArray, int $fromStoreId, int $userActionId, int $branchId, string $uniqueId): int {
 	    if(count($productArray) === 0) throw new Exception("لم يتم اختيار أي منتج للهالك.");
 	    // دمج الأكواد المكررة والتحقق من الكميات
@@ -821,9 +835,9 @@ class InventoryManager {
 
 	    $stmt = $this->conn->prepare("
 	        INSERT INTO inventory_movement (IM_MOVE_TYPE, IM_USER, IM_BRANCH, STO_ID, REFERENCE, UNIQUE_ID, IM_DETAILS, IM_APPROVAL_DISBURSED, IM_APPROVAL_RECEIVED)
-	        VALUES ('SETTLEMENT', ?, ?, ?, ?, ?, ?, 1, 1)
+	        VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1)
 	    ");
-	    $stmt->execute([$userActionId, $branchId, $fromStoreId, 'SCRAP:' . $uniqueId, $uniqueId, $imDetails]);
+	    $stmt->execute([$this->scrapMoveType(), $userActionId, $branchId, $fromStoreId, 'SCRAP:' . $uniqueId, $uniqueId, $imDetails]);
 	    $imId = (int)$this->conn->lastInsertId();
 	    if (empty($imId)) throw new Exception("فشل حفظ إذن صرف الهالك.");
 	    $this->lastImId = $imId;

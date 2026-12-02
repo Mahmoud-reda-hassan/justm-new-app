@@ -184,7 +184,7 @@
 - `order_statuse`: 0 قيد التأكيد، 1 قيد التجهيز، 2 جارٍ الشحن، 3 تم التسليم، 4 تسليم جزئي، 5 مرفوض، 6 مرتجع، 7 مرتجع جزئي.
 - `custody_orders.CUST_STAT`: `WAITING` (قيد الشحن) / `FREEZE` (مجمّد) / `REFUND` / `DELIVERED` / `SETTLEMENT`، و`RETURNS` = 1 بعد الاستلام المخزني للمرتجع.
 - `orders.ORDER_SUCCESS = 1` بعد الاستلام المالي (الأمر يُغلق).
-- `inventory_movement.IM_MOVE_TYPE`: RECEIVING, SHIPPING, SALES, TRANSFER, SETTLEMENT, REFUND, RETURN_SHIPP, RETURN_SALES, RETURN_SHIPP_SALSE, REFUNDPURCHISES, REOPEN_RETURN_SHIPP. (حركات **الهالك** و**عجز الشركة** تُسجَّل كـ`SETTLEMENT` بمرجع `SCRAP:` / `SC-SHORTAGE:`.)
+- `inventory_movement.IM_MOVE_TYPE`: RECEIVING, SHIPPING, SALES, TRANSFER, SETTLEMENT, REFUND, RETURN_SHIPP, RETURN_SALES, RETURN_SHIPP_SALSE, REFUNDPURCHISES, REOPEN_RETURN_SHIPP, SCRAP. (حركات **الهالك** و**عجز الشركة** تُسجَّل كـ`SETTLEMENT` بمرجع `SCRAP:` / `SC-SHORTAGE:`.)
 
 ---
 

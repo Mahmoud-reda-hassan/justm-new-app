@@ -122,7 +122,7 @@
 (function(){
 	var URL = '/inc/controller/reports.control.php';
 	var IN_T  = [['supplier_receiving','استلام من مورد'],['refund_from_courier','استرداد من مندوب'],['return_shipp','مرتجع مندوب'],['return_change','مرتجع استبدال'],['return_sales','مرتجع بيع مباشر'],['settlement_in','تسوية وارد'],['transfer_in','تحويل وارد']];
-	var OUT_T = [['supplier_return','مرتجع لمورد'],['shipping_to_courier','عهدة مندوب'],['direct_sales','بيع مباشر'],['settlement_out','تسوية منصرف'],['transfer_out','تحويل منصرف'],['reopen_out','صرف تصحيح مرتجع مندوب']];
+	var OUT_T = [['supplier_return','مرتجع لمورد'],['shipping_to_courier','عهدة مندوب'],['direct_sales','بيع مباشر'],['settlement_out','تسوية منصرف'],['transfer_out','تحويل منصرف'],['reopen_out','صرف تصحيح مرتجع مندوب'],['scrap_out','صرف هالك']];
 	var DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 	var rows = [], filter = 'all', typeKey = null, mDir = 'all', mType = '', chart = null, curStore = '', curFrom = '', curTo = '', seq = 0;
 
@@ -185,12 +185,12 @@
 		post({CONTROL:'inventoryDailyReport', store_id:curStore, date_from:curFrom, date_to:curTo}, function(d){
 			if(my!==seq) return;
 			rows = Array.isArray(d) ? d : [];
-			rows.forEach(function(r){ r.reopen_out = 0; });
+			rows.forEach(function(r){ r.reopen_out = 0; r.scrap_out = 0; });
 			/* صرف تصحيح مرتجع مندوب: له استعلام مستقل، ولو فشل تُعرض الصفحة بدونه */
-			$.ajax({url:URL, type:'POST', dataType:'json', data:{CONTROL:'inventoryReopenDaily', store_id:curStore, date_from:curFrom, date_to:curTo}})
+			$.ajax({url:URL, type:'POST', dataType:'json', data:{CONTROL:'inventoryOutTypesDaily', store_id:curStore, date_from:curFrom, date_to:curTo}})
 			.done(function(x){
 				if(my!==seq) return;
-				(Array.isArray(x)?x:[]).forEach(function(e){ rows.forEach(function(r){ if(r.report_date===e.report_date) r.reopen_out = n(e.reopen_out); }); });
+				(Array.isArray(x)?x:[]).forEach(function(e){ rows.forEach(function(r){ if(r.report_date===e.report_date){ r.reopen_out = n(e.reopen_out); r.scrap_out = n(e.scrap_out); r.settlement_out = Math.max(0, n(r.settlement_out) - r.scrap_out); } }); });
 			}).always(function(){ if(my===seq) render(); });
 		});
 		$('#wdTop').html('<li class="list-group-item empty">جاري التحميل...</li>');
@@ -320,7 +320,7 @@
 	}
 
 	/* ===== تفاصيل اليوم ===== */
-	var LBL = {'REOPEN_RETURN_SHIPP':'صرف تصحيح مرتجع مندوب'};
+	var LBL = {'REOPEN_RETURN_SHIPP':'صرف تصحيح مرتجع مندوب','SCRAP':'صرف هالك'};
 	function tl(t){ return LBL[t] || t; }
 	var dayList = [];
 	$(document).on('click','#wdash [data-d]',function(){
