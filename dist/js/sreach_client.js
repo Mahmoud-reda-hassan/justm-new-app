@@ -2001,6 +2001,15 @@ $(document).on("click","#btnSave_order",function (){
 		    	rqd = ['e','لايوجد اى تغييرات على امر البيع لحفظها'];
 		    } else {
 	    		rqd =  sendRequest(urlControl,params,false);
+	    		if(!Array.isArray(rqd)){
+	    			// لم يصل رد صالح: غالبًا الطلب تجاوز حد حجم الطلب في الاستضافة أو انقطع الاتصال
+	    			let szk = Math.round($.param(params).length/1024), st = window.lastReqError ? window.lastReqError.status : 0;
+	    			if(st === 413 || st === 403 || st === 400 || st === 0 || st === 406 || st === 501){
+	    				rqd = ['e','لم يتم الحفظ: الاستضافة رفضت الطلب غالبًا لأن حجم بيانات الأمر ('+szk+' ك) أكبر من الحد المسموح عندها (أو انقطع الاتصال). قلّل عدد السطور أو قسّم الأمر إلى أكثر من أمر، وإن تكرر أبلغ الدعم الفني بهذه الرسالة (رمز '+st+'). بيانات الأمر ما زالت محفوظة عندك.'];
+	    			} else {
+	    				rqd = ['e','لم يتم الحفظ: رد غير متوقع من الخادم (رمز '+st+'). بيانات الأمر ما زالت محفوظة، حاول مرة أخرى، وإن تكرر أبلغ الدعم الفني.'];
+	    			}
+	    		}
 	        }
 	        res(rqd);
 		}).then((res)=>{
@@ -2092,7 +2101,7 @@ $(document).on("click","#btnSave_order",function (){
     					}
     				}
     		    });*/
-    		    Toast_fire(res);
+    		    if(res[0]=='e' && String(res[1]).indexOf('لم يتم الحفظ:')===0){ Swal.fire({title:'لم يتم الحفظ', text:String(res[1]).replace('لم يتم الحفظ: ',''), icon:'error', confirmButtonText:'حسنًا'}); } else { Toast_fire(res); }
     			$('.orderOv').fadeOut();
     			$('.save').attr('disabled',false);
     		}

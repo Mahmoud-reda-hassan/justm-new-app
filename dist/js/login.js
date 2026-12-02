@@ -1,6 +1,7 @@
 //=============== function send request (get or post)============
 function sendRequest(url_target, params_obj, method_req, data_type, sync){
     var data_return  = null;
+    window.lastReqError = null;
     method_req = method_req || 'POST';
     sync               = sync || false;
     data_type     = data_type || "";
@@ -17,6 +18,7 @@ function sendRequest(url_target, params_obj, method_req, data_type, sync){
         },
         error: function (xhr,statuse, error){
             console.log(error);
+            window.lastReqError = {status: xhr.status, error: error}; // لتوضيح سبب الفشل لمن يحتاج (مثل حفظ أمر البيع)
         }
 
     });
