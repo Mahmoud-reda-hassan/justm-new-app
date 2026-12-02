@@ -1864,6 +1864,7 @@ class reports_BE {
 			   WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 10 THEN 'وارد مرتجع بعد البيع'
 			   WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 11 THEN 'وارد مرتجع بيع مباشر'
 			   WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
+			   WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
 			   WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
 			   WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
 			   WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'
@@ -1921,6 +1922,7 @@ class reports_BE {
 			       WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 10 THEN 'وارد مرتجع بعد البيع' 
 			       WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 11 THEN 'وارد مرتجع بيع مباشر' 
 			       WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى' 
+			       WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
 			       WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
 			       WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه' 
 			       WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية' 
@@ -1976,6 +1978,7 @@ daily AS (
         SUM(CASE WHEN IM_MOVE_TYPE = 'SALES' THEN IPM_QTY ELSE 0 END) AS direct_sales,
         SUM(CASE WHEN IM_MOVE_TYPE = 'SETTLEMENT' AND IPM_TYPE_MOV='OUT' AND IS_SCRAP = 0 THEN IPM_QTY ELSE 0 END) AS settlement_out,
         SUM(CASE WHEN IS_SCRAP = 1 AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS scrap_out,
+        SUM(CASE WHEN IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS reopen_out,
 		SUM(CASE WHEN IM_MOVE_TYPE = 'TRANSFER' AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS transfer_out
     FROM base
     GROUP BY report_date
@@ -2016,6 +2019,7 @@ calc AS (
             direct_sales -
             settlement_out -
             scrap_out -
+            reopen_out -
 			transfer_out
         ) AS classified_net_movement,
         total_net_movement - (
@@ -2032,6 +2036,7 @@ calc AS (
             direct_sales -
             settlement_out -
             scrap_out -
+            reopen_out -
 			transfer_out
         ) AS unclassified_movement
     FROM daily d
@@ -2058,6 +2063,7 @@ SELECT
     direct_sales,
     settlement_out,
     scrap_out,
+    reopen_out,
 	transfer_out,
     unclassified_movement,
     op.opening_balance +
@@ -2080,30 +2086,6 @@ ORDER BY report_date
 	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
 	
-	/**
-	 * صرف تصحيح مرتجع مندوب (REOPEN_RETURN_SHIPP) لكل يوم، لأنه لا يوجد له عمود في inventoryDailyReport.
-	 * (الهالك له عمود scrap_out في inventoryDailyReport نفسه.)
-	 */
-	public function inventoryOutTypesDaily($storeId, $dateFrom, $dateTo){
-	    $sql = "SELECT DATE(ipm.CREATE_AT) AS report_date, SUM(ipm.IPM_QTY) AS reopen_out
-	            FROM inventory_product_movement ipm
-	            INNER JOIN inventory_movement im ON im.IM_ID = ipm.IM_ID
-	            WHERE im.STO_ID = :store_id
-	              AND im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP'
-	              AND ipm.IPM_TYPE_MOV = 'OUT'
-	              AND ipm.CREATE_AT >= :date_from
-	              AND ipm.CREATE_AT < DATE_ADD(:date_to, INTERVAL 1 DAY)
-	            GROUP BY DATE(ipm.CREATE_AT)
-	            ORDER BY report_date";
-	    $stmt = $this->conn->prepare($sql);
-	    $stmt->execute([
-	        ':store_id'  => $storeId,
-	        ':date_from' => $dateFrom,
-	        ':date_to'   => $dateTo
-	    ]);
-	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-	}
-
 	public function inventoryDailyDetails($storeId, $reportDate){
 	    $sql = "
 	    SELECT
@@ -2137,6 +2119,7 @@ ORDER BY report_date
     
               WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
               
+              WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
               WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'
@@ -2184,6 +2167,7 @@ ORDER BY report_date
     
               WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
               
+              WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
               WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'

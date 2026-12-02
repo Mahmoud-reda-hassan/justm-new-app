@@ -92,12 +92,6 @@ try {
 			$dateTo        = $_POST['date_to'];
 			ResponseData($CBE->inventoryDailyReport($storeId, $dateFrom, $dateTo));
 		    break;
-		case 'inventoryOutTypesDaily':
-			$storeId       = $_POST['store_id'];
-			$dateFrom      = $_POST['date_from'];
-			$dateTo        = $_POST['date_to'];
-			ResponseData($CBE->inventoryOutTypesDaily($storeId, $dateFrom, $dateTo));
-		    break;
 		case 'inventoryDailyDetails':
 			$storeId       = $_POST['store_id'];
 			$reportDate    = $_POST['report_date'];

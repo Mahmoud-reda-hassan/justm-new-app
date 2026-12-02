@@ -89,7 +89,7 @@ session_start();
 
                         <th class="badge-green10 text-center" colspan="7">الوارد</th>
 
-                        <th class="badge-red10 text-center" colspan="6">المنصرف</th>
+                        <th class="badge-red10 text-center" colspan="7">المنصرف</th>
 
                         <th class="badge-red10 text-nowarp" rowspan="2">رصيد الإغلاق</th>
                     </tr>
@@ -107,6 +107,7 @@ session_start();
                         <th class="badge-red5  text-center text-nowarp">بيع مباشر</th>
                         <th class="badge-red5  text-center text-nowarp">تسوية صادر</th>
                         <th class="badge-red5  text-center text-nowarp">هالك</th>
+                        <th class="badge-red5  text-center text-nowarp">تصحيح مرتجع مندوب</th>
 						<th class="badge-red5  text-center text-nowarp">تحويل صادر</th>
                     </tr>
                     </thead>
@@ -390,6 +391,7 @@ function loadSummaryReport(storeId, dateFrom, dateTo) {
 	            {data: 'direct_sales'}, //صرف بيع مباشر
 	            {data: 'settlement_out'},// صرف تسوية مخزنيه
 	            {data: 'scrap_out'},// صرف هالك
+	            {data: 'reopen_out'},// صرف تصحيح مرتجع مندوب
 				{data: 'transfer_out'},// صرف تحويلات مخزنيه
 				
 	            {data: 'closing_balance'}
@@ -400,11 +402,11 @@ function loadSummaryReport(storeId, dateFrom, dateTo) {
 			        className: 'badge-green5 text-center'
 			    },
 			    {
-			        targets: [9,10,11,12,13,14,15], // أعمدة المنصرف
+			        targets: [9,10,11,12,13,14,15,16], // أعمدة المنصرف
 			        className: 'badge-red5 text-center'
 			    },
 			    {
-			        targets: [2,16], // أرصدة الفتح والإغلاق
+			        targets: [2,17], // أرصدة الفتح والإغلاق
 			        className: 'font-weight-bold text-center'
 			    },
 			    {
@@ -412,7 +414,7 @@ function loadSummaryReport(storeId, dateFrom, dateTo) {
 			        className: 'badge-green10 text-center'
 			    },
 			    {
-			        targets: [16], // أرصدة الإغلاق
+			        targets: [17], // أرصدة الإغلاق
 			        className: 'badge-red10 text-center'
 			    },
 			    {

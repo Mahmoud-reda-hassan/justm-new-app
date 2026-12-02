@@ -185,13 +185,7 @@
 		post({CONTROL:'inventoryDailyReport', store_id:curStore, date_from:curFrom, date_to:curTo}, function(d){
 			if(my!==seq) return;
 			rows = Array.isArray(d) ? d : [];
-			rows.forEach(function(r){ r.reopen_out = 0; });
-			/* صرف تصحيح مرتجع مندوب: له استعلام مستقل، ولو فشل تُعرض الصفحة بدونه */
-			$.ajax({url:URL, type:'POST', dataType:'json', data:{CONTROL:'inventoryOutTypesDaily', store_id:curStore, date_from:curFrom, date_to:curTo}})
-			.done(function(x){
-				if(my!==seq) return;
-				(Array.isArray(x)?x:[]).forEach(function(e){ rows.forEach(function(r){ if(r.report_date===e.report_date) r.reopen_out = n(e.reopen_out); }); });
-			}).always(function(){ if(my===seq) render(); });
+			render();
 		});
 		$('#wdTop').html('<li class="list-group-item empty">جاري التحميل...</li>');
 		post({CONTROL:'inventoryProDailyReport', store_id:curStore, date_from:curFrom, date_to:curTo}, function(d){
