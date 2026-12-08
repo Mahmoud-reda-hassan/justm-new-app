@@ -1355,7 +1355,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a>${window.telExtra(row['TELEPHONE2'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
@@ -1851,7 +1851,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a>${window.telExtra(row['TELEPHONE2'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">

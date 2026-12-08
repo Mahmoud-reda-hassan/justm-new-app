@@ -586,6 +586,43 @@ class Client_tbl {
             echo json_encode($arr);
         } 
     }
+    /** أرقام العميل المسجلة (لاختيار رقم التواصل الإضافي في أمر البيع) */
+    public function clientPhoneList($clientId){
+        $q = $this->conn->prepare("SELECT TEL_ID, TEL_NUMBER, DEFAULTTELL, WHATSAPP, TELEGRAM FROM telephones WHERE CLIENT_ID = ? ORDER BY DEFAULTTELL DESC, TEL_ID");
+        $q->execute(array((int)$clientId));
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * رقم التواصل الإضافي لأمر البيع: يرجع TEL_ID لرقم موجود لنفس العميل، أو يسجل الرقم الجديد بشكل دائم (غير افتراضي) ثم يرجعه.
+     * لا يغيّر الرقم الافتراضي ولا يمس الأرقام الموجودة. الرقم المسجل لعميل آخر يُرفض (نفس قاعدة addClientTel).
+     * الناتج: array('s', رسالة, array('TEL_ID'=>..,'TEL_NUMBER'=>..)) أو array('msg', رسالة).
+     */
+    public function orderSecondPhone($clientId, $primaryTelId, $number, $whatsapp = 0, $telegram = 0){
+        $clientId = (int)$clientId; $primaryTelId = (int)$primaryTelId;
+        $number = OrderPhone::clean($number);
+        if ($clientId <= 0 || $primaryTelId <= 0) { return array('msg', 'بيانات العميل غير مكتملة'); }
+        if (strlen($number) < 7) { return array('msg', 'رقم الهاتف غير صحيح'); }
+        try {
+            $p = $this->conn->prepare("SELECT TEL_NUMBER FROM telephones WHERE TEL_ID = ? AND CLIENT_ID = ?");
+            $p->execute(array($primaryTelId, $clientId));
+            $primary = $p->fetchColumn();
+            if ($primary === false) { return array('msg', 'الرقم الأساسي لا يخص هذا العميل'); }
+            if (OrderPhone::clean($primary) === $number) { return array('msg', 'الرقم الإضافي هو نفس الرقم الأساسي'); }
+            $q = $this->conn->prepare("SELECT TEL_ID, CLIENT_ID, TEL_NUMBER FROM telephones WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? LIMIT 1");
+            $q->execute(array($number));
+            $r = $q->fetch(PDO::FETCH_ASSOC);
+            if ($r) {
+                if ((int)$r['CLIENT_ID'] !== $clientId) { return array('msg', 'هذا الرقم مسجل مسبقا لعميل آخر'); }
+                return array('s', 'تم اختيار الرقم', array('TEL_ID' => (int)$r['TEL_ID'], 'TEL_NUMBER' => $r['TEL_NUMBER']));
+            }
+            $i = $this->conn->prepare("INSERT INTO `telephones`(`CLIENT_ID`, `DEFAULTTELL`, `WHATSAPP`, `TELEGRAM`, `TEL_LTYPE`, `TEL_NUMBER`) VALUES (?,0,?,?,?,?)");
+            $i->execute(array($clientId, $whatsapp ? 1 : 0, $telegram ? 1 : 0, 'هاتف جوال', $number));
+            return array('s', 'تم حفظ الرقم في أرقام العميل', array('TEL_ID' => (int)$this->conn->lastInsertId(), 'TEL_NUMBER' => $number));
+        } catch (PDOException $e) {
+            return array('msg', 'تعذر حفظ الرقم، حاول مرة اخرى');
+        }
+    }
     public function updateClientTel(){
         $sqlQuery  = ' SELECT TEL_NUMBER FROM TELEPHONES WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? AND TEL_ID <> ? ';    
         $sqlQuery1 = ' UPDATE TELEPHONES SET DEFAULTTELL=0 WHERE CLIENT_ID is not null AND FIND_IN_SET (CLIENT_ID,(SELECT CLIENT_ID FROM TELEPHONES  WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? )) ';

@@ -298,3 +298,9 @@
 - تصحيح `SHIPP_PAYMENT` للأوامر القديمة.
 - مشروع التقارير الإدارية (مراحل 2–3) وتحويل الإجراء المخزن `setDeliveryConfirmationOptimized` إلى PHP (يحتاجان اعتمادًا).
 - تقارير جديدة تحتاج مطابقة أرقامها مع الشاشات على testar.
+
+## رقم تواصل إضافي لأمر البيع
+- `orders.TEL_ID2` / `orders.TELEPHONE2` (migration `PHASE1K_ORDER_TEL2.sql`): رقم تواصل إضافي اختياري، الحد الأقصى رقمان للأمر (الأساسي + إضافي). الرقم الإضافي يُسجل بشكل دائم في `telephones` للعميل.
+- الحفظ: `Order_tbl::saveSecondPhone` (يتحقق أنه من أرقام نفس العميل وغير الأساسي). المفتاح `telid2` غير موجود في الطلب = لا تغيير.
+- API: `clientPhoneList`, `orderSecondPhone` (Api.php / Client_tbl). الكلاس `OrderPhone` يعطي NULL لو الـ migration لم تُطبّق.
+- العرض: تفاصيل الأمر، قوائم المندوب/المخزن/خدمة العملاء (`window.telExtra`)، والبحث بالرقمين. لم يُعدَّل: قيود المحاسبة، `OrderListFields` (شاشة رد أوامر المندوب للمخزن)، `accounts_BE`/التقارير.

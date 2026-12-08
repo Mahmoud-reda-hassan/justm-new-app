@@ -8,7 +8,7 @@
  */
 class DatabaseUpdater {
     /** الملفات بالترتيب. أي ملف جديد يُضاف هنا. */
-    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql'];
+    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql', 'PHASE1K_ORDER_TEL2.sql'];
     const FORBIDDEN = '/^\s*(UPDATE|DELETE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|CREATE\s+USER|LOAD|REPLACE)\b/i';
 
     protected $db;
@@ -119,9 +119,9 @@ class DatabaseUpdater {
         $checks[] = ['label' => 'نوع حركة المخزن REOPEN_RETURN_SHIPP', 'ok' => is_string($ct) && strpos($ct, 'REOPEN_RETURN_SHIPP') !== false];
         $checks[] = ['label' => 'نوع حركة المخزن SCRAP (الهالك)', 'ok' => is_string($ct) && strpos($ct, "'SCRAP'") !== false];
         $oc = $this->db->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = ?");
-        foreach (['ATTEMPT_NO', 'ATTEMPT_STARTED_AT'] as $c) {
+        foreach (['ATTEMPT_NO', 'ATTEMPT_STARTED_AT', 'TEL_ID2', 'TELEPHONE2'] as $c) {
             $oc->execute([$c]);
-            $checks[] = ['label' => 'عمود orders.' . $c . ' (محاولات الشحن)', 'ok' => (int)$oc->fetchColumn() > 0];
+            $checks[] = ['label' => 'عمود orders.' . $c . ' (محاولات الشحن / رقم التواصل الإضافي)', 'ok' => (int)$oc->fetchColumn() > 0];
         }
         return $checks;
     }

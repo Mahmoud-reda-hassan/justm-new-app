@@ -156,6 +156,7 @@ class Order_tbl {
             $globalSearch[] = ' A.SUB_ORDER_ID 						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' Concat(E.FORENAME," ",E.LASTNAME) 	LIKE "%'.$str.'%" ';
             $globalSearch[] = ' A.TELEPHONE    						LIKE "%'.$str.'%" ';
+            if (OrderPhone::ready($this->conn)) { $globalSearch[] = ' A.TELEPHONE2   						LIKE "%'.$str.'%" '; }
             $globalSearch[] = ' A.ADDRESS      						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' H.CLIENT_NAME  						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' H.CLIENT_EMAIL 						LIKE "%'.$str.'%" ';
@@ -338,7 +339,7 @@ class Order_tbl {
         $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
         
         //==========================================================================================================================
-        $sqlQuery0 = "SELECT A.ORDER_ID,
+        $sqlQuery0 = "SELECT A.ORDER_ID".OrderPhone::cols($this->conn, 'A').",
 							A.SUB_ORDER_ID,
 							A.ORDER_BY,
 							A.ORDER_TYPE_ID,
@@ -561,6 +562,8 @@ class Order_tbl {
             $row['umail'] = $record['CLIENT_EMAIL'];
             $row['telid'] = $record['TEL_ID'];
             $row['telstr'] = $record['TELEPHONE'];
+            $row['telid2'] = $record['TEL_ID2'] ?? null;
+            $row['telstr2'] = $record['TELEPHONE2'] ?? null;
             $row['addid'] = $record['ADDRESS_ID'];
             $row['cityid'] = $record['CITY_ID'];
             $row['addstr'] = $record['ADDRESS'];
@@ -864,6 +867,7 @@ class Order_tbl {
                     if ($stmt1->execute()) {
                         //=======================Save Items=====================================
                         $orderid = $this->conn->lastInsertId(); // orderid last Inserted
+                        $this->saveSecondPhone($orderid);
                         $sql1 = ' SELECT '.$orderid.' AS ORDER_ID,
 							 A.PRO_CODE,
 							 D.QTY,
@@ -945,7 +949,7 @@ class Order_tbl {
                     echo json_encode(array('e', $msg1, $errCode));
                 }
 
-            } catch (PDOException $e) {
+            } catch (Exception $e) {
             	if ($this->conn->inTransaction()) {
 					$this->conn->rollback();
 				}
@@ -1169,6 +1173,7 @@ class Order_tbl {
 	                	$this->conn->rollback();
 	                    throw new Exception('حدث تغيرات فى الخلفية على امر البيع .. قم بإغلاق امر البيع وفتح التعديل مرة اخرى لمعاينة التغيرات');
 	                }
+	                $this->saveSecondPhone($this->order_id);
 	           
 	                //=======================Delete Old Items=====================================
 	                if ($err1 === 0) {
@@ -1919,6 +1924,28 @@ class Order_tbl {
 	const REACTIVATION_TARGETS = array(1, 2, 3, 4, 7);
 
 	/** هل أعمدة محاولات الشحن موجودة (PHASE1J_ORDER_ATTEMPT.sql)؟ إن لم تكن يعمل الإجراء بالسلوك القديم. */
+	/**
+	 * حفظ رقم التواصل الإضافي للأمر (اختياري، حد أقصى رقم إضافي واحد = رقمين للأمر).
+	 * - يُنفَّذ داخل نفس الـ transaction بعد حفظ الأمر.
+	 * - المفتاح telid2 غير موجود في الطلب => لا تغيير (شاشات قديمة). قيمة فارغة => يُمسح الرقم الإضافي.
+	 * - الرقم الإضافي يجب أن يكون من أرقام نفس العميل وغير الرقم الأساسي؛ نص الرقم يُؤخذ من telephones وليس من المتصفح.
+	 */
+	private function saveSecondPhone($orderId) {
+		if (!array_key_exists('telid2', $this->orderObj) || !OrderPhone::ready($this->conn)) { return; }
+		$t2 = trim((string)$this->orderObj['telid2']);
+		$num = null; $id2 = null;
+		if ($t2 !== '' && $t2 !== '0' && $t2 !== 'null') {
+			if (!ctype_digit($t2)) { throw new Exception('رقم التواصل الإضافي غير صحيح'); }
+			$q = $this->conn->prepare("SELECT T2.TEL_ID, T2.TEL_NUMBER FROM telephones T1 JOIN telephones T2 ON T2.CLIENT_ID = T1.CLIENT_ID WHERE T1.TEL_ID = ? AND T2.TEL_ID = ? AND T2.TEL_ID <> T1.TEL_ID");
+			$q->execute(array((int)$this->tel_id, (int)$t2));
+			$r = $q->fetch(PDO::FETCH_ASSOC);
+			if (!$r) { throw new Exception('رقم التواصل الإضافي يجب أن يكون من أرقام نفس العميل ومختلفًا عن الرقم الأساسي'); }
+			$id2 = (int)$r['TEL_ID']; $num = $r['TEL_NUMBER'];
+		}
+		$u = $this->conn->prepare("UPDATE orders SET TEL_ID2 = ?, TELEPHONE2 = ?, LAST_UPDATE = LAST_UPDATE WHERE ORDER_ID = ?");
+		$u->execute(array($id2, $num, (int)$orderId));
+	}
+
 	private function attemptColumnsReady(): bool {
 		static $ready = null;
 		if ($ready === null) {

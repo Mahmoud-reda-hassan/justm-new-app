@@ -2780,7 +2780,7 @@ function Contact_result(phone,order) {
 function contactCustomerFlow(order) {
 	clientdatafromlocal = JSON.parse(localStorage.getItem(' clientData'));
 	clientNameEl.textContent = clientdatafromlocal['CLIENT_NAME'];
-    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'];
+    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'] + (clientdatafromlocal['TELEPHONE2'] ? ' / ' + clientdatafromlocal['TELEPHONE2'] : '');
 	clientAddressEl.textContent = clientdatafromlocal['ADDRESS'];
 	
 	const el = document.getElementById('callWidget');
@@ -2811,7 +2811,7 @@ function contactCustomerFlow(order) {
         title: 'التواصل مع العميل',
         html: `<div class="call-details1" id="">
 					<div>${clientdatafromlocal['CLIENT_NAME']}</div>
-					<div>${clientdatafromlocal['TELEPHONE']}</div>
+					<div>${clientdatafromlocal['TELEPHONE']}${window.telExtra(clientdatafromlocal['TELEPHONE2'])}</div>
 					<div>${clientdatafromlocal['ADDRESS']}</div>
 				</div>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:15px;">
@@ -2897,7 +2897,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		
 		clientdatafromlocal = cliData;//JSON.parse(localStorage.getItem(' clientData'));
 		clientNameEl.textContent = clientdatafromlocal['CLIENT_NAME'];
-	    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'];
+	    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'] + (clientdatafromlocal['TELEPHONE2'] ? ' / ' + clientdatafromlocal['TELEPHONE2'] : '');
 		clientAddressEl.textContent = clientdatafromlocal['ADDRESS'];
 		const phone = cliData.TELEPHONE;
 		orderId = cliData.oid;

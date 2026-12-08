@@ -5,6 +5,12 @@
 document.addEventListener('DOMContentLoaded', function () {
       
 });
+// رقم التواصل الإضافي للأمر: يرجع HTML صغير (شارة "إضافي" + رابط اتصال) أو نص فارغ لو مفيش رقم
+window.telExtra = function (t2) {
+	t2 = String(t2 == null ? '' : t2).replace(/[^0-9+]/g, '');
+	if (!t2) return '';
+	return ' <span class="badge badge-success" style="font-size:11px">إضافي</span> <a href="tel:' + t2 + '" dir="ltr">' + t2 + '</a>';
+};
 // اظهار علامة التحميل
 function showSpinner() {
 	document.getElementById("overlay2").style.display = "flex";
@@ -985,7 +991,7 @@ let addressOpti    =[]; //sendRequestGET(`${urlApi}?CONTROL=getSelectOptionCount
                     <div class="border rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${d['CLIENT_NAME']}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}${window.telExtra(d['TELEPHONE2'])}</p>
                         <p class="mb-0"><strong>العنوان:</strong> ${d['ADDRESS']}</p>
                     </div>
                 </div>
@@ -1116,7 +1122,7 @@ console.log(d);
                     <div class="border rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${d['CLIENT_NAME']}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}${window.telExtra(d['TELEPHONE2'])}</p>
                         <p class="mb-0 text-wrap"><strong>العنوان:</strong> ${d['ADDRESS']}</p>
                     </div>
                 </div>

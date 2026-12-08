@@ -457,7 +457,7 @@ class ordersList_BE {
                     A.SHIPPING_DATE,
                     A.DELIVERED_DATE,
                     EXS.EXCHANGE AS IS_EXCHANGE,
-                    A.TELEPHONE,
+                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
                     GREATEST(
                         COALESCE(A.LAST_UPDATE, '1900-01-02'),
                         COALESCE(EXO.LAST_UPDATE, '1900-01-02'),
@@ -614,7 +614,7 @@ class ordersList_BE {
                     A.ORDER_TYPE_ID,
                     CO.USER_ID AS DELIVERY_ID,
                     A.ORDER_BY,
-                    A.TELEPHONE,
+                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
                     A.ADDRESS,
                     A.STO_ID,
                     H.CLIENT_NAME,
@@ -910,7 +910,8 @@ class ordersList_BE {
             
             if(!empty($request['columns'][2]['search']['value'])){
                 $globalSearch[] = '(CLIENT_NAME LIKE "%'.$request['columns'][2]['search']['value'].'%" 
-                                  OR TELEPHONE LIKE "%'.$request['columns'][2]['search']['value'].'%")';
+                                  OR TELEPHONE LIKE "%'.$request['columns'][2]['search']['value'].'%"
+                                  OR TELEPHONE2 LIKE "%'.$request['columns'][2]['search']['value'].'%")';
             }
            
             if (!empty($request["dateFilter"]['column']) && 
@@ -936,6 +937,7 @@ class ordersList_BE {
             $globalSearch[] = 'ORDERBY LIKE "%'.$str.'%" ';
             $globalSearch[] = 'DELIVERYBY LIKE "%'.$str.'%" ';
             $globalSearch[] = 'TELEPHONE LIKE "%'.$str.'%" ';
+            $globalSearch[] = 'TELEPHONE2 LIKE "%'.$str.'%" ';
             $globalSearch[] = 'ADDRESS LIKE "%'.$str.'%" ';
             $globalSearch[] = 'CLIENT_NAME LIKE "%'.$str.'%" ';
             $globalSearch[] = 'CLIENT_EMAIL LIKE "%'.$str.'%" ';
@@ -1056,7 +1058,7 @@ class ordersList_BE {
 	                    A.SHIPPING_DATE,
 	                    A.DELIVERED_DATE,
 	                    EXS.EXCHANGE AS IS_EXCHANGE,
-	                    A.TELEPHONE,
+	                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
 	                    GREATEST(
 	                        COALESCE(A.LAST_UPDATE, '1900-01-01 00:00:00'),
 	                        COALESCE(EXO.LAST_UPDATE, '1900-01-01 00:00:00'),
@@ -1280,6 +1282,8 @@ class ordersList_BE {
 	                'SHIPPING_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["SHIPPING_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
 	                'DELIVERED_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
 	                'TELEPHONE' => $record['TELEPHONE'],
+	                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
+                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
 	                'TEL_ID' => $record['TEL_ID'],
 	                'CI_ID' => $record['CITY_ID'],
 	                'GOV_ID' => $record['GOV_ID'],
@@ -1431,6 +1435,7 @@ class ordersList_BE {
                 'SHIPPING_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["SHIPPING_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
                 'DELIVERED_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
                 'TELEPHONE' => $record['TELEPHONE'],
+                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
                 'TEL_ID' => $record['TEL_ID'],
                 'CI_ID' => $record['CI_ID'],
                 'GOV_ID'          => $record['GOV_ID'], 
@@ -1498,7 +1503,7 @@ class ordersList_BE {
                 A.ORDER_STATUS , 
                 A.SUB_ORDER_ID, 
                 A.ADDRESS, 
-                A.TELEPHONE, 
+                A.TELEPHONE".OrderPhone::cols($this->conn, 'A').", 
                 A.DATE_CREATED, 
                 A.DELIVERY_DATE, 
                 A.SHIPPING_DATE, 
@@ -1557,6 +1562,7 @@ class ordersList_BE {
                 'subOid'           => $record['SUB_ORDER_ID'],
                 'ADDRESS'          => $record['ADDRESS'],
                 'TELEPHONE'        => $record['TELEPHONE'],
+                'TELEPHONE2'       => $record['TELEPHONE2'] ?? null,
                 'DATE_CREATED'     => date("Y/m/d H:i", strtotime($record["DATE_CREATED"])),
                 'DELIVERY_DATE'    => date("Y/m/d", strtotime($record["DELIVERY_DATE"])),
                 'SHIPPING_DATE'    => $record['ORDER_STATUS'] > 1 ? ( date("Y/m/d", strtotime($record["SHIPPING_DATE"])) !='1970-01-01' ?  date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',

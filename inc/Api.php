@@ -1872,6 +1872,17 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 					exit;
 				}
 			}
+		// أرقام العميل + إضافة/اختيار رقم التواصل الإضافي لأمر البيع
+		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'clientPhoneList') {
+			$Client_tbl = new Client_tbl($db);
+			ResponseData(array('ready' => OrderPhone::ready($db), 'phones' => $Client_tbl->clientPhoneList((int)($_POST['cli_id'] ?? 0))));
+			exit;
+		}
+		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'orderSecondPhone') {
+			$Client_tbl = new Client_tbl($db);
+			ResponseData($Client_tbl->orderSecondPhone($_POST['cli_id'] ?? 0, $_POST['tel_id'] ?? 0, $_POST['cli_tel'] ?? '', $_POST['whatsapp'] ?? 0, $_POST['telegram'] ?? 0));
+			exit;
+		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'deleteClientTel') {
 					$Client_tbl		    = new Client_tbl($db);
 					$Client_tbl->tel_id    = $_POST['tel_id'];

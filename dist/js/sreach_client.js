@@ -1,3 +1,14 @@
+window.orderPhoneLine = function (o) {
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+    var h = '<span class="tel2-wrap"><br>الهاتف : ' + esc(o['telstr']);
+    if (o['telid2'] && o['telstr2']) {
+        h += '<br>هاتف إضافي : <span dir="ltr">' + esc(o['telstr2']) + '</span> <a href="#" class="tel2-del text-danger" title="حذف الرقم الإضافي" onclick="return false;">✕</a>';
+    } else {
+        h += '<br><a href="#" class="tel2-open btn btn-sm btn-outline-primary mt-1" onclick="return false;">＋ رقم تواصل إضافي</a>';
+    }
+    return h + '</span>';
+};
+
 /* ---- حدود حجم أمر البيع (نفس القيم في inc/Classes/PostJson.php) ----
    السطر الواحد ≈ 1 ك في الطلب، وبعض الاستضافات/الجدران النارية تقطع الطلب عند 128 ك */
 window.ORDER_LIMITS = {lines: 100, log: 300, bytes: 120000};
@@ -93,7 +104,7 @@ var clientId = -1
                     <div class="border rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${d['CLIENT_NAME']}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}${window.telExtra(d['TELEPHONE2'])}</p>
                         <p class="mb-0"><strong>العنوان:</strong> ${d['ADDRESS']}</p>
                     </div>
                 </div>
@@ -1528,6 +1539,15 @@ $(document).on("click","#btnAddNewOrder",function(){
 				cookArr["shipDate"]= shippDate;
             }
         })
+		// رقم التواصل الإضافي: يُحتفظ به لو نفس العميل وليس هو الرقم الأساسي الجديد، وإلا يُمسح
+		(function(){
+			var prev = null;
+			try { prev = JSON.parse(localStorage.getItem('newOrder')); } catch(e) {}
+			cookArr["telid2"] = ''; cookArr["telstr2"] = '';
+			if (prev && typeof prev == 'object' && prev['telid2'] && String(prev['uid']) === String(cookArr["uid"]) && String(prev['telid2']) !== String(cookArr["telid"])) {
+				cookArr["telid2"] = prev['telid2']; cookArr["telstr2"] = prev['telstr2'];
+			}
+		})();
 		if(cookArr["telid"] && cookArr["addid"] && cookArr["telstr"] && cookArr["addstr"] && cookArr["shiplow"] && cookArr["shipmax"] && cookArr["stoid"]){
             $('#dateNaw').html(orderDate.toLocaleDateString('ar-EG', option1));	
 	        $("#editClientData").hide();
@@ -1535,7 +1555,7 @@ $(document).on("click","#btnAddNewOrder",function(){
 			if(cookArr["umail"]!=="" && cookArr["umail"]!=null && cookArr["umail"]!=="null" && cookArr["umail"]!=="undefined"){
                 z+="<br>البريد الالكتروني : "+cookArr["umail"];
             }
-            z+="<br> الهاتف : "+cookArr["telstr"];
+            z+=window.orderPhoneLine(cookArr);
             z+="<br> العنوان : "+cookArr["addstr"];
 		    localStorage.setItem('itemarr',JSON.stringify(item));
 		    let d = JSON.parse(localStorage.getItem('orderlog'));
@@ -2148,7 +2168,7 @@ if( Go ==="NewOrder" &&
 				if(new_order["umail"]!=="" && new_order["umail"]!=null && new_order["umail"]!=="null"){
 					z+="<br>البريد الإلكتروني"+new_order["umail"];
 				}
-				z+="<br>الهاتف : "+new_order["telstr"];
+				z+=window.orderPhoneLine(new_order);
 				z+="<br>العنوان : "+new_order["addstr"];
 				$('#clientStatuse').html(z);
 				$("#shippingdate").html(shippingDateStr(new_order["shipDate"],new_order["shipWaiting"]));
@@ -2215,7 +2235,7 @@ if( Go ==="NewOrder" &&
 					if(new_order["umail"]!==""){
 						z+="<br>البريد الإلكتروني"+new_order["umail"];
 					}
-					z+="<br>الهاتف : "+new_order["telstr"];
+					z+=window.orderPhoneLine(new_order);
 					z+="<br>العنوان : "+new_order["addstr"];
 					$('#clientStatuse').html(z);
 					$("#shippingdate").html(shippingDateStr(new_order["shipDate"],new_order["shipWaiting"]));
@@ -2289,4 +2309,93 @@ if( Go ==="NewOrder" &&
 		schedule();
 	}
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
+})();
+
+
+/*====================================================================================================
+ رقم تواصل إضافي لأمر البيع (حد أقصى رقمان: الأساسي + إضافي). الرقم يتسجل بشكل دائم في أرقام العميل.
+======================================================================================================*/
+(function () {
+    function readOrder() { try { return JSON.parse(localStorage.getItem('newOrder')); } catch (e) { return null; } }
+    function addLog(txt) {
+        try {
+            var d = JSON.parse(localStorage.getItem('orderlog'));
+            if (d && typeof d == 'object') { d.push(txt); localStorage.setItem('orderlog', JSON.stringify(d)); }
+        } catch (e) {}
+    }
+    function refresh(o) { $('#clientStatuse .tel2-wrap').replaceWith(window.orderPhoneLine(o)); }
+
+    $(document).on('click', '.tel2-del', function () {
+        var o = readOrder(); if (!o) return;
+        addLog('* تم حذف رقم التواصل الإضافي : ' + (o['telstr2'] || ''));
+        o['telid2'] = ''; o['telstr2'] = '';
+        localStorage.setItem('newOrder', JSON.stringify(o));
+        refresh(o);
+    });
+
+    $(document).on('click', '.tel2-open', function () {
+        var o = readOrder(); if (!o || !o['uid'] || !o['telid']) return;
+        var info = sendRequest(urlControl, {CONTROL: 'clientPhoneList', cli_id: o['uid']});
+        if (!info || !Array.isArray(info.phones)) { Toast_fire(['e', 'تعذر تحميل أرقام العميل']); return; }
+        if (!info.ready) {
+            Swal.fire({icon: 'info', title: 'الميزة غير مفعلة بعد', text: 'لازم تشغيل تحديث قاعدة البيانات أولا (صفحة تحديث القاعدة) ثم إعادة المحاولة.'});
+            return;
+        }
+        var others = info.phones.filter(function (p) { return String(p.TEL_ID) !== String(o['telid']); });
+        var chosen = null;
+        var box = document.createElement('div');
+        box.style.cssText = 'text-align:right;font-size:15px';
+        var lbl1 = document.createElement('div'); lbl1.className = 'small text-muted mb-1';
+        var chips = document.createElement('div'); chips.style.cssText = 'display:flex;gap:8px;overflow-x:auto;margin-bottom:10px';
+        if (others.length) {
+            lbl1.textContent = 'اختار من أرقام العميل المحفوظة';
+            box.appendChild(lbl1);
+            others.forEach(function (p) {
+                var c = document.createElement('button'); c.type = 'button';
+                c.textContent = p.TEL_NUMBER; c.dir = 'ltr';
+                c.style.cssText = 'white-space:nowrap;border:1px solid #ced4da;border-radius:20px;padding:6px 12px;background:#fff';
+                c.onclick = function () {
+                    var on = chosen === p;
+                    chosen = on ? null : p;
+                    Array.prototype.forEach.call(chips.children, function (x) { x.style.background = '#fff'; x.style.color = '#212529'; });
+                    if (!on) { c.style.background = '#2563eb'; c.style.color = '#fff'; }
+                    inp.disabled = !on ? true : false; if (!on) inp.value = '';
+                };
+                chips.appendChild(c);
+            });
+            box.appendChild(chips);
+        }
+        var lbl2 = document.createElement('div'); lbl2.className = 'small text-muted mb-1';
+        lbl2.textContent = 'أو اكتب رقم جديد (هيتحفظ في أرقام العميل)';
+        var inp = document.createElement('input'); inp.type = 'tel'; inp.className = 'form-control'; inp.dir = 'ltr'; inp.maxLength = 15; inp.placeholder = '01xxxxxxxxx';
+        inp.oninput = function () { inp.value = inp.value.replace(/[^0-9+]/g, ''); };
+        var wa = document.createElement('label'); wa.style.marginTop = '8px';
+        wa.innerHTML = '<input type="checkbox" class="t2wa"> واتساب &nbsp; <input type="checkbox" class="t2tg"> تيليجرام';
+        box.appendChild(lbl2); box.appendChild(inp); box.appendChild(wa);
+
+        Swal.fire({
+            title: 'رقم تواصل إضافي',
+            html: box,
+            showCancelButton: true,
+            confirmButtonText: 'إضافة الرقم',
+            cancelButtonText: 'إلغاء',
+            preConfirm: function () {
+                if (chosen) { return {TEL_ID: chosen.TEL_ID, TEL_NUMBER: chosen.TEL_NUMBER}; }
+                var num = inp.value.replace(/[^0-9+]/g, '');
+                if (num.length < 7) { Swal.showValidationMessage('اكتب رقم صحيح أو اختار رقم محفوظ'); return false; }
+                if (num === String(o['telstr']).replace(/[^0-9+]/g, '')) { Swal.showValidationMessage('الرقم الإضافي هو نفس الرقم الأساسي'); return false; }
+                var r = sendRequest(urlControl, {CONTROL: 'orderSecondPhone', cli_id: o['uid'], tel_id: o['telid'], cli_tel: num,
+                    whatsapp: box.querySelector('.t2wa').checked ? 1 : 0, telegram: box.querySelector('.t2tg').checked ? 1 : 0});
+                if (!Array.isArray(r) || r[0] !== 's') { Swal.showValidationMessage((r && r[1]) || 'تعذر حفظ الرقم'); return false; }
+                return r[2];
+            }
+        }).then(function (res) {
+            if (!res.value) return;
+            var cur = readOrder() || o;
+            cur['telid2'] = res.value.TEL_ID; cur['telstr2'] = res.value.TEL_NUMBER;
+            localStorage.setItem('newOrder', JSON.stringify(cur));
+            addLog('* تم إضافة رقم تواصل إضافي : ' + res.value.TEL_NUMBER);
+            refresh(cur);
+        });
+    });
 })();

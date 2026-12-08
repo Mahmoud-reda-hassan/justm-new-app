@@ -3994,6 +3994,8 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `COMMENT` varchar(200) DEFAULT NULL,
   `TEL_ID` bigint(20) NOT NULL,
   `TELEPHONE` varchar(20) NOT NULL,
+  `TEL_ID2` int(11) DEFAULT NULL COMMENT 'رقم التواصل الإضافي (telephones.TEL_ID)',
+  `TELEPHONE2` varchar(20) DEFAULT NULL COMMENT 'نسخة نصية من رقم التواصل الإضافي',
   `DATE_CREATED` datetime NOT NULL DEFAULT current_timestamp(),
   `DELIVERY_DATE` datetime NOT NULL,
   `DELIVERY_TYPE` int(1) NOT NULL DEFAULT 0,
