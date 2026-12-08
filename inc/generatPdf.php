@@ -259,6 +259,12 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $pdf->MultiCell(21 , 7, $lbl_CliPh , 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
                     $pdf->MultiCell(4  , 7, ":"        , 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
                     $pdf->MultiCell(40 , 7, $CliPh     , 0, 'R', 0, 1, '', '', true, 0, false, true, 7, 'T');
+                    if (!empty($od['telstr2'])) { // رقم التواصل الإضافي (اختياري)
+                        $pdf->MultiCell(52 , 7, ''          , 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
+                        $pdf->MultiCell(21 , 7, 'هاتف إضافي', 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
+                        $pdf->MultiCell(4  , 7, ":"        , 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
+                        $pdf->MultiCell(40 , 7, $od['telstr2'], 0, 'R', 0, 1, '', '', true, 0, false, true, 7, 'T');
+                    }
                     $pdf->MultiCell(21 , 7, $lbl_CliAdd, 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
                     $pdf->MultiCell(4  , 7, ":"        , 0, 'R', 0, 0, '', '', true, 0, false, true, 7, 'T');
                     $pdf->MultiCell(130, 7, $CliAdd    , 0, 'R', 0, 1, '', '', true, 0, false, true, 0, 'T');
