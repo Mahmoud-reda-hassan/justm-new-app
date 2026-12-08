@@ -275,33 +275,31 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $pdf->SetLineStyle(array('width' => 0.6, 'color' => array(0, 0, 0)));
                     $pdf->Line(10, 14, 156, 14);
 
-                    // --- بيانات العميل: شبكة بخلايا عناوين رمادية ---
-                    $pdf->SetLineStyle(array('width' => 0.25, 'color' => array(0, 0, 0)));
-                    $pdf->setCellPaddings(1.5, 0.5, 1.5, 0.5);
-                    $yC = 17;
-                    $gl = function($w, $h, $txt) use ($pdf) { // خلية عنوان (رمادي، خط عريض)
-                        $pdf->SetFont('aealarabiya', 'B', 10, '', true);
-                        $pdf->SetFillColor(232, 232, 232);
-                        $pdf->MultiCell($w, $h, $txt, 1, 'C', 1, 0, '', '', true, 0, false, true, $h, 'M');
-                    };
-                    $gv = function($w, $h, $txt, $ln = 0) use ($pdf) { // خلية قيمة
-                        $pdf->SetFont('aealarabiya', 'B', 11, '', true);
-                        $pdf->MultiCell($w, $h, $txt, 1, 'R', 0, $ln, '', '', true, 0, false, true, $h, 'M');
-                    };
-                    $pdf->SetXY(10, $yC);
-                    $pdf->SetX(54);
-                    if (!empty($od['telstr2'])) { // رقم التواصل الإضافي (اختياري): العميل في سطر، والهاتفان جنب بعض
-                        $gl(22, 6.5, $lbl_Cli); $gv(124, 6.5, $Cli, 1);
-                        $gl(22, 6.5, 'الهاتف');  $gv(51, 6.5, $CliPh);
-                        $gl(22, 6.5, 'هاتف إضافي'); $gv(51, 6.5, $od['telstr2'], 1);
+                    // --- بيانات العميل: لوحة رمادية فاتحة بشريط جانبي أسود (بدون جدول) ---
+                    $esc = function($t){ return htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8'); };
+                    $lblH = function($t) { return '<span style="color:#555555;font-size:9pt">'.$t.' :</span> '; };
+                    $pdf->SetFont('aealarabiya', 'B', 11.5, '', true);
+                    $pdf->setCellPaddings(0, 0, 0, 0);
+                    $addrH = max(6.5, $pdf->getStringHeight(134, 'العنوان : '.$CliAdd) + 0.5);
+                    $hPan  = 1.5 + 6.5 + $addrH + 1.5;
+                    $yC    = 17;
+                    $pdf->SetFillColor(255, 255, 255);
+                    $pdf->SetFillColor(243, 243, 243);
+                    $pdf->RoundedRect(10, $yC, 146, $hPan, 1.5, '1111', 'F', array(), array(243, 243, 243));
+                    $pdf->Rect(154.6, $yC, 1.4, $hPan, 'F', array(), array(0, 0, 0)); // شريط جانبي أسود
+                    $hasT2 = !empty($od['telstr2']); // رقم التواصل الإضافي (اختياري)
+                    $y1 = $yC + 1.5;
+                    $pdf->SetFont('aealarabiya', 'B', 12.5, '', true);
+                    if ($hasT2) {
+                        $pdf->MultiCell(60, 6.5, $lblH($lbl_Cli).'<b>'.$esc($Cli).'</b>', 0, 'R', 0, 0, 58, $y1, true, 0, true, true, 6.5, 'M');
+                        $pdf->MultiCell(40, 6.5, $lblH('الهاتف').'<b style="font-size:10pt">'.$esc($CliPh).'</b>', 0, 'R', 0, 0, 118, $y1, true, 0, true, true, 6.5, 'M');
+                        $pdf->MultiCell(40, 6.5, $lblH('إضافي').'<b style="font-size:10pt">'.$esc($od['telstr2']).'</b>', 0, 'R', 0, 1, 158, $y1, true, 0, true, true, 6.5, 'M');
                     } else {
-                        $gl(22, 6.5, $lbl_Cli); $gv(51, 6.5, $Cli);
-                        $gl(22, 6.5, 'الهاتف');  $gv(51, 6.5, $CliPh, 1);
+                        $pdf->MultiCell(98, 6.5, $lblH($lbl_Cli).'<b>'.$esc($Cli).'</b>', 0, 'R', 0, 0, 58, $y1, true, 0, true, true, 6.5, 'M');
+                        $pdf->MultiCell(40, 6.5, $lblH('الهاتف').'<b style="font-size:10pt">'.$esc($CliPh).'</b>', 0, 'R', 0, 1, 156, $y1, true, 0, true, true, 6.5, 'M');
                     }
-                    $pdf->SetFont('aealarabiya', 'B', 11, '', true);
-                    $hAdd = max(6.5, $pdf->getStringHeight(120, $CliAdd) + 1);
-                    $gl(22, $hAdd, 'العنوان'); $gv(124, $hAdd, $CliAdd, 1);
-                    $pdf->SetY($pdf->GetY() + 2);
+                    $pdf->MultiCell(138, $addrH, $lblH('العنوان').'<span style="font-size:11.5pt">'.$esc($CliAdd).'</span>', 0, 'R', 0, 1, 58, $y1 + 6.5, true, 0, true, true, $addrH, 'T');
+                    $pdf->SetY($yC + $hPan + 3);
 
                     // --- الجدول: م | المنتج | الكمية | سعر الوحدة | الخصم | الإجمالى ---
                     $pdf->SetFont('aealarabiya', 'B', 11, '', true);
