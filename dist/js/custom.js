@@ -11,6 +11,23 @@ window.telExtra = function (t2) {
 	if (!t2) return '';
 	return ' <span class="badge badge-success" style="font-size:11px">إضافي</span> <a href="tel:' + t2 + '" dir="ltr">' + t2 + '</a>';
 };
+// رابط اتصال بالرقم الأساسي؛ لو فيه رقم إضافي يظهر اختيار الرقم (SweetAlert) عند الضغط ثم يفتح الاتصال
+window.telLink = function (t1, t2, cls) {
+	var clean = function (v) { return String(v == null ? '' : v).replace(/[^0-9+]/g, ''); };
+	var a = clean(t1), b = clean(t2);
+	var c = cls ? ' class="' + cls + '"' : '';
+	if (!b) return '<a href="tel:' + t1 + '"' + c + '> ' + t1 + '</a>';
+	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px">+1</span>';
+};
+$(document).on('click', 'a.tel-pick', function (e) {
+	var t1 = $(this).attr('data-t1'), t2 = $(this).attr('data-t2');
+	if (!t2 || typeof Swal === 'undefined') return; // بدون SweetAlert يعمل الرابط العادي على الرقم الأساسي
+	e.preventDefault();
+	var btn = function (n, label) {
+		return '<a href="tel:' + n + '" dir="ltr" style="display:block;margin:8px 0;padding:12px;border:1.5px solid #bfdbfe;border-radius:10px;font-size:18px;font-weight:700;color:#1d4ed8;text-decoration:none"><i class="fas fa-phone"></i> ' + n + '<br><small style="color:#64748b;font-weight:500">' + label + '</small></a>';
+	};
+	Swal.fire({ title: 'اختر رقم الاتصال', html: btn(t1, 'الرقم الأساسي') + btn(t2, 'الرقم الإضافي'), showConfirmButton: false, showCloseButton: true });
+});
 // اظهار علامة التحميل
 function showSpinner() {
 	document.getElementById("overlay2").style.display = "flex";

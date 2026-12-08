@@ -367,7 +367,7 @@ function createOrderHeader(orderData, total) {
                     <div class="border1 rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${orderData.uname}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> <a href="tel:${orderData.telstr || ''}" class="phone-link">${orderData.telstr || ''}</a>${window.telExtra(orderData.telstr2)}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link')}</p>
                         <p class="mb-0"><strong>البريد الالكترونى:</strong><a href="mailto:${orderData.umail || ''}" class="email-link">${orderData.umail || ''}</a></p>
                     </div>
                 </div>
@@ -423,9 +423,7 @@ function createCustomerInfoSection(orderData) {
                             <div class="info-content">
                                 <div class="info-label">الهاتف</div>
                                 <div class="info-value">
-                                    <a href="tel:${orderData.telstr || ''}" class="phone-link">
-                                        ${orderData.telstr || ''}
-                                    </a>${window.telExtra(orderData.telstr2)}
+                                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link')}
                                 </div>
                             </div>
                         </div>
