@@ -4278,7 +4278,14 @@ function showOrderRejectionReasons(orderId) {
                 reasons.forEach(function (reason) {
                     $select.append($('<option>', { value: String(reason.ID), text: reason.REASON }));
                 });
+                $select.append($('<option>', { value: '__new__', text: '+ إضافة سبب جديد' }));
                 $select.val(product.REASON_ID ? String(product.REASON_ID) : '');
+                const $newBox = $('<div>', { class: 'input-group mt-2 order-rejection-newbox', css: { display: 'none' } }).append(
+                    $('<input>', { type: 'text', class: 'form-control order-rejection-newinput', placeholder: 'اكتب سبب الرفض الجديد', maxlength: 255 }),
+                    $('<div>', { class: 'input-group-append' }).append(
+                        $('<button>', { type: 'button', class: 'btn btn-success order-rejection-addbtn' }).html('<i class="fa-solid fa-plus"></i> إضافة')
+                    )
+                );
 
                 const $comment = $('<textarea>', {
                     class: 'form-control order-rejection-comment', rows: 2, placeholder: 'ملاحظات...'
@@ -4296,7 +4303,7 @@ function showOrderRejectionReasons(orderId) {
                     $('<td>', { 'data-label': 'المنتج' }).append($name),
                     $('<td>', { 'data-label': 'الحالة' }).text(statusText),
                     $('<td>', { 'data-label': 'الكمية' }).text(quantityText),
-                    $('<td>', { 'data-label': 'سبب الرفض' }).append($select),
+                    $('<td>', { 'data-label': 'سبب الرفض' }).append($('<div>', { css: { minWidth: 0 } }).append($select, $newBox)),
                     $('<td>', { 'data-label': 'ملاحظات' }).append($comment)
                 ));
                 productInputs.push({ PRO_CODE: product.PRO_CODE, $select: $select, $comment: $comment });
@@ -4304,9 +4311,38 @@ function showOrderRejectionReasons(orderId) {
 
             $table.append($head, $body);
             $content.append($style, $table);
+
+            // إضافة سبب جديد غير مسجل: يُسجَّل في قائمة الأسباب ويُضاف لكل قوائم المنتجات ويُختار للمنتج الحالي
+            $content.on('change', '.order-rejection-reason', function () {
+                const $box = $(this).closest('td').find('.order-rejection-newbox');
+                if ($(this).val() === '__new__') { $box.show(); $box.find('input').trigger('focus'); }
+                else { $box.hide(); }
+            });
+            $content.on('click', '.order-rejection-addbtn', function () {
+                const $btn = $(this), $td = $btn.closest('td'), $inp = $td.find('.order-rejection-newinput');
+                const txt = $.trim($inp.val());
+                if (!txt) { $inp.trigger('focus'); return; }
+                $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i>');
+                $.ajax({
+                    url: urlship, type: 'POST', dataType: 'json',
+                    data: { CONTROL: 'addRejectionReason', reason: txt },
+                    success: function (rs) {
+                        if (!rs || !rs.ID) { Swal.showValidationMessage('تعذر إضافة السبب'); return; }
+                        $content.find('.order-rejection-reason').each(function () {
+                            if (!$(this).find('option[value="' + rs.ID + '"]').length) {
+                                $(this).find('option[value="__new__"]').before($('<option>', { value: String(rs.ID), text: rs.REASON }));
+                            }
+                        });
+                        $td.find('.order-rejection-reason').val(String(rs.ID));
+                        $inp.val(''); $td.find('.order-rejection-newbox').hide();
+                    },
+                    error: function () { Swal.showValidationMessage('تعذر الاتصال بالخادم'); },
+                    complete: function () { $btn.prop('disabled', false).html('<i class="fa-solid fa-plus"></i> إضافة'); }
+                });
+            });
             Swal.fire({
                 title: 'أسباب رفض منتجات أمر البيع',
-                html: $content,
+                html: $content[0], // عنصر DOM نفسه: مع jQuery يستنسخه SweetAlert2 فتضيع الأحداث والأسباب المختارة مسبقًا
                 width: 'min(1000px, calc(100vw - 24px))',
                 showCancelButton: true,
                 confirmButtonText: 'حفظ الأسباب',
@@ -4323,8 +4359,8 @@ function showOrderRejectionReasons(orderId) {
                         const product = productInputs[items.length];
 
                         const reasonId = select ? String(select.value || '').trim() : '';
-                        if (!reasonId) {
-                            Swal.showValidationMessage('اختر سبب الرفض لكل المنتجات المعروضة');
+                        if (!reasonId || reasonId === '__new__') {
+                            Swal.showValidationMessage(reasonId === '__new__' ? 'اكتب السبب الجديد ثم اضغط إضافة' : 'اختر سبب الرفض لكل المنتجات المعروضة');
                             if (select) select.focus();
                             return false;
                         }
