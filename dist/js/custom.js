@@ -2632,8 +2632,11 @@ window.AppBusy = (function () {
 			});
 		}
 		if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function' || Swal.__busyThen) { return; }
-		var prevFire = Swal.fire;
+		var prevFire = Swal.fire, curTok = null;
+		// تحرير المؤشر عند فتح نافذة جديدة (نوافذ متتالية: التالي يظهر وينتظر المستخدم ولا يجوز أن يبقى المؤشر فوقه)
+		function releaseTok(t) { if (t && !t.rel) { t.rel = true; AppBusy.hide(); } }
 		Swal.fire = function () {
+			releaseTok(curTok);
 			var inst = prevFire.apply(this, arguments);
 			try {
 				if (inst && typeof inst.then === 'function') {
@@ -2644,14 +2647,17 @@ window.AppBusy = (function () {
 							// الإلغاء/الإغلاق بدون تأكيد: لا حاجة لمؤشر
 							if (!res || !(res.isConfirmed || res.isDenied)) { return f(res); }
 							AppBusy.show();
+							var tok = {rel: false};
 							return new Promise(function (resolve, reject) {
 								requestAnimationFrame(function () {
 									setTimeout(function () {
 										var out;
+										curTok = tok;
 										try { out = f(res); }
-										catch (e) { setTimeout(AppBusy.hide, 0); reject(e); return; }
+										catch (e) { curTok = null; setTimeout(function () { releaseTok(tok); }, 0); reject(e); return; }
+										curTok = null; // التحرير عند فتح نافذة جديدة يحدث أثناء التنفيذ المتزامن أعلاه
 										resolve(out);
-										Promise.resolve(out).then(function () { setTimeout(AppBusy.hide, 0); }, function () { setTimeout(AppBusy.hide, 0); });
+										Promise.resolve(out).then(function () { setTimeout(function () { releaseTok(tok); }, 0); }, function () { setTimeout(function () { releaseTok(tok); }, 0); });
 									}, 0);
 								});
 							});
