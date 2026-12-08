@@ -19,15 +19,28 @@ window.telLink = function (t1, t2, cls) {
 	if (!b) return '<a href="tel:' + t1 + '"' + c + '> ' + t1 + '</a>';
 	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px" dir="ltr" title="يوجد رقم إضافي">+1</span>';
 };
-$(document).on('click', 'a.tel-pick', function (e) {
-	var t1 = $(this).attr('data-t1'), t2 = $(this).attr('data-t2');
-	if (!t2 || typeof Swal === 'undefined') return; // بدون SweetAlert يعمل الرابط العادي على الرقم الأساسي
-	e.preventDefault();
-	var btn = function (n, label) {
-		return '<a href="tel:' + n + '" dir="ltr" style="display:block;margin:8px 0;padding:12px;border:1.5px solid #bfdbfe;border-radius:10px;font-size:18px;font-weight:700;color:#1d4ed8;text-decoration:none"><i class="fas fa-phone"></i> ' + n + '<br><small style="color:#64748b;font-weight:500">' + label + '</small></a>';
-	};
-	Swal.fire({ title: 'اختر رقم الاتصال', html: btn(t1, 'الرقم الأساسي') + btn(t2, 'الرقم الإضافي'), showConfirmButton: false, showCloseButton: true });
-});
+(function () {
+	var css = '.telpick-popup{border-radius:20px!important;padding:18px 16px 16px!important;width:min(92vw,380px)!important;direction:rtl}'
+		+ '.telpick-popup .swal2-title{font-size:16px!important;color:#64748b!important;font-weight:600!important;padding:0 0 10px!important;margin:0!important}'
+		+ '.telpick-popup .swal2-html-container{margin:0!important;padding:0!important}'
+		+ '.telpick-popup .swal2-close{font-size:26px!important;color:#94a3b8!important;outline:0!important;box-shadow:none!important;background:transparent!important}'
+		+ '.telpick-row{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:14px;border:1.5px solid #e2e8f0;background:#fff;text-decoration:none!important;color:#0f172a!important;text-align:right}'
+		+ '.telpick-row.main{border-color:#1d4ed8;background:#eff6ff}'
+		+ '.telpick-ic{flex:0 0 44px;height:44px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}'
+		+ '.telpick-tx{flex:1;min-width:0}'
+		+ '.telpick-num{display:block;direction:ltr;text-align:right;font-size:20px;font-weight:800;letter-spacing:.5px}'
+		+ '.telpick-lb{display:block;font-size:12.5px;color:#64748b;margin-top:1px}';
+	$(document).on('click', 'a.tel-pick', function (e) {
+		var t1 = $(this).attr('data-t1'), t2 = $(this).attr('data-t2');
+		if (!t2 || typeof Swal === 'undefined') return; // بدون SweetAlert يعمل الرابط العادي على الرقم الأساسي
+		e.preventDefault();
+		if (!document.getElementById('telpick-css')) { $('head').append('<style id="telpick-css">' + css + '</style>'); }
+		var row = function (n, label, cls) {
+			return '<a href="tel:' + n + '" class="telpick-row ' + cls + '"><span class="telpick-ic"><i class="fas fa-phone"></i></span><span class="telpick-tx"><span class="telpick-num">' + n + '</span><span class="telpick-lb">' + label + '</span></span></a>';
+		};
+		Swal.fire({ title: 'اختر الرقم للاتصال', html: row(t1, 'الرقم الأساسي', 'main') + row(t2, 'الرقم الإضافي', ''), showConfirmButton: false, showCloseButton: true, customClass: { popup: 'telpick-popup' } });
+	});
+})();
 // اظهار علامة التحميل
 function showSpinner() {
 	document.getElementById("overlay2").style.display = "flex";
