@@ -2135,9 +2135,11 @@ class Order_tbl {
 	
 	        // جلب قائمة أسباب الرفض المتاحة
 	        $stmt = $this->conn->query("
-	            SELECT ID, REASON
-	            FROM reasons_data
-	            ORDER BY ID
+	            SELECT R.ID, R.REASON, COUNT(F.REASON_ID) AS USED
+	            FROM reasons_data R
+	            LEFT JOIN reasons_for_product_rejection F ON F.REASON_ID = R.ID
+	            GROUP BY R.ID, R.REASON
+	            ORDER BY USED DESC, R.ID
 	        ");
 	
 	        $reasons = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -2181,7 +2183,13 @@ class Order_tbl {
 	        ");
 	        $stmt->execute([$orderId]);
 	        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-	        $reasonsStmt = $this->conn->query("SELECT ID, REASON FROM reasons_data ORDER BY ID");
+	        $reasonsStmt = $this->conn->query("
+	            SELECT R.ID, R.REASON, COUNT(F.REASON_ID) AS USED
+	            FROM reasons_data R
+	            LEFT JOIN reasons_for_product_rejection F ON F.REASON_ID = R.ID
+	            GROUP BY R.ID, R.REASON
+	            ORDER BY USED DESC, R.ID
+	        ");
 	        return ['status' => true, 'products' => $products, 'reasons' => $reasonsStmt->fetchAll(PDO::FETCH_ASSOC)];
 	    } catch (\Throwable $e) {
 	        error_log('getOrderRejectionReasons: ' . $e->getMessage());
