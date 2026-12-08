@@ -1538,7 +1538,7 @@ $(document).on("click","#btnAddNewOrder",function(){
 				
 				cookArr["shipDate"]= shippDate;
             }
-        })
+        });
 		// رقم التواصل الإضافي: يُحتفظ به لو نفس العميل وليس هو الرقم الأساسي الجديد، وإلا يُمسح
 		(function(){
 			var prev = null;
