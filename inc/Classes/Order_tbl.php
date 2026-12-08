@@ -2002,19 +2002,30 @@ class Order_tbl {
 	        | حفظ أسباب الرفض القديمة في سجل الأمر قبل تفريغها
 	        |------------------------------------------
 	        */
+	        // كل منتج مرفوض أو مسلَّم جزئيًا (حتى لو بلا سبب مسجل) أو له سبب مسجل، قبل تصفير حالات المنتجات
 	        $stmtOld = $this->conn->prepare("
-	        	SELECT COALESCE(NULLIF(POV.PRO_NAME, ''), PR.PRO_NAME, RFP.PRO_CODE) AS PNAME, R.REASON, RFP.`COMMENT`
-	        	FROM reasons_for_product_rejection RFP
+	        	SELECT OP.PRO_CODE,
+	        		COALESCE(NULLIF(POV.PRO_NAME, ''), PR.PRO_NAME, OP.PRO_CODE) AS PNAME,
+	        		OP.PRO_STATUSE, OP.QTY, OP.DELIVERED_QTY,
+	        		RFP.REASON_ID, R.REASON, RFP.`COMMENT`
+	        	FROM order_product OP
+	        	LEFT JOIN reasons_for_product_rejection RFP ON RFP.ORDER_ID = OP.ORDER_ID AND RFP.PRO_CODE = OP.PRO_CODE
 	        	LEFT JOIN reasons_data R ON R.ID = RFP.REASON_ID
-	        	LEFT JOIN PRODUCT_CODES PC ON PC.PRO_CODE = RFP.PRO_CODE
+	        	LEFT JOIN PRODUCT_CODES PC ON PC.PRO_CODE = OP.PRO_CODE
 	        	LEFT JOIN PRODUCTS PR ON PR.PRO_ID = PC.PRODUCT_ID
-	        	LEFT JOIN PRODUCT_OPTIONS_VIEW POV ON POV.PRO_CODE = RFP.PRO_CODE
-	        	WHERE RFP.ORDER_ID = ?
+	        	LEFT JOIN PRODUCT_OPTIONS_VIEW POV ON POV.PRO_CODE = OP.PRO_CODE
+	        	WHERE OP.ORDER_ID = ? AND (OP.PRO_STATUSE IN ('partial', 'rejected') OR RFP.ID IS NOT NULL)
+	        	ORDER BY OP.PRO_CODE
 	        ");
 	        $stmtOld->execute([$orderId]);
 	        $oldParts = array();
 	        foreach ($stmtOld->fetchAll(PDO::FETCH_ASSOC) as $r) {
-	        	$oldParts[] = trim($r['PNAME']) . ': ' . trim((string)$r['REASON']) . (trim((string)$r['COMMENT']) !== '' ? ' (' . trim($r['COMMENT']) . ')' : '');
+	        	$st  = ($r['PRO_STATUSE'] === 'partial') ? 'تسليم جزئي' : (($r['PRO_STATUSE'] === 'rejected') ? 'مرفوض' : (string)$r['PRO_STATUSE']);
+	        	$why = trim((string)$r['REASON']);
+	        	if ($why === '') { $why = ($r['REASON_ID'] === null) ? 'لم يُسجَّل سبب' : 'سبب غير موجود في القائمة (رقم ' . (int)$r['REASON_ID'] . ')'; }
+	        	$line = 'المنتج: ' . trim($r['PNAME']) . ' [' . $r['PRO_CODE'] . '] - ' . $st . ' (المطلوب ' . (float)$r['QTY'] . ($r['DELIVERED_QTY'] !== null ? '، المسلَّم ' . (float)$r['DELIVERED_QTY'] : '') . ') - السبب: ' . $why;
+	        	if (trim((string)$r['COMMENT']) !== '') { $line .= ' - ملاحظة: ' . trim($r['COMMENT']); }
+	        	$oldParts[] = $line;
 	        }
 	        
 	        /*
@@ -2118,7 +2129,8 @@ class Order_tbl {
 	        */
 	        $newAttempt = $attemptReady ? $curAttempt + 1 : 0;
 	        $logStr = "تم تحديث امر البيع من قبل ".$userGroup."* المستخدم قام بإعادة شحن امر البيع" . ($newAttempt ? " (محاولة رقم ".$newAttempt.")" : "") . " وتحويله الى : ".$exName;
-	        if ($oldParts) { $logStr .= " * أسباب الرفض في المحاولة السابقة -> " . implode(' | ', $oldParts); }
+	        // كل منتج في نقطة مستقلة في سجل الأمر (الشاشة تقسم النص عند علامة *)
+	        if ($oldParts) { $logStr .= " * أسباب الرفض في المحاولة السابقة :" . " * " . implode(" * ", array_map(function ($x) { return str_replace('*', '', $x); }, $oldParts)); }
 		                   
 	        $stmtLog = $this->conn->prepare("
 	            INSERT INTO orders_log (
