@@ -301,14 +301,13 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $pdf->MultiCell(138, $addrH, $lblH('العنوان').'<span style="font-size:11.5pt">'.$esc($CliAdd).'</span>', 0, 'R', 0, 1, 58, $y1 + 6.5, true, 0, true, true, $addrH, 'T');
                     $pdf->SetY($yC + $hPan + 3);
 
-                    // --- الجدول: م | المنتج | الكمية | سعر الوحدة | الخصم | الإجمالى ---
+                    // --- الجدول: المنتج | الكمية | سعر الوحدة | الخصم | الإجمالى ---
                     $pdf->SetFont('aealarabiya', 'B', 11, '', true);
                     $pdf->setCellMargins(0, 0, 0, 0);
                     $pdf->setCellPaddings(1, 0, 1, 0);
                     $pdf->SetFillColor(0, 0, 0);
                     $pdf->SetTextColor(255, 255, 255);
-                    $pdf->MultiCell(8 , 8, 'م'         , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
-                    $pdf->MultiCell(44, 8, $lblproduct , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
+                    $pdf->MultiCell(52, 8, $lblproduct , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
                     $pdf->MultiCell(6 , 8, ''          , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M'); // عمود علامة (بدون عنوان)
                     $pdf->MultiCell(16, 8, $lblqty     , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
                     $pdf->MultiCell(26, 8, $lblprice   , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
@@ -319,7 +318,6 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
 
                     $pdf->SetFont('aealarabiya', 'B', 11, '', true);
                     $shipNum = (float)$od['shipval']; // رقم خام للحساب (التنسيق بفواصل الآلاف كان يكسر الإجمالى)
-                    $rowNo   = 0;
                     foreach($op as $oProVal){
                         if(isset($oProVal['OPTION_TEXT']) && count($oProVal['OPTION_TEXT']) > 0){
                             $Proname = $oProVal['PRO_NAME']. " | " . implode( " | ",$oProVal['OPTION_TEXT']);
@@ -333,18 +331,17 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                         $total         = (($price-$discount) * $qty);
                         $invoVal       = ($invoVal+$total);
                         $totalval      = ($invoVal + $shipNum);
-                        $rowNo++;
                         $yRow = $pdf->GetY();
-                        $pdf->MultiCell(8 , 8, $rowNo                    , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(44, 8, $product                  , 'B', 'R', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(6 , 8, ''                        , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
+                        $rowH = max(8, $pdf->getStringHeight(50, $product) + 1.5); // ارتفاع الصف يكبر لو اسم المنتج طويل ليظهر كاملا
+                        $pdf->MultiCell(52, $rowH, $product                  , 'B', 'R', 0, 0, '', '', true, 0, false, true, $rowH, 'M');
+                        $pdf->MultiCell(6 , $rowH, ''                        , 'B', 'C', 0, 0, '', '', true, 0, false, true, $rowH, 'M');
                         if ($qty > 1) { // دائرة سوداء للصف اللي كميته أكبر من 1 (مركز العمود: 109مم من اليمين = 101مم من اليسار)
-                            $pdf->Circle(101, $yRow + 4, 1.7, 0, 360, 'F', array(), array(0, 0, 0));
+                            $pdf->Circle(101, $yRow + $rowH / 2, 1.7, 0, 360, 'F', array(), array(0, 0, 0));
                         }
-                        $pdf->MultiCell(16, 8, number_format($qty,0)     , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(26, 8, number_format($price,2)   , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(20, 8, number_format($discount,2), 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(26, 8, number_format($total,2)   , 'B', 'C', 0, 1, '', '', true, 0, false, true, 8, 'M');
+                        $pdf->MultiCell(16, $rowH, number_format($qty,0)     , 'B', 'C', 0, 0, '', '', true, 0, false, true, $rowH, 'M');
+                        $pdf->MultiCell(26, $rowH, number_format($price,2)   , 'B', 'C', 0, 0, '', '', true, 0, false, true, $rowH, 'M');
+                        $pdf->MultiCell(20, $rowH, number_format($discount,2), 'B', 'C', 0, 0, '', '', true, 0, false, true, $rowH, 'M');
+                        $pdf->MultiCell(26, $rowH, number_format($total,2)   , 'B', 'C', 0, 1, '', '', true, 0, false, true, $rowH, 'M');
                     }
 
                     // --- الإجماليات تحت أعمدة (الخصم/الإجمالى) + خدمة العملاء بإطار: تثبيت أسفل الصفحة ---
