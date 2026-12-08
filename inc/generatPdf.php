@@ -175,7 +175,7 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                 foreach($dataRQ['PRINT'] as $orderVal){
                     $pdf->setPrintHeader(false);   // الشعار والبيانات داخل الشريط الجانبي
                     $pdf->setPrintFooter(false);
-                    $pdf->setMargins(10, 10, 54);  // مساحة المحتوى = 146مم، والـ 54مم اليمنى للشريط الجانبي
+                    $pdf->setMargins(10, 10, 56);  // مساحة المحتوى = 144مم، واليمنى للشريط الجانبي
                     $pdf->setAutoPageBreak(true, 8);
                     addPageSetting($pdf);
                     $od= $orderVal['orderData'];
@@ -227,61 +227,79 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
 					//    $barcodeStyle,
 					//   'N'
 					//);	
-                    // ===== تصميم الفاتورة: شريط جانبي رمادي فاتح + جدول بحدود سوداء (مناسب للطباعة بالأبيض والأسود) =====
+                    // ===== تصميم الفاتورة (أبيض وأسود): شريط جانبي رمادي فاتح + عنوان + جدول بترويسة سوداء =====
                     $pdf->SetTextColor(0, 0, 0);
                     $pdf->SetDrawColor(0, 0, 0);
-                    // الشريط الجانبي (يمين الصفحة): من x=166 إلى 210
-                    $pdf->Rect(166, 0, 44, 148, 'F', array(), array(236, 236, 236));
-                    $pdf->SetLineStyle(array('width' => 0.5, 'color' => array(0, 0, 0)));
-                    $pdf->Line(166, 0, 166, 148);
-                    // الشعار (في الوضع RTL قيمة x لـ Image هي الحافة اليمنى)
-                    $pdf->Image(K_PATH_IMAGES.$imgpath, 206, 6, 38, 0, '', '', '', false, 300);
-                    $pdf->SetFont('aealarabiya', 'B', 13, '', true);
-                    $pdf->MultiCell(38, 8, 'خط : '.$ZName, 0, 'C', 0, 1, 3, 26, true, 0, false, true, 8, 'M');
+                    $pdf->SetLineStyle(array('width' => 0.3, 'color' => array(0, 0, 0)));
+                    // --- الشريط الجانبي (يمين الصفحة): x من 168 إلى 210 ---
+                    $pdf->Rect(168, 0, 42, 148, 'F', array(), array(238, 238, 238));
+                    $pdf->SetLineStyle(array('width' => 0.6, 'color' => array(0, 0, 0)));
+                    $pdf->Line(168, 0, 168, 148);
+                    $pdf->Image(K_PATH_IMAGES.$imgpath, 206, 7, 34, 0, '', '', '', false, 300); // RTL: x = الحافة اليمنى
+                    // خط السير داخل مستطيل أسود (SetFillColor الوسيط يتفادى تجاهل TCPDF للون بعد Rect بلون تعبئة)
+                    $pdf->RoundedRect(172, 27, 34, 9, 1.5, '1111', 'F', array(), array(0, 0, 0));
+                    $pdf->SetTextColor(255, 255, 255);
+                    $pdf->SetFont('aealarabiya', 'B', 12, '', true);
+                    $pdf->setCellPaddings(1, 1, 1, 1);
+                    $pdf->MultiCell(34, 9, 'خط : '.$ZName, 0, 'C', 0, 1, 4, 27, true, 0, false, true, 9, 'M');
+                    $pdf->SetTextColor(0, 0, 0);
                     if($exchange){
                         $pdf->SetFont('aealarabiya', 'B', 11, '', true);
-                        $pdf->MultiCell(38, 7, '{(استبـــدال)}', 0, 'C', 0, 1, 3, '', true, 0, false, true, 7, 'M');
+                        $pdf->MultiCell(34, 7, '{(استبـــدال)}', 0, 'C', 0, 1, 4, 38, true, 0, false, true, 7, 'M');
                         $pdf->SetFont('msungstdlight', 'B', 8, '', true);
-                        $pdf->MultiCell(38, 5, 'EX:'.$exchange, 0, 'C', 0, 1, 3, '', true, 0, false, true, 5, 'M');
+                        $pdf->MultiCell(34, 5, 'EX:'.$exchange, 0, 'C', 0, 1, 4, 45, true, 0, false, true, 5, 'M');
                     }
-                    // QR الأمر (إحداثياته عادية: من اليسار)
+                    // QR الأمر (إحداثياته عادية من اليسار؛ نخلي الهامش الأيمن 0 وإلا يقص TCPDF حجمه)
                     $pdf->setRTL(false);
-                    $pdf->setRightMargin(0); // وإلا يقص TCPDF حجم الـ QR لأنه خارج هامش المحتوى
-                    $pdf->write2DBarcode($oid, 'QRCODE,M', 170, 38, 36, 36, array('border' => 0, 'padding' => 0, 'fgcolor' => array(0, 0, 0), 'bgcolor' => false), 'N');
-                    $pdf->setRightMargin(54);
+                    $pdf->setRightMargin(0);
+                    $pdf->write2DBarcode($oid, 'QRCODE,M', 173, 52, 32, 32, array('border' => 0, 'padding' => 0, 'fgcolor' => array(0, 0, 0), 'bgcolor' => false), 'N');
+                    $pdf->setRightMargin(56);
                     $pdf->setRTL(true);
                     $pdf->SetFont('msungstdlight', 'B', 8, '', true);
-                    $pdf->MultiCell(38, 5, 'OR:'.$oid, 0, 'C', 0, 1, 3, 76, true, 0, false, true, 5, 'M');
+                    $pdf->MultiCell(34, 5, 'OR:'.$oid, 0, 'C', 0, 1, 4, 85, true, 0, false, true, 5, 'M');
+                    // المسوق أسفل الشريط
+                    $pdf->SetLineStyle(array('width' => 0.3, 'color' => array(0, 0, 0)));
+                    $pdf->Line(172, 112, 206, 112);
                     $pdf->SetFont('aealarabiya', 'B', 10, '', true);
-                    $pdf->MultiCell(38, 6, $lbl_oBy, 0, 'C', 0, 1, 3, 92, true, 0, false, true, 6, 'M');
-                    $pdf->SetFont('aealarabiya', '', 10, '', true);
-                    $pdf->MultiCell(38, 6, $oBy, 0, 'C', 0, 1, 3, '', true, 0, false, true, 6, 'T');
+                    $pdf->MultiCell(34, 6, $lbl_oBy, 0, 'C', 0, 1, 4, 114, true, 0, false, true, 6, 'M');
+                    $pdf->SetFont('aealarabiya', 'B', 12, '', true);
+                    $pdf->MultiCell(34, 7, $oBy, 0, 'C', 0, 1, 4, '', true, 0, false, true, 7, 'T');
 
-                    // ===== بيانات العميل =====
-                    $pdf->SetFont('aealarabiya', 'B', 11, '', true);
-                    $pdf->SetFillColor(246, 246, 246);
-                    $pdf->setCellPaddings(2, 1, 2, 1);
+                    // --- عنوان الفاتورة ---
+                    $pdf->SetFont('aealarabiya', 'B', 20, '', true);
+                    $pdf->setCellPaddings(0, 0, 0, 0);
+                    $pdf->MultiCell(146, 11, 'فاتورة بيع', 0, 'R', 0, 1, 56, 8, true, 0, false, true, 11, 'M');
+                    $pdf->SetLineStyle(array('width' => 0.9, 'color' => array(0, 0, 0)));
+                    $pdf->Line(10, 21, 156, 21);
+
+                    // --- بيانات العميل داخل إطار بحواف مستديرة ---
                     $custTxt  = $lbl_Cli." : ".$Cli."\n";
                     $custTxt .= $lbl_CliPh." : ".$CliPh;
-                    if (!empty($od['telstr2'])) { $custTxt .= "     |     هاتف إضافي : ".$od['telstr2']; } // رقم التواصل الإضافي (اختياري)
+                    if (!empty($od['telstr2'])) { $custTxt .= "      |      هاتف إضافي : ".$od['telstr2']; } // رقم التواصل الإضافي (اختياري)
                     $custTxt .= "\n".$lbl_CliAdd." : ".$CliAdd;
-                    $pdf->SetLineStyle(array('width' => 0.3, 'color' => array(0, 0, 0)));
-                    $pdf->MultiCell(146, 20, $custTxt, 1, 'R', 1, 1, '', 10, true, 0, false, true, 0, 'T');
-                    $pdf->Ln(3);
+                    $pdf->SetFont('aealarabiya', 'B', 12, '', true);
+                    $pdf->setCellPaddings(3, 2, 3, 2);
+                    $hCust = $pdf->getStringHeight(146, $custTxt) + 2;
+                    $pdf->SetLineStyle(array('width' => 0.4, 'color' => array(0, 0, 0)));
+                    $pdf->RoundedRect(10, 25, 146, $hCust, 2, '1111', 'D');
+                    $pdf->MultiCell(146, $hCust, $custTxt, 0, 'R', 0, 1, 56, 25, true, 0, false, true, 0, 'T');
+                    $pdf->SetY(25 + $hCust + 4);
 
-                    // ===== الجدول: المنتج ثم الكمية ثم سعر الوحدة ثم الخصم ثم الإجمالى =====
+                    // --- الجدول: المنتج ثم الكمية ثم سعر الوحدة ثم الخصم ثم الإجمالى ---
                     $pdf->SetFont('aealarabiya', 'B', 11, '', true);
                     $pdf->setCellMargins(0, 0, 0, 0);
                     $pdf->setCellPaddings(1, 0, 1, 0);
-                    $pdf->SetFillColor(222, 222, 222);
-                    $pdf->SetLineStyle(array('width' => 0.3, 'color' => array(0, 0, 0)));
-                    $pdf->MultiCell(56, 9, $lblproduct , 1, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
-                    $pdf->MultiCell(16, 9, $lblqty     , 1, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
-                    $pdf->MultiCell(26, 9, $lblprice   , 1, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
-                    $pdf->MultiCell(22, 9, $lbldiscount, 1, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
-                    $pdf->MultiCell(26, 9, $lblTotal   , 1, 'C', 1, 1, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->SetFillColor(0, 0, 0);
+                    $pdf->SetTextColor(255, 255, 255);
+                    $pdf->MultiCell(58, 9, $lblproduct , 0, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->MultiCell(16, 9, $lblqty     , 0, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->MultiCell(26, 9, $lblprice   , 0, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->MultiCell(20, 9, $lbldiscount, 0, 'C', 1, 0, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->MultiCell(26, 9, $lblTotal   , 0, 'C', 1, 1, '', '', true, 0, false, true, 9, 'M');
+                    $pdf->SetTextColor(0, 0, 0);
+                    $pdf->SetLineStyle(array('width' => 0.2, 'color' => array(0, 0, 0)));
 
-                    $pdf->SetFont('aealarabiya', 'B', 10, '', true);
+                    $pdf->SetFont('aealarabiya', 'B', 11, '', true);
                     $shipNum = (float)$od['shipval']; // رقم خام للحساب (التنسيق بفواصل الآلاف كان يكسر الإجمالى)
                     foreach($op as $oProVal){
                         if(isset($oProVal['OPTION_TEXT']) && count($oProVal['OPTION_TEXT']) > 0){
@@ -296,30 +314,31 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                         $total         = (($price-$discount) * $qty);
                         $invoVal       = ($invoVal+$total);
                         $totalval      = ($invoVal + $shipNum);
-                        $pdf->MultiCell(56, 8, $product , 1, 'R', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(16, 8, number_format($qty,2)     , 1, 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(26, 8, number_format($price,2)   , 1, 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(22, 8, number_format($discount,2), 1, 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(26, 8, number_format($total,2)   , 1, 'C', 0, 1, '', '', true, 0, false, true, 8, 'M');
+                        $pdf->MultiCell(58, 9, $product , 'B', 'R', 0, 0, '', '', true, 0, false, true, 9, 'M');
+                        $pdf->MultiCell(16, 9, number_format($qty,0)     , 'B', 'C', 0, 0, '', '', true, 0, false, true, 9, 'M');
+                        $pdf->MultiCell(26, 9, number_format($price,2)   , 'B', 'C', 0, 0, '', '', true, 0, false, true, 9, 'M');
+                        $pdf->MultiCell(20, 9, number_format($discount,2), 'B', 'C', 0, 0, '', '', true, 0, false, true, 9, 'M');
+                        $pdf->MultiCell(26, 9, number_format($total,2)   , 'B', 'C', 0, 1, '', '', true, 0, false, true, 9, 'M');
                     }
-                    $pdf->Ln(3);
 
-                    // ===== الإجماليات (يسار) + بيانات خدمة العملاء (يمين) =====
-                    $yT = $pdf->GetY();
+                    // --- الإجماليات (يسار) + بيانات خدمة العملاء (يمين): تثبيت أسفل الصفحة لتوازن الشكل ---
+                    $yT = max($pdf->GetY() + 5, 100);
                     $pdf->SetFont('aealarabiya', 'B', 9, '', true);
                     $pdf->setCellPaddings(1, 1, 1, 1);
-                    $pdf->MultiCell(74, 22, $customerserv."\n".$customPhone."\n".$customEndText, 0, 'C', 0, 0, '', $yT, true, 0, false, true, 22, 'T');
-                    $pdf->SetFont('aealarabiya', 'B', 11, '', true);
+                    $pdf->SetLineStyle(array('width' => 0.3, 'color' => array(0, 0, 0)));
+                    $pdf->MultiCell(72, 24, $customerserv."\n".$customPhone."\n".$customEndText, 0, 'C', 0, 0, 56, $yT, true, 0, false, true, 24, 'T');
+                    $pdf->SetFont('aealarabiya', 'B', 12, '', true);
                     $pdf->setCellPaddings(2, 1, 2, 1);
                     $pdf->MultiCell(34, 8, $lblinval, 'B', 'R', 0, 0, 128, $yT, true, 0, false, true, 8, 'M');
-                    $pdf->MultiCell(38, 8, number_format($invoVal,2), 'B', 'L', 0, 1, 162, $yT, true, 0, false, true, 8, 'M');
+                    $pdf->MultiCell(40, 8, number_format($invoVal,2), 'B', 'L', 0, 1, 162, $yT, true, 0, false, true, 8, 'M');
                     $pdf->MultiCell(34, 8, $lblship, 'B', 'R', 0, 0, 128, $yT+8, true, 0, false, true, 8, 'M');
-                    $pdf->MultiCell(38, 8, number_format($shipNum,2), 'B', 'L', 0, 1, 162, $yT+8, true, 0, false, true, 8, 'M');
-                    $pdf->SetFont('aealarabiya', 'B', 13, '', true);
-                    $pdf->SetFillColor(222, 222, 222);
-                    $pdf->SetLineStyle(array('width' => 0.6, 'color' => array(0, 0, 0)));
-                    $pdf->MultiCell(34, 10, $lblTotal, 1, 'R', 1, 0, 128, $yT+17, true, 0, false, true, 10, 'M');
-                    $pdf->MultiCell(38, 10, number_format($totalval,2), 1, 'L', 1, 1, 162, $yT+17, true, 0, false, true, 10, 'M');
+                    $pdf->MultiCell(40, 8, number_format($shipNum,2), 'B', 'L', 0, 1, 162, $yT+8, true, 0, false, true, 8, 'M');
+                    $pdf->SetFont('aealarabiya', 'B', 14, '', true);
+                    $pdf->SetFillColor(0, 0, 0);
+                    $pdf->SetTextColor(255, 255, 255);
+                    $pdf->MultiCell(34, 11, $lblTotal, 0, 'R', 1, 0, 128, $yT+17, true, 0, false, true, 11, 'M');
+                    $pdf->MultiCell(40, 11, number_format($totalval,2), 0, 'L', 1, 1, 162, $yT+17, true, 0, false, true, 11, 'M');
+                    $pdf->SetTextColor(0, 0, 0);
                     $pdf->SetLineStyle(array('width' => 0.2, 'color' => array(0, 0, 0)));
                     $pdf->SetFillColor(220, 255, 220);
                 }
