@@ -234,6 +234,8 @@
 
 أنواع المرجع في `journal_entries.reference_type`: `COURIER_DELIVERY COURIER_COLLECTION DELIVERY_PAYOUT MARKETER_PAYOUT COURIER_SALES_RETURN SHIPPING_SHORTAGE INVENTORY_SCRAP DIRECT_SALE DIRECT_SALE_PAYMENT SALES_RETURN SALES_RETURN_PAYMENT OPENING_CASH OPENING_BALANCE JOURNAL_REVERSE`.
 
+**إعادة شحن الأمر المرفوض (`Order_tbl::resetOrder`)**: الموظف يختار الحالة (EXISTS_ID ∈ 1,2,3,4,7؛ حالة الأمر من `order_exists.STA_ID`). تبدأ محاولة جديدة: `orders.ATTEMPT_NO += 1` و`ATTEMPT_STARTED_AT = NOW()` و`SALE_ENTRY_ID = NULL` (ملف `PHASE1J_ORDER_ATTEMPT.sql`)، والقيود القديمة لا تُمس. حاجز «تحصيل مكرر» في `courierCollection` وbackfill يعدّ فقط قيود `COURIER_COLLECTION` التي `created_at` بعد `ATTEMPT_STARTED_AT`، ووصف القيد يأخذ «(محاولة N)» من الثانية. قيد التجهيز (7) يتحقق من الرصيد المتاح. أسباب الرفض القديمة تُحفظ نصًا في `orders_log` ثم تُفرَّغ، ويُعاد حساب `partners_balance` للأمر. الكود يعمل بدون الملف (سلوك قديم).
+
 **الحسابات الأساسية (`account_settings`)**: 1110 الصندوق، 1200 العملاء، 1300 المخزون، 1400 البنوك، 1510 عهدة المندوبين (معرَّف في الإعدادات `DELIVERY_CUSTODY` ولم أجد قيدًا يستخدمه في `AccountingEvents`)، 1520 مستحق من شركات الشحن، 2100 الموردون، 2210/2220/2230 عمولات مستحقة (مندوبين/مسوقين/وسطاء)، 2240 مستحق لشركات الشحن، 3300 أرصدة افتتاحية، 4100 مبيعات، 4200 إيراد الشحن، 4300 إيرادات أخرى، 4310 مكاسب الجرد، 4320 فروق تقييم العجز، 5100 تكلفة البضاعة، 5200 مرتبات، 5300 مصروفات التشغيل، 5700 عمولات المندوبين، 5710 عمولات المسوقين، 5720 رسوم شركات الشحن، 5800 خسائر الهالك، 5900 مصروفات أخرى.
 
 **الازدواجية الحالية**: القديم (`partners_balance` + `financial_transactions`) والجديد (الأستاذ) يعملان معًا؛ `system_flags.BALANCE_SOURCE` يحدد مصدر عرض الأرصدة (افتراضي `legacy`). إيقاف الكتابة في القديم بعد فترة تشغيل مزدوج بفروق صفرية.

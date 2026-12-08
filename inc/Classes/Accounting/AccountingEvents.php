@@ -34,6 +34,23 @@ class AccountingEvents {
 	protected function getCurrentBranchId(): int{
 	    return (int)$_SESSION['BRANCH_ID'];
 	}
+
+	// أعمدة محاولات الشحن (PHASE1J_ORDER_ATTEMPT.sql): إن لم تُنفَّذ بعد يعمل الكود بالسلوك القديم
+	protected static $attemptReady = null;
+	protected function attemptCols(string $alias = 'o'): string{
+	    if (self::$attemptReady === null) {
+	        $q = $this->db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME IN ('ATTEMPT_NO','ATTEMPT_STARTED_AT')");
+	        self::$attemptReady = ((int)$q->fetchColumn() === 2);
+	    }
+	    return self::$attemptReady
+	        ? ", $alias.ATTEMPT_NO, $alias.ATTEMPT_STARTED_AT"
+	        : ", 1 AS ATTEMPT_NO, NULL AS ATTEMPT_STARTED_AT";
+	}
+	// لاحقة وصف القيد: "(محاولة N)" من المحاولة الثانية فصاعدًا
+	protected function attemptLabel(array $order): string{
+	    $n = (int)($order['ATTEMPT_NO'] ?? 1);
+	    return $n > 1 ? ' (محاولة ' . $n . ')' : '';
+	}
 	
 	// جلب بيانات أمر البيع
 	protected function getSalesOrder(int $orderId): array{
@@ -86,7 +103,7 @@ class AccountingEvents {
 	protected function getCourierOrder(int $orderId): array{
 	    $stmt = $this->db->prepare("
 	        SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.ORDER_TYPE_ID, o.ORDER_STATUS,
-	               o.SHIPPING_VAL, o.SHIPP_PAYMENT, o.SALE_ENTRY_ID,
+	               o.SHIPPING_VAL, o.SHIPP_PAYMENT, o.SALE_ENTRY_ID".$this->attemptCols('o').",
 	               st.BRANCH_ID, st.STO_ID AS STORE_ID, te.CLIENT_ID,
 	               NOW(6) AS JOURNAL_DATE,
 	               COALESCE(SUM((op.PRICE-op.DISCOUNT) * op.DELIVERED_QTY),0) AS SALES_AMOUNT,
@@ -170,7 +187,7 @@ class AccountingEvents {
 	        'entry_date'     => $order['JOURNAL_DATE'],
 	        'reference_type' => 'COURIER_DELIVERY',
 	        'reference_id'   => $orderId,
-	        'description'    => 'تسليم شحنة مندوب أمر رقم '.$order['SUB_ORDER_ID'],
+	        'description'    => 'تسليم شحنة مندوب أمر رقم '.$order['SUB_ORDER_ID'].$this->attemptLabel($order),
 	        'created_by'     => $this->getCurrentUserId()
 	    ]);
 
@@ -283,9 +300,11 @@ class AccountingEvents {
 	    }
 
 	    // قيد التحصيل المعكوس (تصحيح) لا يمنع إعادة التحصيل
+	    // بعد إعادة الشحن: تحصيل المحاولات السابقة لا يمنع تحصيل المحاولة الحالية (يُعتد فقط بقيود ما بعد بداية المحاولة)
 	    $dup = $this->db->prepare("SELECT COUNT(*) FROM journal_entries e WHERE e.reference_type = 'COURIER_COLLECTION' AND e.reference_id = ? AND e.status = 'POSTED'
+	        AND (? IS NULL OR e.created_at >= ?)
 	        AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reference_type = 'JOURNAL_REVERSE' AND r.reference_id = e.id AND r.status = 'POSTED')");
-	    $dup->execute([$orderId]);
+	    $dup->execute([$orderId, $order['ATTEMPT_STARTED_AT'] ?? null, $order['ATTEMPT_STARTED_AT'] ?? null]);
 	    if ((int)$dup->fetchColumn() > 0) {
 	        throw new Exception("Collection already posted.");
 	    }
@@ -303,7 +322,7 @@ class AccountingEvents {
 	        'entry_date'     => $order['JOURNAL_DATE'],
 	        'reference_type' => 'COURIER_COLLECTION',
 	        'reference_id'   => $orderId,
-	        'description'    => 'استلام نقدية من المندوب أمر رقم '.$order['SUB_ORDER_ID'],
+	        'description'    => 'استلام نقدية من المندوب أمر رقم '.$order['SUB_ORDER_ID'].$this->attemptLabel($order),
 	        'created_by'     => $this->getCurrentUserId()
 	    ]);
 
@@ -830,15 +849,15 @@ class AccountingEvents {
 	 * @return array ['delivery_entry_id','collection_entry_id','amount','commission']
 	 */
 	public function backfillClosedCourierOrder(int $orderId, bool $blockOnMissingCost = true): array{
-	    $st = $this->db->prepare("SELECT ORDER_SUCCESS, DELIVERY_ID, ORDER_STATUS, SALE_ENTRY_ID FROM orders WHERE ORDER_ID = ? FOR UPDATE");
+	    $st = $this->db->prepare("SELECT ORDER_SUCCESS, DELIVERY_ID, ORDER_STATUS, SALE_ENTRY_ID".$this->attemptCols('orders')." FROM orders WHERE ORDER_ID = ? FOR UPDATE");
 	    $st->execute([$orderId]);
 	    $o = $st->fetch(PDO::FETCH_ASSOC);
 	    if (!$o) { throw new Exception("Order not found."); }
 	    if ((int)$o['ORDER_SUCCESS'] !== 1) { throw new Exception("الأمر غير مُقفل ماليًا؛ يُرحَّل عند الاستلام المالي."); }
 	    if ($o['SALE_ENTRY_ID'] !== null) { throw new Exception("Order already posted."); }
 	    if ((int)$o['DELIVERY_ID'] <= 0) { throw new Exception("الأمر ليس أمر مندوب."); }
-	    $dup = $this->db->prepare("SELECT COUNT(*) FROM journal_entries WHERE reference_type = 'COURIER_COLLECTION' AND reference_id = ? AND status = 'POSTED'");
-	    $dup->execute([$orderId]);
+	    $dup = $this->db->prepare("SELECT COUNT(*) FROM journal_entries WHERE reference_type = 'COURIER_COLLECTION' AND reference_id = ? AND status = 'POSTED' AND (? IS NULL OR created_at >= ?)");
+	    $dup->execute([$orderId, $o['ATTEMPT_STARTED_AT'] ?? null, $o['ATTEMPT_STARTED_AT'] ?? null]);
 	    if ((int)$dup->fetchColumn() > 0) { throw new Exception("Collection already posted."); }
 
 	    $deliveryEntry = $this->courierDelivery($orderId, $blockOnMissingCost, true);

@@ -4004,6 +4004,8 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `ORDER_STATUS` int(2) NOT NULL,
   `SALE_ENTRY_ID` int(11) DEFAULT NULL,
   `RETURN_ENTRY_ID` int(11) DEFAULT NULL,
+  `ATTEMPT_NO` smallint(6) NOT NULL DEFAULT 1 COMMENT 'رقم محاولة الشحن الحالية',
+  `ATTEMPT_STARTED_AT` datetime DEFAULT NULL COMMENT 'بداية المحاولة الحالية بعد إعادة الشحن',
   `EXISTS_ID` int(4) NOT NULL DEFAULT 1,
   `PRINT` tinyint(1) NOT NULL DEFAULT 0,
   `ORDER_SUCCESS` tinyint(1) NOT NULL,

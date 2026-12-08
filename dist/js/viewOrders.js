@@ -828,21 +828,25 @@ function custodyTotal (dt) {
 	}*/
 function Reactivation(orderData) {
 	if (ptype == 1) { // && userlogin_data['uScript']['Admin'][orderlistDir]['transformation'] == "true")
-		
-		Swal.fire({
-			title: 'هل أنت متأكد؟',
-			text: 'سيتم إعادة تفعيل الطلب',
-			icon: 'warning',
-			showCancelButton: true,
-			confirmButtonText: 'نعم، تنفيذ',
-			cancelButtonText: 'إلغاء',
-			confirmButtonColor: '#3085d6',
-			cancelButtonColor: '#d33'
+
+		// الموظف يختار الحالة التي يعود إليها الأمر (EXISTS_ID): خدمة العملاء أو قيد التجهيز
+		RJUI.pickStatus({
+			title: 'إعادة شحن الأمر',
+			subtitle: 'اختر الحالة التي سيعود إليها الأمر المرفوض',
+			confirmText: 'إعادة الشحن',
+			options: [
+				{ id: '1', icon: '🔎', label: 'قيد المراجعة', desc: 'تراجعه خدمة العملاء قبل التجهيز' },
+				{ id: '2', icon: '⏳', label: 'مؤجل', desc: 'تأجيل الشحن حسب طلب العميل' },
+				{ id: '3', icon: '📦', label: 'غير متوفر', desc: 'منتجات غير متوفرة حاليًا (حجز مسبق)' },
+				{ id: '4', icon: '📵', label: 'العميل لا يستجيب', desc: 'لحين الوصول للعميل' },
+				{ id: '7', icon: '🏭', label: 'قيد التجهيز', desc: 'مباشرة للمخزن، ويتحقق من توفر كل المنتجات' }
+			],
+			note: 'تبدأ محاولة شحن جديدة ويتصفّر المسلَّم والمرتجع، وتبقى القيود المحاسبية القديمة كما هي، وتُحفظ أسباب الرفض السابقة في سجل الأمر.'
 		}).then((result) => {
 
 			if (result.isConfirmed) {
 
-				let res = sendRequest('../../inc/Api.php',{'CONTROL': 'resetOrder','orderData': orderData}, false);
+				let res = sendRequest('../../inc/Api.php',{'CONTROL': 'resetOrder','orderData': orderData,'existsId': result.value}, false);
 
 				responseMsg(res);
 			}
@@ -4243,6 +4247,14 @@ const RJUI = (function () {
 .rj-nb{display:flex;gap:6px}.rj-nb input,.rj-srch{flex:1;width:100%;border:2px solid #4f46e5;border-radius:12px;padding:10px;font:inherit;font-size:14px;outline:0;box-shadow:0 0 0 4px #4f46e520;background:#fff;color:#0f172a}
 .rj-nb button{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.rj-nb button:disabled{opacity:.6}
 .rj-allist{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;max-height:150px;overflow-y:auto}
+.rj-opt{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:12px 14px;cursor:pointer;text-align:right;width:100%;font:inherit;animation:rjIn .45s both;transition:transform .15s,border-color .2s,box-shadow .2s}
+.rj-opt:active{transform:scale(.98)}.rj-opt.on{border-color:#7c3aed;box-shadow:0 6px 18px #7c3aed33;background:#faf5ff}
+.rj-opt-ic{font-size:26px;width:44px;height:44px;border-radius:14px;background:#eef2ff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.rj-opt.on .rj-opt-ic{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+.rj-opt-tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.rj-opt-tx b{color:#0f172a;font-size:15px}.rj-opt-tx small{color:#64748b;font-size:12px;overflow-wrap:anywhere}
+.rj-opt-ck{width:26px;height:26px;border-radius:50%;background:#e2e8f0;color:transparent;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto;transition:.25s}
+.rj-opt.on .rj-opt-ck{background:#16a34a;color:#fff;animation:rjPop .35s}
+.rj-note-box{background:#fff7ed;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.6}
 .rj-note{display:none;margin-top:6px;width:100%;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px;font:inherit;font-size:13px;background:#f8fafc;min-height:60px;color:#0f172a}.rj-note.open{display:block;animation:rjIn .25s both}
 @media (max-width:640px){
  .rj-pop.swal2-popup{width:100%;border-radius:22px 22px 0 0}
@@ -4390,6 +4402,31 @@ const RJUI = (function () {
             }
         });
     }
-    return { open: open };
+
+    // اختيار حالة من قائمة (بطاقات) — يُستخدم في إعادة شحن الأمر المرفوض
+    function pickStatus(o) {
+        css();
+        const root = el('div', 'rj-root');
+        const hd = el('div', 'rj-hd'); hd.append(el('h2', '', o.title), el('small', '', o.subtitle || ''));
+        const body = el('div', 'rj-body'); let sel = '';
+        const cards = [];
+        o.options.forEach(function (op, i) {
+            const c = btn('rj-opt', '', function () { sel = op.id; cards.forEach(x => x.classList.toggle('on', x === c)); const cb = Swal.getConfirmButton(); if (cb) cb.disabled = false; });
+            c.style.animationDelay = (i * 60) + 'ms';
+            const ic = el('span', 'rj-opt-ic', op.icon || '•'), tx = el('span', 'rj-opt-tx'), ck = el('span', 'rj-opt-ck', '✓');
+            tx.append(el('b', '', op.label), el('small', '', op.desc || ''));
+            c.append(ic, tx, ck); cards.push(c); body.appendChild(c);
+        });
+        if (o.note) body.appendChild(el('div', 'rj-note-box', 'ℹ️ ' + o.note));
+        root.append(hd, body);
+        return Swal.fire({
+            html: root, showCancelButton: true, confirmButtonText: o.confirmText || 'تأكيد', cancelButtonText: 'إلغاء', focusConfirm: false,
+            width: 'min(560px, calc(100vw - 16px))',
+            customClass: { popup: 'rj-pop', container: 'rj-cont' }, showClass: { popup: 'rj-show' }, hideClass: { popup: 'rj-hide' },
+            didOpen: function () { const cb = Swal.getConfirmButton(); if (cb) cb.disabled = true; },
+            preConfirm: function () { if (!sel) { Swal.showValidationMessage('اختر الحالة أولاً'); return false; } return sel; }
+        });
+    }
+    return { open: open, pickStatus: pickStatus };
 })();
 

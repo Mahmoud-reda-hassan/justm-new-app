@@ -1553,7 +1553,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		$params  = $_POST['orderData'];
 		$orderid = array_key_first($params);
 		$lastUp  = $params[$orderid]['olup'];
-		ResponseData($order_tbl->resetOrder($orderid, $lastUp));
+		ResponseData($order_tbl->resetOrder($orderid, $lastUp, (int)($_POST['existsId'] ?? 1)));
         exit;
     }
     if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventoryScopes') {
