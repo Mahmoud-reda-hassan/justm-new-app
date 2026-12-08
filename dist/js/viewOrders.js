@@ -2382,14 +2382,46 @@ function showProductRejectionReason(orderId, proCode) {
                 $select.append(
                     $('<option>', {
                         value: reason.ID,
-                        text: reason.REASON,
-                        selected: String(currentReasonId)
+                        text: reason.REASON
                     })
                 );
             });
-			
-           // $select.val(currentReasonId);
-            //$select.val(currentReasonId).trigger('change');
+            $select.append($('<option>', { value: '__new__', text: '+ إضافة سبب جديد' }));
+            $select.val(currentReasonId);
+            if ($select.val() !== currentReasonId) { $select.val(''); }
+
+            // إضافة سبب جديد غير مسجل: يُسجَّل في قائمة الأسباب ويُختار تلقائيًا ويظهر لكل من يفتح القائمة بعد ذلك
+            const $newInput = $('<input>', { type: 'text', class: 'form-control', placeholder: 'اكتب سبب الرفض الجديد', maxlength: 255 });
+            const $newBtn = $('<button>', { type: 'button', class: 'btn btn-success' }).html('<i class="fa-solid fa-plus"></i> إضافة');
+            const $newBox = $('<div>', { class: 'input-group mt-2', style: 'display:none;' })
+                .append($newInput, $('<div>', { class: 'input-group-append' }).append($newBtn));
+            $select.on('change', function () {
+                if ($select.val() === '__new__') { $newBox.show(); $newInput.trigger('focus'); }
+                else { $newBox.hide(); }
+            });
+            $newBtn.on('click', function () {
+                const txt = $.trim($newInput.val());
+                if (!txt) { $newInput.trigger('focus'); return; }
+                $newBtn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i>');
+                $.ajax({
+                    url: urlship, type: 'POST', dataType: 'json',
+                    data: { CONTROL: 'addRejectionReason', reason: txt },
+                    success: function (rs) {
+                        if (!rs || !rs.ID) {
+                            Swal.showValidationMessage('تعذر إضافة السبب');
+                            return;
+                        }
+                        if (!$select.find('option[value="' + rs.ID + '"]').length) {
+                            $select.find('option[value="__new__"]').before($('<option>', { value: rs.ID, text: rs.REASON }));
+                        }
+                        $select.val(String(rs.ID));
+                        $newInput.val('');
+                        $newBox.hide();
+                    },
+                    error: function () { Swal.showValidationMessage('تعذر الاتصال بالخادم'); },
+                    complete: function () { $newBtn.prop('disabled', false).html('<i class="fa-solid fa-plus"></i> إضافة'); }
+                });
+            });
 
 			
             const $comment = $('<textarea>', {
@@ -2406,6 +2438,7 @@ function showProductRejectionReason(orderId, proCode) {
             $content.append(
                 $('<label>').text('سبب الرفض'),
                 $select,
+                $newBox,
                 $('<label>', {
                     class: 'mt-3'
                 }).text('ملاحظات الرفض'),
@@ -2414,7 +2447,7 @@ function showProductRejectionReason(orderId, proCode) {
 
             Swal.fire({
                 title: 'سبب رفض المنتج',
-                html: $content,
+                html: $content[0], // عنصر DOM نفسه (مع jQuery يستنسخه SweetAlert2 فتضيع الأحداث والقيمة المختارة)
                 showCancelButton: true,
                 confirmButtonText: 'حفظ',
                 cancelButtonText: 'إلغاء',
@@ -2423,9 +2456,9 @@ function showProductRejectionReason(orderId, proCode) {
 
                     const reasonId = $select.val();
 
-                    if (!reasonId) {
+                    if (!reasonId || reasonId === '__new__') {
                         Swal.showValidationMessage(
-                            'اختر سبب الرفض'
+                            reasonId === '__new__' ? 'اكتب السبب الجديد ثم اضغط إضافة' : 'اختر سبب الرفض'
                         );
                         return false;
                     }

@@ -3161,6 +3161,12 @@ class shipment_BE {
 	        throw new Exception('سبب الرفض لا يمكن أن يكون فارغًا');
 	    }
 	
+	    // السبب المسجل من قبل (المفتاح REASON فريد): نرجّعه بدل خطأ التكرار فيختاره المستخدم
+	    $ex = $this->conn->prepare("SELECT ID, REASON FROM reasons_data WHERE REASON = ? LIMIT 1");
+	    $ex->execute([$reason]);
+	    $row = $ex->fetch(PDO::FETCH_ASSOC);
+	    if ($row) { return array('ID' => $row['ID'], 'REASON' => $row['REASON']); }
+
 	    $sql = "INSERT INTO reasons_data (REASON)
 	            VALUES (?)";
 	
