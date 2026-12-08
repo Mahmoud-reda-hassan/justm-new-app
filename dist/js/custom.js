@@ -17,7 +17,7 @@ window.telLink = function (t1, t2, cls) {
 	var a = clean(t1), b = clean(t2);
 	var c = cls ? ' class="' + cls + '"' : '';
 	if (!b) return '<a href="tel:' + t1 + '"' + c + '> ' + t1 + '</a>';
-	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px">+1</span>';
+	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px" dir="ltr" title="يوجد رقم إضافي">+1</span>';
 };
 $(document).on('click', 'a.tel-pick', function (e) {
 	var t1 = $(this).attr('data-t1'), t2 = $(this).attr('data-t2');
