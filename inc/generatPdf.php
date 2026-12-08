@@ -308,7 +308,8 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $pdf->SetFillColor(0, 0, 0);
                     $pdf->SetTextColor(255, 255, 255);
                     $pdf->MultiCell(8 , 8, 'م'         , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
-                    $pdf->MultiCell(50, 8, $lblproduct , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
+                    $pdf->MultiCell(44, 8, $lblproduct , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
+                    $pdf->MultiCell(6 , 8, ''          , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M'); // عمود علامة (بدون عنوان)
                     $pdf->MultiCell(16, 8, $lblqty     , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
                     $pdf->MultiCell(26, 8, $lblprice   , 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
                     $pdf->MultiCell(20, 8, $lbldiscount, 0, 'C', 1, 0, '', '', true, 0, false, true, 8, 'M');
@@ -333,8 +334,13 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                         $invoVal       = ($invoVal+$total);
                         $totalval      = ($invoVal + $shipNum);
                         $rowNo++;
+                        $yRow = $pdf->GetY();
                         $pdf->MultiCell(8 , 8, $rowNo                    , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
-                        $pdf->MultiCell(50, 8, $product                  , 'B', 'R', 0, 0, '', '', true, 0, false, true, 8, 'M');
+                        $pdf->MultiCell(44, 8, $product                  , 'B', 'R', 0, 0, '', '', true, 0, false, true, 8, 'M');
+                        $pdf->MultiCell(6 , 8, ''                        , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
+                        if ($qty > 1) { // دائرة سوداء للصف اللي كميته أكبر من 1 (مركز العمود: 109مم من اليمين = 101مم من اليسار)
+                            $pdf->Circle(101, $yRow + 4, 1.7, 0, 360, 'F', array(), array(0, 0, 0));
+                        }
                         $pdf->MultiCell(16, 8, number_format($qty,0)     , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
                         $pdf->MultiCell(26, 8, number_format($price,2)   , 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
                         $pdf->MultiCell(20, 8, number_format($discount,2), 'B', 'C', 0, 0, '', '', true, 0, false, true, 8, 'M');
