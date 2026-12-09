@@ -287,7 +287,7 @@
 			'<div id="oj-wrap" class="oj-wrap" dir="rtl">' +
 			'<div class="oj-hd">' +
 			'<div class="oj-row"><div class="oj-search"><button type="button" id="oj-type" class="oj-type"><span>الكل</span> <i class="fas fa-chevron-down"></i></button>' +
-			'<input id="oj-q" type="search" class="oj-q" autocomplete="off"><i id="oj-mag" class="fas fa-search oj-mag"></i><button type="button" id="oj-go" class="oj-go"><i class="fas fa-search"></i> بحث</button></div><div id="oj-len" class="oj-len"></div></div>' +
+			'<input id="oj-q" type="search" class="oj-q" autocomplete="off"><i id="oj-mag" class="fas fa-search oj-mag"></i><button type="button" id="oj-go" class="oj-go"><i class="fas fa-search"></i></button></div><div id="oj-len" class="oj-len"></div></div>' +
 			'<div id="oj-stats" class="oj-stats"></div><div id="oj-btns" class="oj-btns"></div><div id="oj-info" class="oj-info"></div></div>' +
 			'<div class="oj-fcard"><div id="oj-flt" class="oj-flt"><button type="button" data-act="status">الحالة <i class="fas fa-chevron-down"></i></button>' +
 			'<button type="button" data-act="prod">المنتج <i class="fas fa-chevron-down"></i></button>' +

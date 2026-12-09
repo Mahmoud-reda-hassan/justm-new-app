@@ -412,3 +412,4 @@ body.oj-on #fiinfo{ display:none !important; }
 .oj-go.show{ display:inline-flex; align-items:center; gap:5px; animation:ojGoIn .25s ease-out, ojGoPulse 1.3s ease-in-out .25s infinite; }
 @keyframes ojGoIn{ from{ transform:scale(.6); opacity:0; } }
 @keyframes ojGoPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(22,163,74,.55); } 50%{ box-shadow:0 0 0 7px rgba(22,163,74,0); } }
+.oj-go{ width:34px; height:34px; padding:0; justify-content:center; }
