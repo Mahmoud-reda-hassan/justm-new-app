@@ -368,3 +368,6 @@ body.oj-on #fiinfo{ display:none !important; }
 .oj-btns .dt-buttons .btn.oj-flt-on::before{ content:"✓ "; font-weight:800; }
 .oj-spin{ display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:ojsp .7s linear infinite; vertical-align:-2px; margin-inline-end:6px; }
 @keyframes ojsp{ to{ transform:rotate(360deg); } }
+/* أي عدّاد نتائج تاني متبقي داخل الداتا تيبل (غير اللي في الهيدر الجديد) يتخفي */
+.jm-ui .DOL.oj-on .dt-container .dt-info{ display:none !important; }
+.oj-hd{ padding-bottom:12px; }
