@@ -216,3 +216,9 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge{ white-space:nowrap; width:auto; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:first-child{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:start; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:last-child{ flex:0 0 auto; }
+
+/* متوفر بالمخزن: شريط أخضر + خلفية فاتحة + شارة (الصف يأخذ كلاس badge-green10 من createdRow) */
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10{ background:#f0fdf4 !important; color:inherit !important; box-shadow:inset -5px 0 0 #16a34a; }
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10 > td{ background:transparent !important; color:inherit !important; }
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10:hover > td{ background:transparent !important; }
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10 > td:nth-child(1)::after{ content:"✓ متوفر بالمخزن"; display:inline-block; margin-top:4px; background:#16a34a; color:#fff; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:700; }
