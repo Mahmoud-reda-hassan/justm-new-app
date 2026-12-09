@@ -328,11 +328,12 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .oj-btns .dt-buttons .btn.active, .oj-btns .dt-buttons .btn.btn-warning{ background:#fff !important; color:#4f46e5 !important; border-color:#fff !important; }
 .oj-info{ position:relative; z-index:1; }
 .oj-info .dt-info{ color:#fff !important; background:transparent !important; border:0 !important; padding:0 !important; margin:0 !important; text-align:center; font-weight:700; font-size:13px; width:100%; display:block; }
-.oj-flt{ background:#fff; display:flex; justify-content:space-around; padding:4px 6px; border-radius:0 0 16px 16px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+.oj-fcard{ background:#fff; border:1px solid #4f46e5; border-top:0; border-radius:0 0 16px 16px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+.oj-flt{ display:flex; justify-content:space-around; padding:4px 6px; }
 .oj-flt button{ background:transparent; border:0; padding:10px 12px; font-weight:700; color:#3730a3; font-size:14px; cursor:pointer; border-bottom:3px solid transparent; }
 .oj-flt button i{ font-size:11px; margin-inline-start:4px; }
 .oj-flt button.on{ border-bottom-color:#7c3aed; color:#4f46e5; }
-.oj-chips{ display:flex; gap:6px; flex-wrap:wrap; padding:10px 2px 0; }
+.oj-chips{ display:flex; gap:6px; flex-wrap:wrap; padding:10px 12px 12px; margin:0 10px; border-top:1px solid #4f46e5; }
 .oj-chip{ background:#eef2ff; color:#3730a3; border-radius:99px; padding:4px 12px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:4px; }
 .oj-chip i{ font-style:normal; }
 .oj-chip b{ cursor:pointer; padding:0 2px; font-size:15px; line-height:1; }
