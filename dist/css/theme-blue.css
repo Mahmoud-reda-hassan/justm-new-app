@@ -383,3 +383,9 @@ body.oj-on #fiinfo{ display:none !important; }
 .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dt-empty), .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dataTables_empty){ display:block !important; background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
 .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dt-empty)::before, .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dataTables_empty)::before{ display:none !important; content:none !important; }
 .jm-ui .DOL table.dataTable > tbody > tr > td.dt-empty, .jm-ui .DOL table.dataTable > tbody > tr > td.dataTables_empty{ display:block !important; width:100% !important; grid-area:auto !important; background:#fff !important; border:2px dashed #c7d2fe !important; border-radius:16px !important; color:#64748b !important; text-align:center !important; font-weight:700; padding:28px 14px !important; }
+
+/* عدّاد النتائج في الهيدر: كبسولة شفافة متوسّطة، الرقم واضح والملاحظة أصغر تحته */
+#oj-info{ display:flex; justify-content:center; }
+#oj-info .dt-info{ display:inline-flex !important; flex-direction:column; align-items:center; width:auto !important; max-width:100%; background:rgba(255,255,255,.18) !important; border-radius:14px !important; padding:6px 18px !important; gap:0; }
+#oj-info .dt-info > div{ font-size:14px !important; font-weight:800 !important; width:auto !important; padding:0 !important; }
+#oj-info .dt-info > p{ display:block !important; font-size:12px; font-weight:500; opacity:.85; }
