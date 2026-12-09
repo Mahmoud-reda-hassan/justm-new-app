@@ -221,4 +221,7 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL table.dataTable > tbody > tr.badge-green10{ background:#f0fdf4 !important; color:inherit !important; box-shadow:inset -5px 0 0 #16a34a; }
 .jm-ui .DOL table.dataTable > tbody > tr.badge-green10 > td{ background:transparent !important; color:inherit !important; }
 .jm-ui .DOL table.dataTable > tbody > tr.badge-green10:hover > td{ background:transparent !important; }
-.jm-ui .DOL table.dataTable > tbody > tr.badge-green10 > td:nth-child(1)::after{ content:"✓ متوفر بالمخزن"; display:inline-block; margin-top:4px; background:#16a34a; color:#fff; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:700; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child{ justify-content:flex-start !important; align-items:center; gap:8px; flex-wrap:wrap; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child > .badge{ width:auto !important; flex:0 0 auto; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ content:"✓ متوفر بالمخزن"; background:#16a34a; color:#fff; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+.jm-ui .DOL tbody > tr.badge-green10 .OLCBtn, .jm-ui .DOL tbody > tr.badge-green10 .OLCBtn tr, .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5), .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5) > *{ background:transparent !important; }
