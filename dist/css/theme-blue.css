@@ -418,3 +418,5 @@ body.oj-on #fiinfo{ display:none !important; }
 .oj-flt::-webkit-scrollbar{ display:none; }
 .oj-flt button{ flex:1 1 0; min-width:0; padding:9px 2px; font-size:12px; white-space:nowrap; text-align:center; }
 .oj-flt button i{ font-size:9px; margin-inline-start:2px; }
+/* فواصل طولية خفيفة بين الفلاتر */
+.oj-flt button + button{ border-inline-start:1px solid #c7d2fe; border-radius:0; }
