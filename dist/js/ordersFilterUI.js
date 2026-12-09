@@ -123,6 +123,34 @@
 		openSheet('الحالة', $g);
 	}
 
+	/* ---------- فلاتر "فرز" القديم (نوع الأمر / الشحن / خط السير): نفس الكوكيز ونفس الفلترة القديمة ---------- */
+	var CK = [
+		{ key: 'orderType',    sel: '#fiorderType', opt: 'orderType', label: 'نوع الأمر' },
+		{ key: 'shippingType', sel: '#fishippType', opt: 'shippType', label: 'الشحن' },
+		{ key: 'zones',        sel: '#fizones',     opt: 'zones',     label: 'خط السير' }
+	];
+	function ckData() { try { return JSON.parse($.cookie('filt_' + wls)) || {}; } catch (e) { return {}; } }
+	function sheetCookie(def) {
+		var data = ckData(), cur = data[def.key] && data[def.key].id ? String(data[def.key].id) : '';
+		var $src = $('<select></select>').html((typeof orderfilter !== 'undefined' && orderfilter[def.opt]) || '');
+		var $g = $('<div class="oj-grid"></div>');
+		function pick(id, val) {
+			closeSheet();
+			var d = ckData(); if (!d[def.key]) d[def.key] = { id: '', val: '' };
+			d[def.key] = { id: id, val: val };
+			updateFilterDataInCookie(d);
+			filterOrderlist(); // يعيد تحميل الجدول ويحدّث الشرائح
+			setTimeout(refreshChips, 80);
+		}
+		$('<button type="button" class="oj-o"></button>').text('الكل').toggleClass('on', !cur).on('click', function () { pick('', ''); }).appendTo($g);
+		$src.find('option').each(function () {
+			var $o = $(this), v = $o.attr('value'), t = $.trim($o.text());
+			if (v === undefined || v === '' || v === '-1' || !t) return;
+			$('<button type="button" class="oj-o"></button>').text(t).toggleClass('on', String(v) === cur).on('click', function () { pick(v, t); }).appendTo($g);
+		});
+		openSheet(def.label, $g);
+	}
+
 	function curDateKey() {
 		var c = $('#selectedIcon').attr('class') || '';
 		for (var i = 0; i < DATE_TYPES.length; i++) if (c.indexOf(DATE_TYPES[i].key) > -1) return i;
@@ -257,6 +285,8 @@
 		$('#oj-flt [data-act="status"]').toggleClass('on', !!$sel.val());
 		$('#oj-flt [data-act="date"]').toggleClass('on', !!dr);
 		$('#oj-flt [data-act="prod"]').toggleClass('on', !!p);
+		var cd = ckData();
+		$('#oj-flt [data-act="ck"]').each(function () { var k = $(this).attr('data-ck'); $(this).toggleClass('on', !!(cd[k] && cd[k].id)); });
 		$c.toggle($c.children().length > 0);
 	}
 
@@ -294,6 +324,10 @@
 			'<button type="button" data-act="date">التاريخ <i class="fas fa-chevron-down"></i></button></div>' +
 			'<div id="oj-chips" class="oj-chips" style="display:none"></div></div></div>');
 		$cont.before($w);
+		CK.forEach(function (d) {
+			if ($('#filterhtml ' + d.sel).length) $('<button type="button" data-act="ck"></button>').attr('data-ck', d.key).html(d.label + ' <i class="fas fa-chevron-down"></i>').appendTo('#oj-flt');
+		});
+		$('#btnfilter').hide(); // الفرز القديم انتقل بالكامل لكارت الداتا تيبل
 		// نقل عناصر الداتا تيبل (بدون إعادة إنشاء) للهيدر الجديد
 		var $len = $cont.find('.dt-length').first(); if ($len.length) $('#oj-len').append($len); else $('#oj-len').hide();
 		var $btn = $cont.find('.dt-buttons').first(); if ($btn.length) $('#oj-btns').append($btn);
@@ -314,6 +348,7 @@
 		$('#oj-go').on('click', function () { state.text = $('#oj-q').val(); scheduleSearch(true); });
 		$('#oj-flt').on('click', 'button', function () {
 			var a = $(this).data('act');
+			if (a === 'ck') { var k = $(this).attr('data-ck'); CK.forEach(function (d) { if (d.key === k) sheetCookie(d); }); } else
 			if (a === 'status') sheetStatus(); else if (a === 'prod') { if (isServer()) sheetProduct(); else sheetProductUnavailable(); } else sheetDate();
 		});
 		dt().on('draw.ojui', function () { refreshChips(); refreshStats(); });

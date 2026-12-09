@@ -413,3 +413,8 @@ body.oj-on #fiinfo{ display:none !important; }
 @keyframes ojGoIn{ from{ transform:scale(.6); opacity:0; } }
 @keyframes ojGoPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(22,163,74,.55); } 50%{ box-shadow:0 0 0 7px rgba(22,163,74,0); } }
 .oj-go{ width:34px; height:34px; padding:0; justify-content:center; }
+/* الفلاتر على سطر واحد */
+.oj-flt{ flex-wrap:nowrap; justify-content:space-between; gap:0; padding:4px 4px; overflow-x:auto; scrollbar-width:none; }
+.oj-flt::-webkit-scrollbar{ display:none; }
+.oj-flt button{ flex:1 1 0; min-width:0; padding:9px 2px; font-size:12px; white-space:nowrap; text-align:center; }
+.oj-flt button i{ font-size:9px; margin-inline-start:2px; }
