@@ -564,3 +564,4 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
                             
+<script>document.body.classList.add("jm-no");</script>
