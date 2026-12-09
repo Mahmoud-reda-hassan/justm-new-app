@@ -420,3 +420,5 @@ body.oj-on #fiinfo{ display:none !important; }
 .oj-flt button i{ font-size:9px; margin-inline-start:2px; }
 /* فواصل طولية خفيفة بين الفلاتر */
 .oj-flt button + button{ border-inline-start:1px solid #c7d2fe; border-radius:0; }
+/* هيدر كارت الأمر: نيلي أفتح من هيدر الداتا تيبل */
+.jm-ui .DOL table.dataTable > tbody > tr::before{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; }
