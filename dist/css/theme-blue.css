@@ -400,3 +400,10 @@ body.oj-on #fiinfo{ display:none !important; }
 .oj-tile.flt{ background:#fff; color:#4f46e5; }
 .oj-tile.flt span{ opacity:1; color:#475569; }
 .oj-fcard .oj-chip{ background:#fff; box-shadow:0 0 0 1px #c7d2fe; }
+/* أزرار الداتا تيبل داخل كارت الفلاتر (فاتح) وبحجم أصغر */
+.oj-fcard .oj-btns{ padding:10px 10px 2px; justify-content:center; }
+.oj-fcard .oj-btns .dt-buttons{ justify-content:center; gap:6px; }
+.oj-fcard .oj-btns .dt-buttons .btn, .oj-fcard .oj-btns .dt-buttons .dt-button{ background:#fff !important; color:#3730a3 !important; border:1px solid #c7d2fe !important; padding:3px 11px !important; font-size:12px !important; font-weight:700; line-height:1.5; }
+.oj-fcard .oj-btns .dt-buttons .btn.active, .oj-fcard .oj-btns .dt-buttons .btn.btn-warning{ background:#4f46e5 !important; color:#fff !important; border-color:#4f46e5 !important; }
+.oj-fcard .oj-btns .dt-buttons .btn.oj-flt-on{ background:#f0fdf4 !important; color:#15803d !important; border-color:#16a34a !important; box-shadow:0 0 0 2px rgba(22,163,74,.25) !important; }
+.oj-fcard .oj-spin{ width:11px; height:11px; border-width:2px; margin-inline-end:5px; }
