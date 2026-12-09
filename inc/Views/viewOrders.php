@@ -484,6 +484,7 @@ if($_GET['Go'] === 'OrdersCustody' || $_GET['Go'] === 'ListOrdersDelivery'){
     </div>
 
     <!--list order-->
+    <script>document.body.classList.add("jm-ui");</script>
     <div class="card DOL">   
     <?php
        if(isset($_GET['Go']) && $_GET['Go']  === 'OrdersCustody'){
