@@ -235,3 +235,17 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL .dt-container .dt-paging .paginate_button.current{ background:var(--jm-grad) !important; }
 .jm-ui .DOL .dt-length select, .jm-ui .DOL .dt-search input{ border-color:#c7d2fe !important; }
 .jm-ui .DOL .dt-length select:focus, .jm-ui .DOL .dt-search input:focus{ border-color:var(--jm-primary) !important; box-shadow:0 0 0 4px rgba(79,70,229,.15) !important; outline:0; }
+
+/* ---- هيد الكارت بتدرّج نيلي/بنفسجي (زي نافذة أسباب الرفض) ---- */
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) .badge, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) .text-primary, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) a{ color:#fff !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ color:rgba(255,255,255,.88) !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fas, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.far, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-solid, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-regular{ color:rgba(255,255,255,.8) !important; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ background:#fff; color:var(--jm-green-d); }
+@media (max-width: 991.98px){
+  .jm-ui .DOL table.dataTable > tbody > tr::before{ content:""; grid-area:1 / 1 / 2 / 3; background:var(--jm-grad); position:relative; z-index:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1), .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ position:relative; z-index:1; padding-top:12px !important; padding-bottom:10px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3){ padding-top:10px !important; }
+}
+@media (min-width: 992px){
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ background:var(--jm-grad) !important; }
+}
