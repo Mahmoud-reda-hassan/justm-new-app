@@ -1217,7 +1217,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		(ptype == 1 && Exists == 10 && !dt_serverside10)
 	){
 		$('#tbl #searchStatus').html(`
-		    <option value="">الكل</option>
+		    <option value="">كل الحالات</option>
 			<option data-type="2" value="11">بيع مباشر</option>
 			<option data-type="2" value="قيد المراجعه">قيد التأكيد</option>
 			<option data-type="2" value="مؤجل">مؤجل</option>
@@ -1712,7 +1712,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		$('.progress-container').hide();
 		$('#progressBar').hide();
 		$('#tbl #searchStatus').html(`
-		    <option value="">الكل</option>
+		    <option value="">كل الحالات</option>
 			<option data-type="2" value="11">بيع مباشر</option>
 			<option data-type="2" value="1">قيد التأكيد</option>
 			<option data-type="2" value="2">مؤجل</option>
