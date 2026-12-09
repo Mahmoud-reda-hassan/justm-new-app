@@ -4,7 +4,7 @@
    الشاشة الأولى: قائمة الأوامر (.DOL / #tbl)
    ========================================================================== */
 body.jm-ui{
-  --jm-primary:#1d4ed8; --jm-primary-d:#1e3a8a; --jm-primary-l:#eff6ff; --jm-bg:#f1f5f9;
+  --jm-primary:#4f46e5; --jm-primary-d:#3730a3; --jm-primary-l:#eef2ff; --jm-violet:#7c3aed; --jm-green:#16a34a; --jm-green-d:#15803d; --jm-grad:linear-gradient(135deg,#4f46e5,#7c3aed); --jm-bg:#f1f5f9;
   --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
   --jm-shadow:0 1px 3px rgba(15,23,42,.08);
   background:var(--jm-bg); color:var(--jm-text);
@@ -15,7 +15,7 @@ body.jm-ui{
 .jm-ui .DOL .nav-pills{ display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:2px 2px 6px; -webkit-overflow-scrolling:touch; }
 .jm-ui .DOL .nav-pills .nav-item{ flex:0 0 auto; }
 .jm-ui .DOL .nav-pills .nav-link{ border-radius:20px; background:#fff; border:1px solid var(--jm-line); color:#475569; padding:7px 16px; font-weight:600; white-space:nowrap; }
-.jm-ui .DOL .nav-pills .nav-link.active, .jm-ui .DOL .nav-pills .show>.nav-link{ background:var(--jm-primary); border-color:var(--jm-primary); color:#fff; box-shadow:0 4px 10px rgba(29,78,216,.25); }
+.jm-ui .DOL .nav-pills .nav-link.active, .jm-ui .DOL .nav-pills .show>.nav-link{ background:var(--jm-grad); border-color:var(--jm-primary); color:#fff; box-shadow:0 4px 10px rgba(79,70,229,.30); }
 .jm-ui .DOL > .card-body{ padding:8px 0 !important; background:transparent; }
 
 /* ---- أدوات DataTables (عدد الصفوف/بحث/ترقيم) ---- */
@@ -127,7 +127,7 @@ body.jm-ui{ --jm-radius:12px; }
 }
 .jm-ui .DOL .btn-app-tools a, .jm-ui .DOL .btn-app-tools{ font-size:12px !important; }
 .jm-ui .DOL .btn-app-tools i{ font-size:16px; margin:0 !important; }
-.jm-ui .DOL #AdminSupport{ background:var(--jm-primary-l) !important; border-color:#bfdbfe !important; }
+.jm-ui .DOL #AdminSupport{ background:var(--jm-primary-l) !important; border-color:#c7d2fe !important; }
 .jm-ui .DOL .btn-app-tools .badge.bg-danger:empty{ display:none; }
 .jm-ui .DOL .btn-app-tools .badge.bg-danger{ position:absolute; top:-6px; left:-4px; }
 /* التواريخ: نص هادي بدل كبسولات */
@@ -166,7 +166,7 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) .fa-user{ display:none; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) .badge:has(.fa-user){ font-size:1.15rem !important; font-weight:800; color:var(--jm-text); padding:0; }
 .jm-ui .DOL tbody > tr > td:nth-child(3) .fa-mobile-alt{ display:none; }
-.jm-ui .DOL td a[href^="tel"]{ background:#fff; border:1.5px solid #bfdbfe; border-radius:10px; padding:6px 12px; font-size:1rem; margin:2px 0; }
+.jm-ui .DOL td a[href^="tel"]{ background:#fff; border:1.5px solid #c7d2fe; border-radius:10px; padding:6px 12px; font-size:1rem; margin:2px 0; }
 .jm-ui .DOL td a[href^="tel"]::before{ content:"\f095"; font-family:"Font Awesome 5 Free","Font Awesome 6 Free"; font-weight:900; margin-inline-end:6px; font-size:.8em; }
 .jm-ui .DOL td .badge-success{ font-size:.7rem !important; padding:2px 8px !important; }
 /* سطر التكلفة: شريط هادي */
@@ -225,3 +225,13 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child > .badge{ width:auto !important; flex:0 0 auto; }
 .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ content:"✓ متوفر بالمخزن"; background:#16a34a; color:#fff; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:700; white-space:nowrap; }
 .jm-ui .DOL tbody > tr.badge-green10 .OLCBtn, .jm-ui .DOL tbody > tr.badge-green10 .OLCBtn tr, .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5), .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5) > *{ background:transparent !important; }
+
+/* ---- شريط أدوات الجدول بنفس لغة نافذة أسباب الرفض (نيلي/بنفسجي + أخضر) ---- */
+.jm-ui .DOL .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; background:transparent !important; box-shadow:none !important; }
+.jm-ui .DOL .dt-buttons .btn, .jm-ui .DOL .dt-buttons .dt-button{ background:#fff !important; color:var(--jm-primary) !important; border:1.5px solid #c7d2fe !important; border-radius:99px !important; padding:7px 16px; font-weight:700; margin:0 !important; box-shadow:none !important; }
+.jm-ui .DOL .dt-buttons .btn.active, .jm-ui .DOL .dt-buttons .btn:active, .jm-ui .DOL .dt-buttons .btn.btn-warning{ background:var(--jm-grad) !important; color:#fff !important; border-color:transparent !important; box-shadow:0 4px 12px rgba(79,70,229,.35) !important; }
+.jm-ui .DOL .dt-container .dt-info, .jm-ui .DOL .dt-container .dt-layout-cell .dt-info{ background:var(--jm-primary-l) !important; color:var(--jm-primary-d) !important; border:1px solid #c7d2fe; border-radius:12px; padding:6px 12px !important; font-size:13px; font-weight:700; width:auto; display:inline-block; text-align:center; }
+.jm-ui .DOL .dt-container .dt-layout-row{ background:transparent !important; }
+.jm-ui .DOL .dt-container .dt-paging .paginate_button.current{ background:var(--jm-grad) !important; }
+.jm-ui .DOL .dt-length select, .jm-ui .DOL .dt-search input{ border-color:#c7d2fe !important; }
+.jm-ui .DOL .dt-length select:focus, .jm-ui .DOL .dt-search input:focus{ border-color:var(--jm-primary) !important; box-shadow:0 0 0 4px rgba(79,70,229,.15) !important; outline:0; }
