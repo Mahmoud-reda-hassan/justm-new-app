@@ -198,3 +198,12 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .dt-container .dt-paging .page-item.active .page-link{ background:var(--jm-primary); border-color:var(--jm-primary); color:#fff; }
 .jm-ui .dt-container .dt-paging .page-item.disabled .page-link{ opacity:.5; }
 .jm-ui .DOL table.dataTable thead .dt-column-order{ display:none; }
+
+/* عداد الرسائل على زر الدعم: دائرة صغيرة في ركن الزر (كان يتمدد على عرض الخلية) */
+.jm-ui .DOL .btn-app-tools > .badge{
+  position:absolute !important; top:-7px !important; left:-6px !important; right:auto !important;
+  display:inline-block !important; width:auto !important; min-width:20px; height:20px; line-height:20px;
+  padding:0 6px !important; font-size:11px !important; font-weight:700 !important; border-radius:10px !important;
+  background:#dc2626 !important; color:#fff !important; text-align:center; z-index:2; box-shadow:0 0 0 2px #fff;
+}
+.jm-ui .DOL .btn-app-tools > .badge:empty{ display:none !important; }
