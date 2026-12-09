@@ -63,7 +63,7 @@ body.jm-ui{
 
 /* ==== موبايل وتابلت: كل أمر بطاقة واحدة بدل جدول عريض فيه سكرول أفقي ==== */
 @media (max-width: 991.98px){
-  .jm-ui .DOL .dt-scroll, .jm-ui .DOL .dt-scroll-head, .jm-ui .DOL .dt-scroll-body, .jm-ui .DOL .dt-scroll-headInner{ overflow:visible !important; width:100% !important; height:auto !important; }
+  .jm-ui .DOL .dt-scroll, .jm-ui .DOL .dt-scroll-head, .jm-ui .DOL .dt-scroll-body, .jm-ui .DOL .dt-scroll-headInner{ overflow:visible !important; width:100% !important; height:auto !important; max-height:none !important; }
   .jm-ui .DOL .dt-scroll-headInner table, .jm-ui .DOL .dt-scroll-body table{ width:100% !important; display:block; }
   /* فلاتر الأعمدة تظهر كلوحة فلاتر مرتبة فوق البطاقات */
   .jm-ui .DOL .dt-scroll-head thead{ display:block; background:#fff; border-radius:var(--jm-radius); box-shadow:var(--jm-shadow); padding:8px; margin-bottom:6px; }
@@ -210,11 +210,3 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 
 /* مسافة أسفل القائمة حتى لا يغطي الفوتر آخر كارت */
 .jm-ui .DOL{ margin-bottom:110px; }
-
-/* ===== تشخيص مؤقت (سيُحذف): تلوين عناصر DataTables لمعرفة المربع الأزرق ===== */
-.jm-ui .dt-paging{ outline:4px solid #ff00ff !important; }
-.jm-ui .dt-info{ outline:4px solid #00b050 !important; }
-.jm-ui .dt-length{ outline:4px solid #ffa500 !important; }
-.jm-ui .dt-search{ outline:4px solid #00bcd4 !important; }
-.jm-ui .dt-buttons{ outline:4px solid #795548 !important; }
-.jm-ui .dt-layout-row{ outline:2px dashed #000 !important; }

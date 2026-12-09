@@ -485,12 +485,6 @@ if($_GET['Go'] === 'OrdersCustody' || $_GET['Go'] === 'ListOrdersDelivery'){
 
     <!--list order-->
     <script>document.body.classList.add("jm-ui");</script>
-    <script>/*JM-DEBUG-START*/setTimeout(function(){try{var o=[];var q=function(n,s){var e=document.querySelector(s);if(!e){o.push(n+': -');return}var r=e.getBoundingClientRect(),c=getComputedStyle(e);o.push(n+' top'+Math.round(r.top+scrollY)+' h'+Math.round(r.height)+' pos:'+c.position+' ov:'+c.overflowY+' ht:'+e.style.height+'/'+c.maxHeight)};
-q('card','.card.DOL');q('body','.card.DOL .card-body');q('cont','.dt-container');q('scroll','.dt-scroll');q('sbody','.dt-scroll-body');q('tbl','.dt-scroll-body table');q('tbody','.dt-scroll-body tbody');
-var t=document.querySelectorAll('#tbl > tbody > tr');if(t.length){var l=t[t.length-1].getBoundingClientRect();o.push('rows:'+t.length+' lastBottom'+Math.round(l.bottom+scrollY))}
-document.querySelectorAll('.dt-layout-row').forEach(function(e,i){var r=e.getBoundingClientRect();o.push('layout'+i+' top'+Math.round(r.top+scrollY)+' h'+Math.round(r.height)+' '+(e.className.indexOf('table')>-1?'T':''))});
-q('paging','.dt-paging');q('info','.dt-info');
-var d=document.createElement('pre');d.style.cssText='position:fixed;top:60px;left:4px;right:4px;z-index:99999;background:#fff;color:#000;font-size:10px;border:2px solid red;margin:0;padding:4px;max-height:45vh;overflow:auto;direction:ltr;text-align:left';d.textContent=o.join('\n');d.onclick=function(){d.remove()};document.body.appendChild(d)}catch(e){}},7000);/*JM-DEBUG-END*/</script>
     <div class="card DOL">   
     <?php
        if(isset($_GET['Go']) && $_GET['Go']  === 'OrdersCustody'){
