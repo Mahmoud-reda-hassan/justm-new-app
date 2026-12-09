@@ -294,7 +294,22 @@
 			if (a === 'status') sheetStatus(); else if (a === 'prod') { if (isServer()) sheetProduct(); else sheetProductUnavailable(); } else sheetDate();
 		});
 		dt().on('draw.ojui', function () { refreshChips(); });
-		$('#oj-btns').on('click', '.btn', function () { setTimeout(refreshChips, 30); });
+		$('#oj-btns').on('click', '.btn', function () {
+			setTimeout(refreshChips, 30);
+			var $b = $(this);
+			if (!/تحديث البيانات|عرض الكل|متوفر بالمخزن/.test($b.text())) return;
+			// علامة تحميل جوه الزر لحد ما البيانات تتعرض (الـoverlay يختفي أو الجدول يترسم من جديد)
+			if (!$b.find('.oj-spin').length) $b.prepend('<span class="oj-spin"></span>');
+			var start = Date.now(), seenOverlay = false, drawn = false;
+			dt().one('draw.ojbtn', function () { drawn = true; });
+			var iv = setInterval(function () {
+				var vis = $('.table-overlay1').is(':visible'), el = Date.now() - start;
+				if (vis) seenOverlay = true;
+				if ((el > 500 && ((seenOverlay && !vis) || drawn)) || (!seenOverlay && !drawn && el > 4000) || el > 45000) {
+					clearInterval(iv); $b.find('.oj-spin').remove();
+				}
+			}, 150);
+		});
 		refreshChips();
 		return true;
 	}
