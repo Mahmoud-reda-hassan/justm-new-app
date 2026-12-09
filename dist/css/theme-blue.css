@@ -249,3 +249,60 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 @media (min-width: 992px){
   .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ background:var(--jm-grad) !important; }
 }
+
+/* ================= كمبيوتر: نفس بطاقة الموبايل (هيد + عميل + تواريخ + أزرار) في شبكة من عمودين ================= */
+@media (min-width: 992px){
+  .jm-ui .DOL .dt-scroll, .jm-ui .DOL .dt-scroll-head, .jm-ui .DOL .dt-scroll-body, .jm-ui .DOL .dt-scroll-headInner{ overflow:visible !important; width:100% !important; height:auto !important; max-height:none !important; }
+  .jm-ui .DOL .dt-scroll-headInner table, .jm-ui .DOL .dt-scroll-body table{ width:100% !important; display:block; }
+  /* لوحة الفلاتر: صف واحد أفقي */
+  .jm-ui .DOL .dt-scroll-head thead{ display:block; background:#fff; border-radius:var(--jm-radius); box-shadow:var(--jm-shadow); padding:8px; margin-bottom:12px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:first-child{ display:none; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2){ display:grid; grid-template-columns:1fr 1fr 2fr 1.4fr; gap:8px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th{ display:block; width:auto !important; padding:2px !important; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th:last-child:empty{ display:none; }
+  .jm-ui .DOL .dt-scroll-head .dropdown-container{ min-width:0 !important; width:100%; }
+  .jm-ui .DOL .dt-scroll-body > table > thead{ display:none; }
+  .jm-ui .DOL .dt-scroll-body > table > tbody{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; align-items:start; }
+  /* البطاقة */
+  .jm-ui .DOL table.dataTable > tbody > tr{ display:grid; grid-template-columns:1fr auto; grid-template-areas:"no st" "cl cl" "dt dt" "bt bt"; background:#fff !important; border:1px solid var(--jm-line); border-radius:16px; box-shadow:0 2px 8px rgba(15,23,42,.06); overflow:hidden; margin:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr:hover{ box-shadow:0 6px 18px rgba(79,70,229,.15); }
+  .jm-ui .DOL table.dataTable > tbody > tr::before{ content:""; grid-area:1 / 1 / 2 / 3; background:var(--jm-grad); position:relative; z-index:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td{ display:block; border:0 !important; border-radius:0 !important; width:auto !important; background:transparent !important; padding:8px 14px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1), .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ position:relative; z-index:1; padding-top:12px !important; padding-bottom:10px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ grid-area:no; background:transparent !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ grid-area:st; text-align:left !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3){ grid-area:cl; padding-top:12px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4){ grid-area:dt; padding-top:0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(5){ grid-area:bt; border-top:1px solid #eef2f7 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(n+6){ display:none; }
+  /* محتوى الخلايا */
+  .jm-ui .DOL td > .badge{ display:block; width:100% !important; }
+  .jm-ui .DOL td > .badge > .d-flex{ margin:2px 0 !important; }
+  .jm-ui .DOL td > .badge hr{ display:none; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex{ justify-content:flex-start !important; margin:0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(n+2){ display:none !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge{ display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:first-child{ flex:1 0 100%; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ padding:0; font-weight:500; font-size:.85rem; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:row !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4) > .badge{ display:flex !important; gap:16px; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4) .badge-light{ border:0 !important; padding:0 !important; font-size:.8rem !important; color:var(--jm-muted); width:auto; }
+  /* الأزرار: صف واحد بعرض البطاقة */
+  .jm-ui .DOL .OLCBtn{ width:100% !important; }
+  .jm-ui .DOL .OLCBtn tbody{ display:flex; flex-wrap:nowrap !important; width:100% !important; gap:8px; }
+  .jm-ui .DOL .OLCBtn td, .jm-ui .DOL .OLCBtn td[colspan]{ flex:1 1 0 !important; min-width:0; }
+}
+@media (min-width: 992px) and (max-width: 1280px){
+  .jm-ui .DOL .dt-scroll-body > table > tbody{ grid-template-columns:1fr; }
+}
+
+/* ===== هيدر الداتا تيبل (عدد المدخلات/بحث/أزرار/عدّاد) كهيدر نيلي بتدرّج زي نافذة أسباب الرفض ===== */
+.jm-ui .DOL .dt-container > .row:has(.dt-length), .jm-ui .DOL .dt-container > .row:has(.dt-search){
+  background:var(--jm-grad); margin:0 !important; padding:12px 14px 4px; border-radius:16px 16px 0 0; position:relative; overflow:hidden; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length)::after{ content:""; position:absolute; inset:auto auto -70px -40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.13); pointer-events:none; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length) .dt-length, .jm-ui .DOL .dt-container > .row:has(.dt-length) .dt-search, .jm-ui .DOL .dt-container > .row:has(.dt-length) label{ color:#fff !important; font-weight:700; position:relative; z-index:1; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length) input, .jm-ui .DOL .dt-container > .row:has(.dt-length) select{ background:#fff !important; color:var(--jm-text); border:0 !important; border-radius:12px !important; }
+.jm-ui .DOL .dt-container > .dt-buttons{ background:var(--jm-grad) !important; margin:0 !important; padding:8px 14px; gap:8px; position:relative; }
+.jm-ui .DOL .dt-container > .dt-buttons .btn, .jm-ui .DOL .dt-container > .dt-buttons .dt-button{ background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; }
+.jm-ui .DOL .dt-container > .dt-buttons .btn.active, .jm-ui .DOL .dt-container > .dt-buttons .btn:active, .jm-ui .DOL .dt-container > .dt-buttons .btn.btn-warning{ background:#fff !important; color:var(--jm-primary) !important; border-color:#fff !important; box-shadow:0 4px 12px rgba(0,0,0,.18) !important; }
+.jm-ui .DOL .dt-container > .dt-info{ background:var(--jm-grad) !important; color:#fff !important; border:0; border-radius:0 0 16px 16px; margin:0 0 12px !important; padding:8px 14px !important; width:100%; display:block; text-align:center; font-weight:700; }
