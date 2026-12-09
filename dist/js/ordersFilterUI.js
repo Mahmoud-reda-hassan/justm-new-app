@@ -42,8 +42,12 @@
 		if (!isServer() && v) { q = '(?=.*' + esc(v) + ')'; regex = true; }
 		dt().column(idx).search(v ? q : '', regex, false);
 	}
+	var applied = { type: 'all', text: '' };
+	function isPending() { return $.trim(state.text) !== applied.text; }
+	function refreshGo() { var p = isPending(); $('#oj-go').toggleClass('show', p); $('#oj-mag').toggleClass('hide', p); }
 	function applySearch() {
 		var t = state.type, v = $.trim(state.text), table = dt();
+		applied = { type: t, text: v }; refreshGo();
 		table.search('');
 		setColumn(0, '#searchOrderID', '');
 		setColumn(2, '#searchClient', '');
@@ -94,7 +98,8 @@
 					state.type = ty.k;
 					refreshSearchBox();
 					closeSheet();
-					if ($.trim(state.text) || true) scheduleSearch(true);
+					// بدون كتابة: لا يُرسل طلب، إلا لو كان فيه بحث مطبّق يلزم إلغاؤه
+					if ($.trim(state.text) || applied.text) scheduleSearch(true); else refreshGo();
 				}).appendTo($g);
 		});
 		openSheet('البحث في', $g);
@@ -282,7 +287,7 @@
 			'<div id="oj-wrap" class="oj-wrap" dir="rtl">' +
 			'<div class="oj-hd">' +
 			'<div class="oj-row"><div class="oj-search"><button type="button" id="oj-type" class="oj-type"><span>الكل</span> <i class="fas fa-chevron-down"></i></button>' +
-			'<input id="oj-q" type="search" class="oj-q" autocomplete="off"><i class="fas fa-search oj-mag"></i></div><div id="oj-len" class="oj-len"></div></div>' +
+			'<input id="oj-q" type="search" class="oj-q" autocomplete="off"><i id="oj-mag" class="fas fa-search oj-mag"></i><button type="button" id="oj-go" class="oj-go"><i class="fas fa-search"></i> بحث</button></div><div id="oj-len" class="oj-len"></div></div>' +
 			'<div id="oj-stats" class="oj-stats"></div><div id="oj-btns" class="oj-btns"></div><div id="oj-info" class="oj-info"></div></div>' +
 			'<div class="oj-fcard"><div id="oj-flt" class="oj-flt"><button type="button" data-act="status">الحالة <i class="fas fa-chevron-down"></i></button>' +
 			'<button type="button" data-act="prod">المنتج <i class="fas fa-chevron-down"></i></button>' +
@@ -300,8 +305,13 @@
 		refreshSearchBox();
 
 		$('#oj-type').on('click', sheetType);
-		$('#oj-q').on('input', function () { state.text = this.value; scheduleSearch(false); })
-			.on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); state.text = this.value; scheduleSearch(true); } });
+		$('#oj-q').on('input', function () {
+				state.text = this.value;
+				if ($.trim(this.value) === '' && applied.text) scheduleSearch(true); // مسح الحقل = إلغاء البحث
+				else refreshGo();
+			})
+			.on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); state.text = this.value; if (isPending() || applied.type !== state.type) scheduleSearch(true); } });
+		$('#oj-go').on('click', function () { state.text = $('#oj-q').val(); scheduleSearch(true); });
 		$('#oj-flt').on('click', 'button', function () {
 			var a = $(this).data('act');
 			if (a === 'status') sheetStatus(); else if (a === 'prod') { if (isServer()) sheetProduct(); else sheetProductUnavailable(); } else sheetDate();

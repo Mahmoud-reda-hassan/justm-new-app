@@ -406,3 +406,9 @@ body.oj-on #fiinfo{ display:none !important; }
 .jm-ui .DOL .oj-btns .dt-buttons .btn, .jm-ui .DOL .oj-btns .dt-buttons .dt-button{ background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; border-radius:99px !important; box-shadow:none !important; }
 .jm-ui .DOL .oj-btns .dt-buttons .btn.active, .jm-ui .DOL .oj-btns .dt-buttons .btn:active, .jm-ui .DOL .oj-btns .dt-buttons .btn.btn-warning{ background:#fff !important; color:#4f46e5 !important; border-color:#fff !important; }
 .jm-ui .DOL .oj-btns .dt-buttons .btn.oj-flt-on{ background:#fff !important; color:#15803d !important; border-color:#fff !important; box-shadow:0 0 0 3px #86efac !important; }
+/* زر تنفيذ البحث */
+.oj-mag.hide{ display:none; }
+.oj-go{ display:none; align-self:center; margin:0 6px; padding:6px 14px; border:0; border-radius:99px; background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; font-weight:800; font-size:13px; white-space:nowrap; cursor:pointer; }
+.oj-go.show{ display:inline-flex; align-items:center; gap:5px; animation:ojGoIn .25s ease-out, ojGoPulse 1.3s ease-in-out .25s infinite; }
+@keyframes ojGoIn{ from{ transform:scale(.6); opacity:0; } }
+@keyframes ojGoPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(22,163,74,.55); } 50%{ box-shadow:0 0 0 7px rgba(22,163,74,0); } }
