@@ -1756,6 +1756,13 @@ document.addEventListener("DOMContentLoaded", function() {
 							d.includeMissingRejectionReason = currentOrdersPage === 'SupportAfterSales' && includeMissingRejectionReason ? 1 : 0;
 							d.did = $('#SelectUserDelivery').val();
 							d.columnFilters = getColumnFilters();
+							// فلاتر الواجهة الجديدة (ordersFilterUI.js): بحث بحقل محدد + فلتر المنتج ومواصفاته
+							if (window.ojFilters) {
+								if (window.ojFilters.fieldSearch) { d.fieldSearch = window.ojFilters.fieldSearch; }
+								if (window.ojFilters.prod) {
+									d.prodFilter = { pid: window.ojFilters.prod.pid, opts: window.ojFilters.prod.opts.map(function (o) { return o.id; }) };
+								}
+							}
 				            // فلترة التاريخ
 				            d.dateFilter = getDateFilter();
 				            // فلترة المندوب

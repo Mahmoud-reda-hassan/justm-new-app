@@ -743,4 +743,5 @@ $(document).ready(function() {
 
 	}
 	
-</script>
+</script><?php /* واجهة البحث والفلاتر الجديدة لقائمة الأوامر */ ?>
+<script src="/dist/js/ordersFilterUI.js?v=<?php echo is_file(__DIR__.'/../../dist/js/ordersFilterUI.js') ? filemtime(__DIR__.'/../../dist/js/ordersFilterUI.js') : 0; ?>"></script>

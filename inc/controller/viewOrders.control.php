@@ -135,6 +135,14 @@ if($http_RQM === "POST") {
 }else if($http_RQM === "GET") {
 	if(isset($_GET) && isset($_GET['CONTROL'])){
 		switch ($_GET['CONTROL']) {
+			case 'OrderFilterProducts':
+				$order_tbl->rq_parm = $_GET;
+				ResponseData($order_tbl->filterProducts());
+				break;
+			case 'OrderFilterProductOptions':
+				$order_tbl->rq_parm = $_GET;
+				ResponseData($order_tbl->filterProductOptions());
+				break;
 		//------------- listOrders ----------------------
 			case 'AllOrderlist':
 				$order_tbl->rq_parm = $_GET;

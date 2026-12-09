@@ -931,6 +931,35 @@ class ordersList_BE {
             }
         }
         
+        //====================== بحث بحقل محدد (واجهة الفلاتر الجديدة) ==========================
+        // field: address|marketer|courier  → LIKE على العمود المقابل، ويُجمع مع باقي الفلاتر بـ AND
+        if (!empty($request['fieldSearch']) && is_array($request['fieldSearch'])) {
+            $fsMap = ['address' => 'ADDRESS', 'marketer' => 'ORDERBY', 'courier' => 'DELIVERYBY'];
+            $fsField = $request['fieldSearch']['field'] ?? '';
+            $fsValue = trim((string)($request['fieldSearch']['value'] ?? ''));
+            if ($fsValue !== '' && isset($fsMap[$fsField])) {
+                $globalhaving[] = $fsMap[$fsField] . ' LIKE ' . $this->conn->quote('%' . $fsValue . '%');
+            }
+        }
+
+        //====================== فلتر المنتج + مواصفاته (واجهة الفلاتر الجديدة) ==========================
+        // pid: رقم المنتج، opts: أرقام قيم الخيارات (مثل المقاس/اللون) - كلها لازم تتحقق في نفس بند الأمر
+        if (!empty($request['prodFilter']) && is_array($request['prodFilter']) && (int)($request['prodFilter']['pid'] ?? 0) > 0) {
+            $pfSub = 'SELECT OPF.ORDER_ID FROM ORDER_PRODUCT AS OPF '
+                   . 'INNER JOIN PRODUCT_CODES AS PCF ON PCF.PRO_CODE = OPF.PRO_CODE '
+                   . 'WHERE PCF.PRODUCT_ID = ' . (int)$request['prodFilter']['pid'];
+            $pfOpts = $request['prodFilter']['opts'] ?? [];
+            if (is_array($pfOpts)) {
+                foreach ($pfOpts as $pfOpt) {
+                    if ((int)$pfOpt > 0) {
+                        $pfSub .= ' AND EXISTS (SELECT 1 FROM PRODUCT_CODE_JOIN_OPTION AS JF '
+                                . 'WHERE JF.PRODUCT_CODE = PCF.PRO_CODE AND JF.OPTION_VALUE_ID = ' . (int)$pfOpt . ')';
+                    }
+                }
+            }
+            $filterwhere[] = 'ORDER_ID IN (' . $pfSub . ')';
+        }
+
         //====================== Global Search ==========================
         if (isset($request['search']) && $bool && $sherch && $request['search']['value'] != '') {
             $str = $request['search']['value'];
@@ -1480,6 +1509,35 @@ class ordersList_BE {
 	  }
     }
     
+    /** قايمة المنتجات لفلتر قائمة الأوامر (id, name) */
+    public function filterProducts() {
+        $st = $this->conn->query('SELECT PRO_ID AS id, PRO_NAME AS name FROM PRODUCTS ORDER BY PRO_NAME');
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** مواصفات منتج (مجموعات الخيارات وقيمها المستخدمة فعلا في أكواده) لفلتر قائمة الأوامر */
+    public function filterProductOptions() {
+        $pid = (int)($this->rq_parm['pid'] ?? 0);
+        if ($pid <= 0) { return []; }
+        $st = $this->conn->prepare(
+            'SELECT DISTINCT G.OPTION_ID AS gid, G.OPTION_NAME AS gname, O.ID AS vid, O.VALUE AS val
+               FROM PRODUCT_CODES AS PC
+              INNER JOIN PRODUCT_CODE_JOIN_OPTION AS J ON J.PRODUCT_CODE = PC.PRO_CODE
+              INNER JOIN PRODUCT_OPTION AS O ON O.ID = J.OPTION_VALUE_ID
+              INNER JOIN PRODUCT_OPTION_GROUP AS G ON G.OPTION_ID = O.OPTION_ID
+              WHERE PC.PRODUCT_ID = ?
+              ORDER BY G.OPTION_ID, O.VALUE');
+        $st->execute([$pid]);
+        $groups = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (!isset($groups[$r['gid']])) {
+                $groups[$r['gid']] = ['gid' => (int)$r['gid'], 'name' => $r['gname'], 'values' => []];
+            }
+            $groups[$r['gid']]['values'][] = ['id' => (int)$r['vid'], 'val' => $r['val']];
+        }
+        return array_values($groups);
+    }
+
     public function listOrders_NewOrder() { 
         $records  = [];
     
