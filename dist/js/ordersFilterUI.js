@@ -255,6 +255,17 @@
 		$c.toggle($c.children().length > 0);
 	}
 
+	/* ---------- بلاطات العدّاد (معروض / الإجمالي / الصفحة) ---------- */
+	function refreshStats() {
+		var $st = $('#oj-stats'); if (!$st.length) return;
+		var i;
+		try { i = dt().page.info(); } catch (e) { return; }
+		var pages = Math.max(i.pages || 0, 1), page = Math.min((i.page || 0) + 1, pages);
+		var filtered = i.recordsDisplay !== i.recordsTotal;
+		function tile(num, label, cls) { return '<div class="oj-tile ' + (cls || '') + '"><b>' + num + '</b><span>' + label + '</span></div>'; }
+		$st.html(tile(i.recordsDisplay, 'معروض', filtered ? 'flt' : '') + tile(i.recordsTotal, 'الإجمالي', '') + tile(page + '/' + pages, 'الصفحة', ''));
+	}
+
 	/* ---------- بناء الهيدر ---------- */
 	function refreshSearchBox() {
 		var ti = typeInfo(state.type);
@@ -270,7 +281,7 @@
 			'<div class="oj-hd">' +
 			'<div class="oj-row"><div class="oj-search"><button type="button" id="oj-type" class="oj-type"><span>الكل</span> <i class="fas fa-chevron-down"></i></button>' +
 			'<input id="oj-q" type="search" class="oj-q" autocomplete="off"><i class="fas fa-search oj-mag"></i></div><div id="oj-len" class="oj-len"></div></div>' +
-			'<div id="oj-btns" class="oj-btns"></div><div id="oj-info" class="oj-info"></div></div>' +
+			'<div id="oj-btns" class="oj-btns"></div><div id="oj-stats" class="oj-stats"></div><div id="oj-info" class="oj-info"></div></div>' +
 			'<div id="oj-flt" class="oj-flt"><button type="button" data-act="status">الحالة <i class="fas fa-chevron-down"></i></button>' +
 			'<button type="button" data-act="prod">المنتج <i class="fas fa-chevron-down"></i></button>' +
 			'<button type="button" data-act="date">التاريخ <i class="fas fa-chevron-down"></i></button></div>' +
@@ -293,7 +304,7 @@
 			var a = $(this).data('act');
 			if (a === 'status') sheetStatus(); else if (a === 'prod') { if (isServer()) sheetProduct(); else sheetProductUnavailable(); } else sheetDate();
 		});
-		dt().on('draw.ojui', function () { refreshChips(); });
+		dt().on('draw.ojui', function () { refreshChips(); refreshStats(); });
 		$('#oj-btns').on('click', '.btn', function () {
 			setTimeout(refreshChips, 30);
 			var $b = $(this);
@@ -311,6 +322,7 @@
 			}, 150);
 		});
 		refreshChips();
+		refreshStats();
 		return true;
 	}
 	function sheetProductUnavailable() {
