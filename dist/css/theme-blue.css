@@ -207,3 +207,14 @@ body.jm-ui{ font-feature-settings:"tnum"; }
   background:#dc2626 !important; color:#fff !important; text-align:center; z-index:2; box-shadow:0 0 0 2px #fff;
 }
 .jm-ui .DOL .btn-app-tools > .badge:empty{ display:none !important; }
+
+/* مسافة أسفل القائمة حتى لا يغطي الفوتر آخر كارت */
+.jm-ui .DOL{ margin-bottom:110px; }
+
+/* ===== تشخيص مؤقت (سيُحذف): تلوين عناصر DataTables لمعرفة المربع الأزرق ===== */
+.jm-ui .dt-paging{ outline:4px solid #ff00ff !important; }
+.jm-ui .dt-info{ outline:4px solid #00b050 !important; }
+.jm-ui .dt-length{ outline:4px solid #ffa500 !important; }
+.jm-ui .dt-search{ outline:4px solid #00bcd4 !important; }
+.jm-ui .dt-buttons{ outline:4px solid #795548 !important; }
+.jm-ui .dt-layout-row{ outline:2px dashed #000 !important; }
