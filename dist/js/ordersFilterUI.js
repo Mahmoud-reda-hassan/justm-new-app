@@ -233,6 +233,12 @@
 		if (dr) $c.append(chip('تاريخ ' + DATE_TYPES[curDateKey()].label + ': \u2066' + dr + '\u2069', function () { $('.clear-daterange').click(); setTimeout(refreshChips, 80); }));
 		var p = window.ojFilters.prod;
 		if (p) $c.append(chip('المنتج: ' + p.name + (p.opts.length ? ' — ' + p.opts.map(function (o) { return o.label; }).join('، ') : ''), function () { window.ojFilters.prod = null; redraw(); setTimeout(refreshChips, 80); }));
+		// شرائح فلتر "فرز" القديم (نوع/شحن/منطقة/منتجات...) تتنقل هنا بنفس زر الإزالة؛ شريحة التاريخ القديمة مستبعدة لأن لنا شريحة تاريخ
+		$('.fiinfo .badge').each(function () {
+			var id = $(this).attr('data-id');
+			if (id === 'dateRange' || id === 'dateType') return;
+			$c.append($(this).clone().removeAttr('style').removeClass('badge badge-danger').addClass('oj-chip oj-old'));
+		});
 		$('#oj-flt [data-act="status"]').toggleClass('on', !!$sel.val());
 		$('#oj-flt [data-act="date"]').toggleClass('on', !!dr);
 		$('#oj-flt [data-act="prod"]').toggleClass('on', !!p);
@@ -265,6 +271,9 @@
 		var $btn = $cont.find('.dt-buttons').first(); if ($btn.length) $('#oj-btns').append($btn);
 		var $inf = $cont.find('.dt-info').first();    if ($inf.length) $('#oj-info').append($inf);
 		$card.addClass('oj-on');
+		$('body').addClass('oj-on'); // يخفي صندوق "تم تصفية الاوامر" القديم (الشرائح اتنقلت للهيدر الجديد)
+		var fi = document.querySelector('.fiinfo');
+		if (fi && window.MutationObserver) new MutationObserver(function () { refreshChips(); }).observe(fi, { childList: true });
 		refreshSearchBox();
 
 		$('#oj-type').on('click', sheetType);

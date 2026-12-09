@@ -361,3 +361,5 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .oj-ok{ flex:1; background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border:0; border-radius:14px; padding:13px; font-weight:800; font-size:15px; cursor:pointer; }
 .oj-no{ background:#e2e8f0; color:#475569; border:0; border-radius:14px; padding:13px 18px; font-weight:700; cursor:pointer; }
 @media (min-width:640px){ .oj-ov{ align-items:center; } .oj-sheet{ border-radius:22px; } }
+body.oj-on #fiinfo{ display:none !important; }
+.oj-chip.oj-old{ cursor:default; }
