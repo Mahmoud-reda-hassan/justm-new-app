@@ -363,3 +363,6 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 @media (min-width:640px){ .oj-ov{ align-items:center; } .oj-sheet{ border-radius:22px; } }
 body.oj-on #fiinfo{ display:none !important; }
 .oj-chip.oj-old{ cursor:default; }
+/* زر الفلتر المفعّل (متوفر بالمخزن): أخضر وعليه علامة صح عشان المستخدم يعرف إن البيانات متفلترة */
+.oj-btns .dt-buttons .btn.oj-flt-on{ background:#fff !important; color:#15803d !important; border-color:#fff !important; box-shadow:0 0 0 3px rgba(22,163,74,.45) !important; }
+.oj-btns .dt-buttons .btn.oj-flt-on::before{ content:"✓ "; font-weight:800; }

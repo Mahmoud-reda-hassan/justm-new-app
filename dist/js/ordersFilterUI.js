@@ -220,6 +220,14 @@
 		}, function () { closeSheet(); window.ojFilters.prod = null; redraw(); setTimeout(refreshChips, 80); }));
 	}
 
+	/* ---------- حالة أزرار الداتا تيبل (متوفر بالمخزن / عرض الكل) ---------- */
+	function storeOn() { try { return typeof store_available !== 'undefined' && Number(store_available) === 1; } catch (e) { return false; } }
+	function syncButtons() {
+		var on = storeOn();
+		$('#oj-btns .dt-buttons .btn:contains("متوفر بالمخزن")').toggleClass('active oj-flt-on', on);
+		$('#oj-btns .dt-buttons .btn:contains("عرض الكل")').toggleClass('active', !on);
+	}
+
 	/* ---------- الشرائح (الفلاتر المطبّقة) ---------- */
 	function chip(text, onRemove) {
 		return $('<span class="oj-chip"></span>').append($('<i></i>').text(text + ' '), $('<b role="button" aria-label="إزالة">×</b>').on('click', onRemove));
@@ -239,6 +247,8 @@
 			if (id === 'dateRange' || id === 'dateType') return;
 			$c.append($(this).clone().removeAttr('style').removeClass('badge badge-danger').addClass('oj-chip oj-old'));
 		});
+		if (storeOn()) $c.append(chip('متوفر بالمخزن فقط', function () { $('#oj-btns .dt-buttons .btn:contains("عرض الكل")').first().click(); setTimeout(refreshChips, 80); }));
+		syncButtons();
 		$('#oj-flt [data-act="status"]').toggleClass('on', !!$sel.val());
 		$('#oj-flt [data-act="date"]').toggleClass('on', !!dr);
 		$('#oj-flt [data-act="prod"]').toggleClass('on', !!p);
@@ -284,6 +294,7 @@
 			if (a === 'status') sheetStatus(); else if (a === 'prod') { if (isServer()) sheetProduct(); else sheetProductUnavailable(); } else sheetDate();
 		});
 		dt().on('draw.ojui', function () { refreshChips(); });
+		$('#oj-btns').on('click', '.btn', function () { setTimeout(refreshChips, 30); });
 		refreshChips();
 		return true;
 	}
