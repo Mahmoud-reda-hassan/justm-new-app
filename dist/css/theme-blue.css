@@ -371,3 +371,6 @@ body.oj-on #fiinfo{ display:none !important; }
 /* أي عدّاد نتائج تاني متبقي داخل الداتا تيبل (غير اللي في الهيدر الجديد) يتخفي */
 .jm-ui .DOL.oj-on .dt-container .dt-info{ display:none !important; }
 .oj-hd{ padding-bottom:12px; }
+/* عدّاد النتائج داخل الهيدر: نص أبيض فقط على التدرّج، من غير أي شريط ملوّن (أيًا كان مصدره) */
+#oj-info, #oj-info *{ background:transparent !important; background-image:none !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; color:#fff !important; }
+#oj-info .dt-info{ padding:0 !important; margin:0 !important; text-align:center; font-weight:700; font-size:13px; }
