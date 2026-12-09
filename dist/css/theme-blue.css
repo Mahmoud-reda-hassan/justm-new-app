@@ -210,3 +210,9 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 
 /* مسافة أسفل القائمة حتى لا يغطي الفوتر آخر كارت */
 .jm-ui .DOL{ margin-bottom:110px; }
+
+/* العميل: الاسم والرقم في سطر واحد (موبايل وكمبيوتر) */
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:row !important; flex-wrap:nowrap !important; align-items:center !important; justify-content:space-between !important; gap:8px !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge{ white-space:nowrap; width:auto; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:first-child{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:start; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:last-child{ flex:0 0 auto; }
