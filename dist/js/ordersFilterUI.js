@@ -261,9 +261,11 @@
 		var i;
 		try { i = dt().page.info(); } catch (e) { return; }
 		var pages = Math.max(i.pages || 0, 1), page = Math.min((i.page || 0) + 1, pages);
-		var filtered = i.recordsDisplay !== i.recordsTotal;
+		// معروض = الصفوف الظاهرة في الصفحة الحالية، الإجمالي = كل الأوامر المطابقة (بعد البحث والفلاتر)
+		var shown = Math.max((i.end || 0) - (i.start || 0), 0);
+		var filtered = $('#oj-chips').children().length > 0 || $.trim(state.text) !== '';
 		function tile(num, label, cls) { return '<div class="oj-tile ' + (cls || '') + '"><b>' + num + '</b><span>' + label + '</span></div>'; }
-		$st.html(tile(i.recordsDisplay, 'معروض', filtered ? 'flt' : '') + tile(i.recordsTotal, 'الإجمالي', '') + tile(page + '/' + pages, 'الصفحة', ''));
+		$st.html(tile(shown, 'معروض', '') + tile(i.recordsDisplay, 'الإجمالي', filtered ? 'flt' : '') + tile(page + '/' + pages, 'الصفحة', ''));
 	}
 
 	/* ---------- بناء الهيدر ---------- */
