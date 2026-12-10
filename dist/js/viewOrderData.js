@@ -337,7 +337,7 @@ function createOrderHeader(orderData, total) {
             <div class="ohc-client">
                 <div class="ohc-row">
                     <span class="ohc-name">${orderData.uname}</span>
-                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderId)}
+                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderData.order_id)}
                 </div>
                 ${orderData.umail ? `<div class="ohc-ln"><i class="fas fa-envelope"></i><a href="mailto:${orderData.umail}" class="email-link">${orderData.umail}</a></div>` : ''}
                 <div class="ohc-ln"><i class="fas fa-location-dot"></i><span>${orderData.addstr}</span></div>
@@ -387,7 +387,7 @@ function createCustomerInfoSection(orderData) {
                             <div class="info-content">
                                 <div class="info-label">الهاتف</div>
                                 <div class="info-value">
-                                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderId)}
+                                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderData.order_id)}
                                 </div>
                             </div>
                         </div>
