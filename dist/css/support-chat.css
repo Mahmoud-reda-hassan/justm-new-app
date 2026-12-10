@@ -125,3 +125,15 @@
 .sc-it3 .late{background:#fee2e2;color:#b91c1c}.sc-it3 .ok{background:#dcfce7;color:#15803d}.sc-it3 .hi{background:#fef3c7;color:#b45309}.sc-it3 .me{background:#ede9fe;color:#6d28d9}
 .sc-inbox .sc-empty{text-align:center;color:#94a3b8;padding:28px}
 .sc-it1 small{white-space:nowrap}.sc-it1 b{overflow:hidden;text-overflow:ellipsis}
+
+/* خلفية بلور شفاف + زر إغلاق واضح */
+.swal2-container:has(.sc-popup){background:rgba(30,27,75,.28)!important;-webkit-backdrop-filter:blur(8px) saturate(120%);backdrop-filter:blur(8px) saturate(120%)}
+.sc-popup .swal2-close{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.95)!important;color:#4338ca!important;font-size:22px;line-height:30px;box-shadow:0 2px 8px rgba(15,23,42,.3);top:10px;inset-inline-end:10px;opacity:1}
+.sc-popup .swal2-close:hover,.sc-popup .swal2-close:focus{background:#fff!important;color:#dc2626!important;box-shadow:0 2px 10px rgba(15,23,42,.4)}
+@media (max-width:640px){
+  .sc-popup.sc-inbox-popup{width:calc(100vw - 20px)!important;max-width:none!important;margin:0 auto!important;height:auto!important;max-height:92dvh;border-radius:20px!important;box-shadow:0 20px 50px rgba(30,27,75,.35)}
+  .sc-inbox-popup .sc-inbox{max-height:92dvh}
+  .sc-inbox-popup #sc-inbox-list{max-height:calc(92dvh - 250px)}
+}
+.sc-popup.sc-inbox-popup{background:transparent!important;box-shadow:none}
+.sc-inbox-popup .sc-inbox{border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(30,27,75,.35)}

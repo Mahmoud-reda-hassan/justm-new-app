@@ -219,7 +219,7 @@ window.SupportChat = (function () {
     const SLA_MIN = 30; // حد انتظار الرد قبل اعتبار التذكرة متأخرة
     function openInbox() {
         if (typeof Swal === 'undefined') return;
-        Swal.fire({ html: '<div class="sc-empty" style="padding:30px">جارى تحميل التذاكر…</div>', showConfirmButton: false, showCloseButton: true, width: 'min(96vw, 760px)', padding: 0, customClass: { popup: 'sc-popup', htmlContainer: 'sc-htmlc' } });
+        Swal.fire({ html: '<div class="sc-empty" style="padding:30px">جارى تحميل التذاكر…</div>', showConfirmButton: false, showCloseButton: true, width: 'min(96vw, 760px)', padding: 0, customClass: { popup: 'sc-popup sc-inbox-popup', htmlContainer: 'sc-htmlc' } });
         fetch(`${urlApi}?CONTROL=OrderServeiceINBOX&ptype=1`).then(r => r.json()).then(r => {
             if (r[0] !== 's') { Swal.update({ html: `<div class="sc-empty" style="padding:30px">${esc(r[1])}</div>` }); return; }
             const d = r[1], rows = d.rows;
