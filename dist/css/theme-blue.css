@@ -650,3 +650,22 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
   .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5){ font-weight:800; }
 }
 .jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ margin-inline-end:0; margin-inline-start:10px; }
+
+/* ===== وضوح أزرار لوحة التحكم: ألوان أقوى + حدود ===== */
+.jm-ui .control-panel-card{ background:#f8fafc !important; border-top:1px solid #c7d2fe !important; }
+.jm-ui .control-panel-card button.btn{ border:1.5px solid #a5b4fc !important; background:#e0e7ff !important; color:#312e81 !important; box-shadow:none; }
+.jm-ui .control-panel-card button.btn.text-info, .jm-ui .control-panel-card button.btn.text-primary{ background:#e0e7ff !important; color:#312e81 !important; border-color:#a5b4fc !important; }
+.jm-ui .control-panel-card button.btn.text-warning{ background:#fef3c7 !important; color:#78350f !important; border-color:#f59e0b !important; }
+.jm-ui .control-panel-card button.btn.text-warning i{ background:#f59e0b !important; color:#fff !important; }
+.jm-ui .control-panel-card button.btn.text-success{ background:#dcfce7 !important; color:#14532d !important; border-color:#4ade80 !important; }
+.jm-ui .control-panel-card button.btn.text-danger{ background:#ffe4e6 !important; color:#9f1239 !important; border-color:#fb7185 !important; box-shadow:none !important; }
+.jm-ui .control-panel-card button.btn.btn-back{ background:#e0e7ff !important; color:#3730a3 !important; border-color:#a5b4fc !important; }
+.jm-ui .control-panel-card button#btnOedit{ background:linear-gradient(135deg,#4f46e5,#7c3aed) !important; color:#fff !important; border-color:#4338ca !important; box-shadow:0 4px 10px rgba(79,70,229,.4) !important; }
+.jm-ui .control-panel-card button.btn i{ font-size:16px; }
+.jm-ui .control-panel-card button.btn.disble{ opacity:.5; }
+@media (max-width: 991.98px){
+  .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:wrap !important; overflow:visible !important; gap:6px !important; }
+  .jm-ui .control-panel-card .row{ align-items:flex-end; }
+  .jm-ui .control-panel-card button.btn:not(.text-danger):not(.btn-back){ flex:1 1 auto; }
+  .jm-ui .modern-order-container{ padding-bottom:130px; }
+}
