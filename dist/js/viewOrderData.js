@@ -51,19 +51,37 @@ function displayOrderWithAnimation(html, statusId) {
     $('.DOV').html(html).hide().fadeIn(500);
     $('.DOL, .DCU').hide();
     if (window.ovTourInit) window.ovTourInit(); // جولة شرح الشاشة أول مرة + زر ؟
-    // تشخيص مؤقت: لو شريط الأزرار السفلي غير ظاهر يُعرض سبب ذلك (لا يظهر إن كان الشريط سليمًا)
-    setTimeout(function () {
-        try {
-            var el = document.querySelector('.control-panel-card'), msg = '';
-            if (!el) msg = 'الشريط غير موجود في الصفحة (0)';
-            else {
-                var cs = getComputedStyle(el), r = el.getBoundingClientRect(), bad = '', n = el.parentElement;
-                while (n && n !== document.documentElement) { var c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || c.transform !== 'none' || c.filter !== 'none') bad += ' [' + (n.id || n.className || n.tagName).toString().slice(0, 25) + ' d:' + c.display + ' o:' + c.opacity + ' t:' + (c.transform !== 'none' ? 'Y' : 'N') + ']'; n = n.parentElement; }
-                if (cs.display === 'none' || cs.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight + 2 || r.height < 5 || bad) msg = 'الشريط موجود لكن مخفي: pos=' + cs.position + ' top=' + Math.round(r.top) + ' h=' + Math.round(r.height) + ' vh=' + innerHeight + ' jm=' + document.body.classList.contains('jm-ui') + bad;
-            }
-            if (msg) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:8px;font:12px/1.5 sans-serif;direction:rtl'; d.textContent = 'تشخيص: ' + msg; d.onclick = function () { d.remove(); }; document.body.appendChild(d); }
-        } catch (e) {}
-    }, 1200);
+    // تشخيص مؤقت: يراقب شريط الأزرار السفلي 15 ثانية؛ لو اختفى يعرض شريطًا أحمر بالسبب (لا يظهر إن بقي سليمًا)
+    try {
+        window.__ovDiagStop && window.__ovDiagStop();
+        var ring = [], orig = {}, t0 = Date.now(), seen = false, done = false;
+        ['hide', 'remove', 'empty', 'html', 'detach', 'fadeOut', 'slideUp', 'toggle', 'addClass', 'removeClass', 'css', 'attr', 'replaceWith'].forEach(function (m) {
+            orig[m] = $.fn[m];
+            $.fn[m] = function () {
+                try { ring.push({ t: Date.now() - t0, m: m, s: (new Error().stack || '').split('\n').slice(2, 5).map(function (x) { return x.replace(/https?:\/\/[^\/]+/, '').replace(/\?v=\w+/, '').trim().slice(0, 70); }).join(' < ') }); if (ring.length > 40) ring.shift(); } catch (e) {}
+                return orig[m].apply(this, arguments);
+            };
+        });
+        var stop = function () { done = true; clearInterval(iv); Object.keys(orig).forEach(function (m) { $.fn[m] = orig[m]; }); };
+        window.__ovDiagStop = stop;
+        var ok = function () {
+            var el = document.querySelector('.control-panel-card'); if (!el) return 'غير موجود';
+            var cs = getComputedStyle(el), r = el.getBoundingClientRect();
+            if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return 'مخفي d=' + cs.display + ' o=' + cs.opacity;
+            if (r.height < 5 || r.bottom < 0 || r.top > innerHeight + 2) return 'خارج الشاشة top=' + Math.round(r.top) + ' h=' + Math.round(r.height) + ' vh=' + innerHeight;
+            var d = el.closest('.DOV'); if (d && getComputedStyle(d).display === 'none') return 'الحاوية DOV مخفية';
+            return '';
+        };
+        var iv = setInterval(function () {
+            if (done) return;
+            var now = Date.now() - t0, st = ok();
+            if (!st) { seen = true; }
+            if (st && (seen || now > 2500)) {
+                var recent = ring.filter(function (x) { return x.t >= now - 700; }).slice(-5).map(function (x) { return x.m + '@' + x.t + ' ' + x.s; }).join(' || ');
+                var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:8px;font:11px/1.5 monospace;direction:ltr;max-height:50vh;overflow:auto;word-break:break-all'; d.textContent = 'DIAG ' + (seen ? 'اختفى بعد ' + now + 'ms' : 'لم يظهر') + ': ' + st + ' | ' + recent; d.onclick = function () { d.remove(); }; document.body.appendChild(d); stop();
+            } else if (now > 15000) stop();
+        }, 100);
+    } catch (e) {}
     
     if (parseInt(statusId) < 3) {
         $('.hidecol').hide();
