@@ -103,9 +103,11 @@ window.AdminAlerts = (function () {
 			'<div class="alv-bd"><div class="alv-p on" data-p="1">' + p1 + '</div><div class="alv-p" data-p="2">' + p2 + '</div><div class="alv-p" data-p="3">' + p3 + '</div><div class="alv-p" data-p="4">' + p4 + '</div></div>' +
 			(ft ? '<div class="alv-ft">' + ft + '</div>' : '') + '</div>';
 	}
+	function ensureCss() { if (!document.getElementById('al-css')) { var st = document.createElement('style'); st.id = 'al-css'; st.textContent = css; document.head.appendChild(st); } }
 	var backFn = null; // يحدد "رجوع" بعد الصندوق: افتراضيًا لوحة التنبيهات، ومن البحث: إغلاق الصندوق وتحديث النتائج
 	function goBack() { var f = backFn; if (f) { f(); } else { open(); } }
 	function openOrder(oid, back) {
+		ensureCss(); // الصندوق قد يُفتح من البحث قبل فتح لوحة التنبيهات
 		backFn = typeof back === 'function' ? back : null;
 		Swal.fire({ html: '<div class="alv"><div class="alv-empty">جارى التحميل…</div></div>', showConfirmButton: false, showCloseButton: false, padding: 0, customClass: { popup: 'alv-popup' } });
 		fetch(urlApi + '?CONTROL=AdminAlertOrder&ptype=1&oid=' + encodeURIComponent(oid)).then(function (r) { return r.json(); }).then(function (r) {
@@ -218,7 +220,7 @@ window.AdminAlerts = (function () {
 	}
 
 	function open(refresh) {
-		if (!document.getElementById('al-css')) { var st = document.createElement('style'); st.id = 'al-css'; st.textContent = css; document.head.appendChild(st); }
+		ensureCss();
 		var btn = document.querySelector('.al .al-b.rf'); if (btn) btn.classList.add('spin');
 		var loading = '<div class="al"><div class="al-hd"><div class="al-h1"><i class="fas fa-bell al-ic"></i><span>مركز التنبيهات</span></div></div><div class="al-empty">جارى التحميل…</div></div>';
 		if (!refresh) Swal.fire({ html: loading, showConfirmButton: false, showCloseButton: false, padding: 0, customClass: { popup: 'al-popup' } });
@@ -235,7 +237,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210s'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210t'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
