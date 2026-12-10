@@ -58,7 +58,7 @@
 		var p = pending(); if (!p || asking || !window.Swal) return;
 		if (window.Swal.isVisible && Swal.isVisible()) { setTimeout(ask, 1500); return; }
 		asking = true; css();
-		var sec = Math.round((Date.now() - p.t) / 1000), tg = targets(p.oid);
+		var sec = (p.out && p.back && p.back >= p.out) ? Math.round((p.back - p.out) / 1000) : Math.round((Date.now() - p.t) / 1000), tg = targets(p.oid); // مغادرة ← رجوع، وإلا من الضغط
 		var intro = !ls.g('csCallIntro_v1'); if (intro) ls.s('csCallIntro_v1', '1');
 		var h = '<div class="csc"><div class="sub">اختر ما حدث بعد المكالمة. لا يمكن إغلاق هذه النافذة بدون اختيار.</div>' +
 			(intro ? '<div class="sub" style="background:#eef2ff;border-radius:10px;padding:8px 10px;color:#3730a3">جديد: بعد كل مكالمة من رقم العميل يظهر هذا السؤال عند رجوعك للتطبيق. ما تختاره يُسجَّل باسمك مع مدة المكالمة التقريبية، وخيارات التحويل هي المسموحة لك فقط. "أعد المحاولة" يخفي الأمر من قائمتك ويعيده بعد المدة المحددة.</div>' : '');
@@ -123,7 +123,11 @@
 			if (!r || r[0] !== 's') return; cfg = r[1];
 			if (!cfg.cs) return;
 			$(document).on('click', 'a[href^="tel:"]', onTelClick);
-			document.addEventListener('visibilitychange', function () { if (document.hidden) hidden = true; else { hidden = true; setTimeout(function () { maybeAsk(); activity(); }, 400); } });
+			document.addEventListener('visibilitychange', function () {
+				var pp = pending();
+				if (document.hidden) { hidden = true; if (pp && !pp.out) { pp.out = Date.now(); ls.s(PEND, JSON.stringify(pp)); } }
+				else { hidden = true; if (pp && pp.out && !pp.back) { pp.back = Date.now(); ls.s(PEND, JSON.stringify(pp)); } setTimeout(function () { maybeAsk(); activity(); }, 400); }
+			});
 			window.addEventListener('pagehide', function () { ls.s(SEEN, String(Date.now())); });
 			['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(function (e) { window.addEventListener(e, activity, { passive: true, capture: true }); });
 			checkAbsence(Date.now()); ls.s(SEEN, String(Date.now()));

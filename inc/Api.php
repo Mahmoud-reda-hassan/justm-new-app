@@ -1640,7 +1640,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			exit;
 		}
 		// ---- مكالمات موظفي خدمة العملاء + غيابهم عن الشاشة ----
-		if($osIsAdm && !empty($_GET['CONTROL']) && in_array($_GET['CONTROL'], ['CSPresenceConfig','CSAbsenceReport','CSCallLog','CSAbsenceAck','CSAbsenceMinutes'], true)) {
+		if($osIsAdm && !empty($_GET['CONTROL']) && in_array($_GET['CONTROL'], ['CSPresenceConfig','CSAbsenceReport','CSCallLog','CSAbsenceAck','CSAbsenceMinutes','CSCallLimits'], true)) {
 			try {
 				$cp = CS_Presence::fromSession($db);
 				switch($_GET['CONTROL']) {
@@ -1648,6 +1648,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 					case 'CSAbsenceReport':  ResponseData(['s', ['id' => $cp->report($_POST['away'] ?? 0)]]); break;
 					case 'CSCallLog':        ResponseData(['s', $cp->logCall($_POST['oid'] ?? 0, $_POST['result'] ?? null, $_POST['sec'] ?? 0, $_POST['note'] ?? '', !empty($_POST['snooze']))]); break;
 					case 'CSAbsenceAck':     ResponseData(['s', ['n' => !empty($_POST['all']) ? $cp->ackAll() : $cp->ack((array)($_POST['ids'] ?? []))]]); break;
+					case 'CSCallLimits':     ResponseData(['s', $cp->setCallLimits($_POST['min'] ?? 0, $_POST['max'] ?? 0)]); break;
 					case 'CSAbsenceMinutes': ResponseData(['s', ['m' => $cp->setMinutes($_POST['m'] ?? 0)]]); break;
 				}
 			} catch (Throwable $e) { error_log('CSPresence: ' . $e->getMessage()); ResponseData(['e', ($e instanceof PDOException || !($e instanceof Exception)) ? 'تعذّر تنفيذ العملية' : ($e->getMessage() ?: 'تعذّر تنفيذ العملية')]); }
@@ -1657,7 +1658,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'CSPerformance') {
 			$cp = CS_Performance::fromSession($db);
 			if($cp === null) { ResponseData(['e', 'لا تملك صلاحية عرض هذه الشاشة']); exit; }
-			try { ResponseData(['s', $cp->run($_GET['from'] ?? '', $_GET['to'] ?? '')]); }
+			try { $cp->setLimits(CS_Presence::callLimits($db)); $rr = $cp->run($_GET['from'] ?? '', $_GET['to'] ?? ''); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); }
 			catch (Throwable $e) { error_log('CSPerformance: ' . $e->getMessage()); ResponseData(['e', 'تعذّر حساب الأداء الآن']); }
 			exit;
 		}

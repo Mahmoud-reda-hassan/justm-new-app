@@ -97,14 +97,36 @@ class CS_Presence {
         $st = $this->conn->prepare("UPDATE cs_absence_log SET ACK_BY = ?, ACK_AT = ? WHERE ACK_AT IS NULL"); $st->execute(array($this->uid, date('Y-m-d H:i:s')));
         return $st->rowCount();
     }
+    private function setFlag($key, $val) {
+        $st = $this->conn->prepare("UPDATE system_flags SET flag_value = ?, updated_by = ? WHERE flag_key = ?");
+        $st->execute(array((string)$val, $this->uid, $key));
+        if ($st->rowCount() === 0) {
+            $chk = $this->conn->prepare("SELECT COUNT(*) FROM system_flags WHERE flag_key = ?"); $chk->execute(array($key));
+            if ((int)$chk->fetchColumn() === 0) { $i = $this->conn->prepare("INSERT INTO system_flags (flag_key, flag_value, updated_by) VALUES (?,?,?)"); $i->execute(array($key, (string)$val, $this->uid)); }
+        }
+    }
     public function setMinutes($m) {
         if (!$this->canManage()) throw new Exception('لا تملك صلاحية إدارة الغياب');
         $m = max(0, min(1440, (int)$m));
-        $st = $this->conn->prepare("UPDATE system_flags SET flag_value = ?, updated_by = ? WHERE flag_key = ?");
-        $st->execute(array((string)$m, $this->uid, self::FLAG));
-        if ($st->rowCount() === 0) { $chk = $this->conn->prepare("SELECT COUNT(*) FROM system_flags WHERE flag_key = ?"); $chk->execute(array(self::FLAG));
-            if ((int)$chk->fetchColumn() === 0) { $i = $this->conn->prepare("INSERT INTO system_flags (flag_key, flag_value, updated_by) VALUES (?,?,?)"); $i->execute(array(self::FLAG, (string)$m, $this->uid)); } }
+        $this->setFlag(self::FLAG, $m);
         return $m;
+    }
+    /** حدّا مدة المكالمة (ثواني) المستخدمان في تقرير الأداء فقط: أقل من الأدنى = مبكرة، أكبر من الأقصى = متأخرة */
+    public static function callLimits($db) {
+        $o = array('min' => 15, 'max' => 600);
+        try {
+            $st = $db->prepare("SELECT flag_key, flag_value FROM system_flags WHERE flag_key IN ('CS_CALL_MIN_SEC','CS_CALL_MAX_SEC')"); $st->execute();
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $v = (int)$r['flag_value']; if ($v > 0) $o[$r['flag_key'] === 'CS_CALL_MIN_SEC' ? 'min' : 'max'] = min($v, 86400); }
+        } catch (Throwable $e) { /* الافتراضي */ }
+        if ($o['min'] >= $o['max']) $o = array('min' => 15, 'max' => 600);
+        return $o;
+    }
+    public function setCallLimits($min, $max) {
+        if (!$this->canManage()) throw new Exception('لا تملك صلاحية إدارة الغياب');
+        $min = (int)$min; $max = (int)$max;
+        if ($min < 1 || $max < 1 || $min >= $max || $max > 86400) throw new Exception('الحد الأدنى يجب أن يكون أقل من الأقصى (بالثواني)');
+        $this->setFlag('CS_CALL_MIN_SEC', $min); $this->setFlag('CS_CALL_MAX_SEC', $max);
+        return array('min' => $min, 'max' => $max);
     }
 
     /** يسجّل مكالمة خدمة العملاء. $snooze = أعد المحاولة بعد 15 دقيقة. $result null = بلا نتيجة (تحويل لحالة بلا مقابل/تخطّي) */

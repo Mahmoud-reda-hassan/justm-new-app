@@ -42,4 +42,9 @@ $threw = false; try { $cs->logCall(2, 'confirmed', 1, '', false); } catch (Excep
 $threw = false; try { $cs->logCall(1, 'hack', 1, '', false); } catch (Exception $e) { $threw = true; } check($threw, 'نتيجة غير معروفة مرفوضة');
 $cs->logCall(1, '', 0, '<b>لم يتم الاتصال</b>', false);
 check($db->query("SELECT NOTES FROM crm_order_logs ORDER BY id DESC LIMIT 1")->fetchColumn() === 'لم يتم الاتصال', 'الملاحظة تُنظَّف من HTML');
+$db->exec("DELETE FROM system_flags WHERE flag_key LIKE 'CS_CALL%'");
+check(CS_Presence::callLimits($db) === array('min' => 15, 'max' => 600), 'الحدود الافتراضية 15 و600');
+check($sup->setCallLimits(20, 300) === array('min' => 20, 'max' => 300) && CS_Presence::callLimits($db) === array('min' => 20, 'max' => 300), 'ضبط الحدود');
+$threw = false; try { $sup->setCallLimits(300, 20); } catch (Exception $e) { $threw = true; } check($threw, 'الأدنى لا يزيد عن الأقصى');
+$threw = false; try { $cs->setCallLimits(10, 100); } catch (Exception $e) { $threw = true; } check($threw, 'الموظف لا يغيّر الحدود');
 echo $ok ? "ALL PASS\n" : "SOME FAILED\n"; exit($ok ? 0 : 1);

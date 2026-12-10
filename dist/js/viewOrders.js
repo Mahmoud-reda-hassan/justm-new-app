@@ -2444,6 +2444,7 @@ let phoneNumber 			 = null;
 let callStartTime			 = null;
 let timerInterval			 = null;
 let duration				 = null;
+let awaySec				 = null; // مدة الغياب الفعلية: مغادرة المتصفح ← رجوعه (تتجمد عند الرجوع)
 let orderId 				 = null;
 let isOpen					 = false;
 let visibilityHandlerContact = null;
@@ -2517,7 +2518,7 @@ function activate(button, method) {
 };
 
 function updateOrderStatus() {
-	contactCustomerObj['call_duration_sec'] = duration;
+	contactCustomerObj['call_duration_sec'] = (awaySec != null ? awaySec : duration);
 	contactCustomerObj['CONTROL'] = 'AddCRM';
 	localStorage.removeItem(' clientData');
 	// هنا AJAX لتحديث الحالة في السيرفر
@@ -2756,7 +2757,7 @@ function Contact_result(phone,order) {
                 btn.addEventListener('click', function(){
                 	let statuse = this.dataset.status;
                 	contactCustomerObj['result'] = this.dataset.status;
-                    contactCustomerObj['call_duration_sec'] = duration;
+                    contactCustomerObj['call_duration_sec'] = (awaySec != null ? awaySec : duration);
                     
                     if(statuse === 'recall'){
                     	ShipConfirmRecall();
@@ -2804,6 +2805,7 @@ function contactCustomerFlow(order) {
 	contactCustomerObj['action_type'] = null;
 	contactCustomerObj['result'] = null;
 	contactCustomerObj['call_duration_sec'] = null;
+	awaySec = null;
 	contactCustomerObj['notes'] = null;
 	contactCustomerObj['shipDate'] = '';
     // المرحلة الأولى: اختيار وسيلة التواصل
@@ -2841,6 +2843,7 @@ function contactCustomerFlow(order) {
 				if (!document.hidden && callStartTime) {
 					 duration = (Date.now() - callStartTime) / 1000;
 					if(duration> 0){
+						awaySec = Math.round(duration);
 											   	
 						startCall(order);
 						document.removeEventListener('visibilitychange', visibilityHandlerContact);

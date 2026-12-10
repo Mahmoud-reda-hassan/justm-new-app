@@ -45,6 +45,12 @@
 	function k(v, l) { return '<div class="cp-k"><b>' + v + '</b><small>' + l + '</small></div>'; }
 	function row(l, v) { return '<div class="cp-r"><span>' + l + '</span><b>' + v + '</b></div>'; }
 
+	function callCls(u) {
+		var n = (u.cEarly || 0) + (u.cOk || 0) + (u.cLate || 0);
+		if (!n) return '—';
+		var p = function (x) { return Math.round(x * 100 / n) + '%'; };
+		return '<span style="color:#b45309">' + (u.cEarly || 0) + ' (' + p(u.cEarly || 0) + ')</span> / ' + (u.cOk || 0) + ' / <span style="color:#b91c1c">' + (u.cLate || 0) + ' (' + p(u.cLate || 0) + ')</span>';
+	}
 	function csView(d) {
 		var K = d.cs.kpi || {}, rows = d.cs.rows || [];
 		var h = '<div class="cp-kpi">' + k(K.actions || 0, 'إجمالي التحويلات') + k(K.staff || 0, 'موظفون نشطون') + k(K.prep || 0, 'إلى قيد التجهيز') + k(K.courier || 0, 'إلى تأكيد المندوب') +
@@ -58,6 +64,7 @@
 				row('وسيط زمن أول إجراء', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
 				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') +
 				row('مكالمات مسجّلة / إعادة محاولة / لم يتصل', (u.calls || 0) + ' / ' + (u.retries || 0) + ' / ' + (u.skipped || 0)) +
+				row('مدة المكالمة: مبكرة / طبيعية / متأخرة', callCls(u)) + (u.cDurAvg != null ? row('متوسط مدة المكالمة', fmtT(u.cDurAvg)) : '') +
 				row('مرات الغياب عن الشاشة', (u.absN || 0) + (u.absN ? ' (' + fmtT(u.absSec) + ')' : '')) + '</div>';
 		});
 		return h + '</div>';
@@ -71,13 +78,14 @@
 			h += '<div class="cp-c"><h6><span>' + esc(u.name) + '</span>' + qb(u.qPct, u.qSmall, u.qDecided) + '</h6>' +
 				row('مكالمات / رسائل', u.calls + ' / ' + u.msgs) + row('أوامر تم التواصل بشأنها', u.orders) + row('محاولات لكل أمر', u.attemptsPerOrder == null ? '—' : u.attemptsPerOrder) +
 				row('تأكيد', u.conf + ' (' + pc(u.confPct) + ')') + row('لا رد / مغلق / رقم خطأ', u.nores + ' (' + pc(u.noresPct) + ')') + row('تأجيل / إعادة اتصال / إلغاء', u.post + ' / ' + u.recall + ' / ' + u.cancel) +
-				row('متوسط مدة المكالمة', fmtT(u.durAvg) + (u.durN ? ' <small>(' + u.durN + ')</small>' : '')) + row('وسيط زمن أول اتصال', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
+				row('مدة المكالمة: مبكرة / طبيعية / متأخرة', callCls(u)) + row('متوسط مدة المكالمة', fmtT(u.durAvg) + (u.durN ? ' <small>(' + u.durN + ')</small>' : '')) + row('وسيط زمن أول اتصال', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
 				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') + '</div>';
 		});
 		return h + '</div>';
 	}
 	function render() {
 		var d = st.data, h = '<div class="cp"><div class="cp-hd" id="cpHd"><i class="fas fa-chart-line"></i><h5>أداء خدمة العملاء والمناديب</h5></div>';
+		if (d && d.limits) h += '<div class="cp-note" style="margin:0 0 8px">حدود مدة المكالمة: <b>مبكرة</b> أقل من ' + fmtT(d.limits.min) + ' · <b>متأخرة</b> أكثر من ' + fmtT(d.limits.max) + (d.canSet ? ' <button type="button" id="cpLim" style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:8px;padding:2px 10px;font-family:inherit;font-weight:700;cursor:pointer">تعديل</button>' : '') + '<br><small>المدة = من مغادرة التطبيق للاتصال حتى رجوعه. تُسجَّل أي نتيجة ولا يُمنع شيء؛ الحدود للتقييم فقط.</small></div>';
 		h += '<div class="cp-bar" id="cpBar">';
 		[['0', 'اليوم'], ['7', '7 أيام'], ['30', '30 يومًا'], ['c', 'فترة محددة']].forEach(function (x) { h += '<button type="button" data-r="' + x[0] + '" class="' + (st.range === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; });
 		if (st.range === 'c') h += '<input type="date" id="cpFrom" value="' + esc(st.from) + '"><input type="date" id="cpTo" value="' + esc(st.to) + '"><button type="button" class="cp-go" id="cpGo">عرض</button>';
@@ -96,6 +104,18 @@
 		$r = $('#cpRoot'); if (!$r.length) return;
 		var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
 		$r.on('click', '#cpBar button[data-r]', function () { st.range = $(this).data('r') + ''; if (st.range === 'c') { var d = dates(); st.from = st.from || d.from; st.to = st.to || d.to; render(); } else load(); });
+		$r.on('click', '#cpLim', function () {
+			var L = st.data.limits;
+			Swal.fire({ title: 'حدود مدة المكالمة (بالثواني)', html: '<div style="direction:rtl;text-align:right"><label>الحد الأدنى (أقل منه = مبكرة)</label><input id="lmMin" type="number" min="1" class="swal2-input" value="' + L.min + '"><label>الحد الأقصى (أكثر منه = متأخرة)</label><input id="lmMax" type="number" min="2" class="swal2-input" value="' + L.max + '"></div>',
+				showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء', preConfirm: function () { return { min: $('#lmMin').val(), max: $('#lmMax').val() }; } })
+				.then(function (r) {
+					if (!r.isConfirmed) return;
+					var fd = new FormData(); fd.append('min', r.value.min); fd.append('max', r.value.max);
+					fetch(urlApi + '?CONTROL=CSCallLimits&ptype=1', { method: 'POST', body: fd }).then(function (x) { return x.json(); }).then(function (x) {
+						if (!x || x[0] !== 's') Swal.fire({ icon: 'error', text: (x && x[1]) || 'تعذّر الحفظ', confirmButtonText: 'حسنًا' }); else { st.busy = false; load(); }
+					});
+				});
+		});
 		$r.on('click', '#cpGo', function () { st.from = $('#cpFrom').val(); st.to = $('#cpTo').val(); load(); });
 		$r.on('click', '#cpTabs button', function () { st.tab = $(this).data('t'); render(); });
 		if (window.scTour) return load();

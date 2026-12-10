@@ -20,6 +20,8 @@ class CS_Performance {
     private $exName = array();    // EXISTS_ID => اسم
     private $nameEx = array();    // اسم => EXISTS_ID
     private $warn   = array();
+    private $lim    = array('min' => 15, 'max' => 600);
+    public function setLimits(array $l) { $this->lim = $l; }
 
     public function __construct($db, $storeId) { $this->conn = $db; $this->storeId = $storeId === null ? null : (int)$storeId; }
 
@@ -99,6 +101,7 @@ class CS_Performance {
         $out = array('range' => array('from' => $f, 'to' => $t), 'cs' => array('kpi' => array(), 'rows' => array()), 'couriers' => array('kpi' => array(), 'rows' => array()), 'warn' => array());
         if ($this->storeId === null) { $out['warn'][] = 'فرع المستخدم بلا مخزن بيع، لا بيانات.'; return $out; }
         $this->loadExists();
+        $out['limits'] = $this->lim;
         try { $out['cs'] = $this->csStaff($f, $end); } catch (Throwable $e) { error_log('CS_Performance cs: ' . $e->getMessage()); $out['warn'][] = 'تعذّر حساب أداء خدمة العملاء.'; }
         try { $out['couriers'] = $this->couriers($f, $end); } catch (Throwable $e) { error_log('CS_Performance dl: ' . $e->getMessage()); $out['warn'][] = 'تعذّر حساب أداء المناديب.'; }
         $out['warn'] = array_merge($out['warn'], $this->warn);
@@ -150,7 +153,9 @@ class CS_Performance {
                 'firstN' => count($u['first']), 'firstMed' => ($m = self::median($u['first'])) === null ? null : (int)round($m), 'firstAvg' => ($a = self::avg($u['first'])) === null ? null : (int)round($a),
                 'qDecided' => $dec, 'qGood' => $u['qg'], 'qBad' => $u['qb'], 'qPct' => self::pct($u['qg'], $dec), 'qSmall' => $dec < self::MIN_SAMPLE,
                 'calls' => isset($X[$uid]) ? $X[$uid]['calls'] : 0, 'retries' => isset($X[$uid]) ? $X[$uid]['retries'] : 0, 'skipped' => isset($X[$uid]) ? $X[$uid]['skipped'] : 0,
-                'absN' => isset($X[$uid]) ? $X[$uid]['absN'] : 0, 'absSec' => isset($X[$uid]) ? $X[$uid]['absSec'] : 0);
+                'absN' => isset($X[$uid]) ? $X[$uid]['absN'] : 0, 'absSec' => isset($X[$uid]) ? $X[$uid]['absSec'] : 0,
+                'cEarly' => isset($X[$uid]) ? $X[$uid]['early'] : 0, 'cOk' => isset($X[$uid]) ? $X[$uid]['ok'] : 0, 'cLate' => isset($X[$uid]) ? $X[$uid]['late'] : 0,
+                'cDurAvg' => isset($X[$uid]) && ($a2 = self::avg($X[$uid]['dur'])) !== null ? (int)round($a2) : null);
             $allFirst = array_merge($allFirst, $u['first']);
             foreach (array('total', 'prep', 'courier', 'cancel', 'qg', 'qb') as $k) $sum[$k] += $u[$k];
         }
@@ -162,15 +167,17 @@ class CS_Performance {
 
     /** مكالمات موظفي خدمة العملاء (crm_order_logs/admin) وغيابهم (cs_absence_log إن وُجد): [uid => [...]] */
     private function extras($f, $end) {
-        $X = array(); $z = function () { return array('calls' => 0, 'retries' => 0, 'skipped' => 0, 'absN' => 0, 'absSec' => 0); };
+        $X = array(); $z = function () { return array('calls' => 0, 'retries' => 0, 'skipped' => 0, 'absN' => 0, 'absSec' => 0, 'early' => 0, 'ok' => 0, 'late' => 0, 'dur' => array()); };
         try {
-            $st = $this->conn->prepare("SELECT c.EMPLOYEE_ID, c.RESULT, c.NOTES FROM crm_order_logs c JOIN orders o ON o.ORDER_ID = c.ORDER_ID
+            $st = $this->conn->prepare("SELECT c.EMPLOYEE_ID, c.RESULT, c.NOTES, c.call_duration_sec FROM crm_order_logs c JOIN orders o ON o.ORDER_ID = c.ORDER_ID
                 WHERE c.employee_type = 'admin' AND c.ACTION_TYPE = 'call' AND c.CREATED_AT >= ? AND c.CREATED_AT < ? AND o.STO_ID = ?");
             $st->execute(array($f . ' 00:00:00', $end . ' 00:00:00', $this->storeId));
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
                 $u = (int)$r['EMPLOYEE_ID']; if (!isset($X[$u])) $X[$u] = $z();
                 $X[$u]['calls']++;
                 if ($r['RESULT'] === 'call_later') $X[$u]['retries']++;
+                $d = (int)$r['call_duration_sec'];
+                if ($d > 0) { $X[$u][$d < $this->lim['min'] ? 'early' : ($d > $this->lim['max'] ? 'late' : 'ok')]++; if ($d <= self::MAX_CALL_SEC) $X[$u]['dur'][] = $d; }
                 if (($r['RESULT'] === null || $r['RESULT'] === '') && strpos((string)$r['NOTES'], 'لم يتم الاتصال') !== false) $X[$u]['skipped']++;
             }
         } catch (Throwable $e) { error_log('CS_Performance extras calls: ' . $e->getMessage()); }
@@ -199,10 +206,10 @@ class CS_Performance {
         $C = array(); $blank = 0; $lastConf = array();
         foreach ($rows as $r) {
             $uid = (int)$r['EMPLOYEE_ID'];
-            if (!isset($C[$uid])) $C[$uid] = array('actions' => 0, 'calls' => 0, 'msgs' => 0, 'orders' => array(), 'res' => array(), 'dur' => array(), 'first' => array(), 'qg' => 0, 'qb' => 0);
+            if (!isset($C[$uid])) $C[$uid] = array('actions' => 0, 'calls' => 0, 'msgs' => 0, 'orders' => array(), 'res' => array(), 'dur' => array(), 'first' => array(), 'qg' => 0, 'qb' => 0, 'early' => 0, 'ok' => 0, 'late' => 0);
             $c = &$C[$uid];
             $c['actions']++; $c['orders'][(int)$r['ORDER_ID']] = true;
-            if ($r['ACTION_TYPE'] === 'call') { $c['calls']++; $d = (int)$r['call_duration_sec']; if ($d >= 1 && $d <= self::MAX_CALL_SEC) $c['dur'][] = $d; }
+            if ($r['ACTION_TYPE'] === 'call') { $c['calls']++; $d = (int)$r['call_duration_sec']; if ($d > 0) { $c[$d < $this->lim['min'] ? 'early' : ($d > $this->lim['max'] ? 'late' : 'ok')]++; } if ($d >= 1 && $d <= self::MAX_CALL_SEC) $c['dur'][] = $d; }
             else $c['msgs']++;
             $res = (string)$r['RESULT']; if ($res === '') { $res = '_blank'; $blank++; }
             $c['res'][$res] = (isset($c['res'][$res]) ? $c['res'][$res] : 0) + 1;
@@ -228,7 +235,8 @@ class CS_Performance {
                 'confPct' => self::pct($conf, $resTotal), 'noresPct' => self::pct($nores, $resTotal), 'resTotal' => $resTotal,
                 'durAvg' => ($a = self::avg($c['dur'])) === null ? null : (int)round($a), 'durN' => count($c['dur']),
                 'firstN' => count($c['first']), 'firstMed' => ($m = self::median($c['first'])) === null ? null : (int)round($m),
-                'qDecided' => $dec, 'qGood' => $c['qg'], 'qBad' => $c['qb'], 'qPct' => self::pct($c['qg'], $dec), 'qSmall' => $dec < self::MIN_SAMPLE);
+                'qDecided' => $dec, 'qGood' => $c['qg'], 'qBad' => $c['qb'], 'qPct' => self::pct($c['qg'], $dec), 'qSmall' => $dec < self::MIN_SAMPLE,
+                'cEarly' => $c['early'], 'cOk' => $c['ok'], 'cLate' => $c['late']);
             $allFirst = array_merge($allFirst, $c['first']);
             $S['actions'] += $c['actions']; $S['conf'] += $conf; $S['resTotal'] += $resTotal; $S['qg'] += $c['qg']; $S['qb'] += $c['qb'];
         }

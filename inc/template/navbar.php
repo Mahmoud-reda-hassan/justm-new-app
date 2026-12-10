@@ -131,7 +131,7 @@ if ($loginType ==1 && $pageType>0){
             } catch (e) {}
           };
           document.head.appendChild(sc);
-          var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261210u'; document.head.appendChild(cc);
+          var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261210v'; document.head.appendChild(cc);
           $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
         });
       })();

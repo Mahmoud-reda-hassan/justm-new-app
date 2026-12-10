@@ -43,6 +43,10 @@ check($d[0]['durAvg'] === 60 && $d[0]['durN'] === 1, 'المدة الشاذة 99
 check($d[0]['confPct'] === 50.0, 'نسبة التأكيد 1 من 2 نتيجة (الفارغة خارج الحساب)');
 check($d[0]['firstMed'] === 30 * 60, 'زمن أول اتصال من دخول ex6 (09:00) إلى 09:30');
 check(implode('|', $r['warn']) !== '' && strpos(implode('|', $r['warn']), 'phone_off') !== false, 'تحذير النتيجة الفارغة');
+$p2 = new CS_Performance($db, 5); $p2->setLimits(array('min' => 20, 'max' => 100)); $r2 = $p2->run($t, $t);
+$d2 = $r2['couriers']['rows'][0];
+check($d2['cEarly'] === 0 && $d2['cOk'] === 1 && $d2['cLate'] === 1, 'تصنيف مكالمات المندوب: 60ث طبيعية و9999ث متأخرة');
+check($r2['limits']['min'] === 20, 'الحدود تُرجَع للشاشة');
 $none = (new CS_Performance($db, null))->run($t, $t);
 check(!empty($none['warn']) && empty($none['cs']['rows']), 'بدون مخزن: لا بيانات + تحذير');
 list($f, $to) = CS_Performance::range('2020-01-01', '2020-12-31');
