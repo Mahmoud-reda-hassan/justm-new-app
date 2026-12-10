@@ -8,7 +8,7 @@ class OrderDeletionGuard {
     const MSG = 'الأمر مطلوب حذفه: على الإدارة حذفه أو إلغاء طلب الحذف أولًا، ولا يُسمح بأي إجراء عليه قبل ذلك';
 
     /** @return array ORDER_ID => SUB_ORDER_ID لأوامر عليها طلب حذف من بين $ids */
-    public static function pending(PDO $db, array $ids) {
+    public static function pending($db, array $ids) {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
         if (!$ids) return array();
         $ph = implode(',', array_fill(0, count($ids), '?'));
@@ -19,7 +19,7 @@ class OrderDeletionGuard {
         return $out;
     }
 
-    public static function isPending(PDO $db, $id) {
+    public static function isPending($db, $id) {
         return count(self::pending($db, array((int)$id))) > 0;
     }
 }
