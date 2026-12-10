@@ -38,11 +38,11 @@
 			'.cst.g{background:#16a34a}.cst.a{background:#f59e0b}.cst.o{background:#f97316}.cst.r{background:#dc2626}.cst.b{background:#2563eb}.cst.k{background:#64748b}.cst.s{background:#0891b2}.cst.v{background:#7c3aed}' +
 			'.csm{background:#ecfeff;border:1px solid #a5f3fc;border-radius:14px;padding:10px;margin-top:10px}.csm .row2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.csm .ch{border:1px solid #67e8f9;background:#fff;color:#155e75;border-radius:99px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.csm .ch.on{background:#0891b2;color:#fff;border-color:#0891b2}.csm input{width:80px;border:1px solid #67e8f9;border-radius:10px;padding:5px;text-align:center;font-family:inherit}' +
 			'#csw{position:fixed;z-index:9999;font-family:inherit;direction:rtl}' +
-			'#csw .tab{position:fixed;top:210px;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:#16a34a;color:#fff;border-radius:14px 0 0 14px;padding:10px 8px;box-shadow:-3px 4px 12px rgba(15,23,42,.3);cursor:pointer;animation:cswp 1.6s infinite}#csw .tab i{font-size:20px}#csw .tab b{font-size:11px;font-variant-numeric:tabular-nums;direction:ltr}' +
+			'#csw .tab{position:fixed;top:210px;left:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:#16a34a;color:#fff;border-radius:0 14px 14px 0;padding:10px 8px;box-shadow:3px 4px 12px rgba(15,23,42,.3);cursor:pointer;animation:cswp 1.6s infinite}#csw .tab i{font-size:20px}#csw .tab b{font-size:11px;font-variant-numeric:tabular-nums;direction:ltr}' +
 			'#csw .panel{position:fixed;top:66px;left:10px;right:10px;background:#fff;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.35);overflow:hidden;display:none}#csw.open .panel{display:block}#csw.open .tab{display:none}' +
 			'#csw .hd{background:#16a34a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}#csw .hd .t{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}#csw .hd .x{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:50%;width:32px;height:32px;font-size:16px}' +
 			'#csw .bd{padding:12px 14px;color:#0f172a}#csw .bd .n{font-size:18px;font-weight:800}#csw .bd .o{font-size:13px;color:#64748b;margin:2px 0 12px}#csw .bd button.end{width:100%;background:#dc2626;color:#fff;border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:800;font-size:16px}' +
-			'@keyframes cswp{0%,100%{box-shadow:-3px 4px 12px rgba(15,23,42,.3)}50%{box-shadow:-3px 4px 18px rgba(22,163,74,.9)}}';
+			'@keyframes cswp{0%,100%{box-shadow:3px 4px 12px rgba(15,23,42,.3)}50%{box-shadow:3px 4px 18px rgba(22,163,74,.9)}}';
 		document.head.appendChild(s);
 	}
 	/* عدّاد المكالمة (مثل شاشة المندوب): يبدأ عند الرجوع للتطبيق، وزر "إنهاء المكالمة" يفتح اختيار القرار */
@@ -58,7 +58,7 @@
 		css();
 		var t0 = p.back || p.t || Date.now();
 		var $w = $('<div id="csw"><div class="tab" title="مكالمة جارية"><i class="fas fa-phone-volume"></i><b>00:00</b></div>' +
-			'<div class="panel"><div class="hd"><div><div style="font-size:12px;opacity:.95"><i class="fas fa-phone-volume"></i> مكالمة جارية</div><div class="t">00:00</div></div><button type="button" class="x" aria-label="طي"><i class="fas fa-chevron-left"></i></button></div>' +
+			'<div class="panel"><div class="hd"><div><div style="font-size:12px;opacity:.95"><i class="fas fa-phone-volume"></i> مكالمة جارية</div><div class="t">00:00</div></div><button type="button" class="x" aria-label="طي"><i class="fas fa-chevron-up"></i></button></div>' +
 			'<div class="bd"><div class="n"></div><div class="o"></div><button type="button" class="end"><i class="fas fa-phone-slash"></i> إنهاء المكالمة</button></div></div></div>').appendTo(document.body);
 		$w.find('.n').text(p.nm || 'العميل'); $w.find('.o').text(p.so ? 'أمر #' + p.so : '');
 		var tick = function () { var sec = Math.max(0, Math.round((Date.now() - t0) / 1000)), m = Math.floor(sec / 60), r = sec % 60, tx = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; $w.find('.t,.tab b').text(tx); };
