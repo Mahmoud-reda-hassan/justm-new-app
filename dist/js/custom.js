@@ -52,7 +52,17 @@ window.csSnz = (function () {
 			if (next === null) return;
 			timer = setTimeout(function () { api.refresh(); api.schedule(); }, Math.max(1000, Math.min(next - n + 500, 2147000000)));
 		},
-		refresh: function () { try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
+		/** حالة صف واحد: مخفي مؤقتًا؟ (يُستخدم في الجدول بوضع "من الخادم" حيث لا يمكن حذف الصف من البيانات) */
+		hidden: function (oid) { var e = load()[Number(oid)]; return !!(e && e.until > Date.now()); },
+		/** وضع الخادم: يخفي/يُظهر صفوف الصفحة الحالية دون إعادة طلب */
+		sweep: function () {
+			try {
+				if (!$.fn.dataTable.isDataTable('#tbl')) return;
+				var t = $('#tbl').DataTable(); if (!t.settings()[0].oFeatures.bServerSide) return;
+				t.rows().every(function () { var d = this.data(), n = this.node(); if (!n || !d) return; var e = load()[Number(d.oid)]; $(n).toggle(!api.hidden(d.oid)).toggleClass('jm-snz-back', !!(d.SNOOZE_BACK || (e && e.until <= Date.now()))); });
+			} catch (e) {}
+		},
+		refresh: function () { api.sweep(); try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
 	};
 	document.addEventListener('visibilitychange', function () { if (!document.hidden) { api.refresh(); api.schedule(); } });
 	return api;
