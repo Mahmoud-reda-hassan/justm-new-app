@@ -1633,6 +1633,12 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			ResponseData(['s', $cs->inbox()]);
 			exit;
 		}
+		// ---- مركز تنبيهات الإدارة (زر الجرس): قراءة فقط ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlerts') {
+			$al = new Admin_Alerts($db);
+			ResponseData(['s', $al->summary()]);
+			exit;
+		}
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceCARDPREVIEW') {
 			$cs = new Order_Service_Case($db);
 			$t  = (string)($_GET['type'] ?? '');

@@ -1,0 +1,126 @@
+/* مركز تنبيهات الإدارة (زر الجرس): عرض فقط — يقرأ ملخصًا من الخادم ولا يغيّر أي بيانات. */
+window.AdminAlerts = (function () {
+	'use strict';
+	var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+	var ICON = { support: 'fa-headset', delreq: 'fa-trash-can', nocourier: 'fa-user-xmark', slowship: 'fa-truck-fast', outstock: 'fa-box-open', lowstock: 'fa-battery-quarter',
+		shortage: 'fa-triangle-exclamation', unconfirmed: 'fa-hourglass-half', planover: 'fa-calendar-xmark', notprinted: 'fa-print', events: 'fa-rotate-left' };
+	var GROUPS = [['urgent', 'عاجل — يحتاج تصرفًا الآن', 'fa-bolt'], ['stock', 'المخزون', 'fa-boxes-stacked'], ['work', 'متابعة العمل', 'fa-list-check'], ['events', 'أحداث جديدة', 'fa-bell']];
+	var SEVW = { high: 0, mid: 1, info: 2 };
+	// صفحات القوائم المعروفة في القائمة الجانبية (ex → ty)
+	var TY = { 0: 1, 1: 1, 2: 1, 7: 1, 8: 1, 12: 1, 9: 3 };
+
+	var css = '' +
+	'.swal2-container:has(.al-popup){background:rgba(30,27,75,.28)!important;-webkit-backdrop-filter:blur(8px) saturate(120%);backdrop-filter:blur(8px) saturate(120%)}' +
+	'.al-popup{padding:0!important;background:transparent!important;box-shadow:none!important;width:min(96vw,640px)!important;max-height:92dvh}' +
+	'.al-popup .swal2-html-container{margin:0!important;padding:0!important;overflow:visible!important}' +
+	'.al-popup .swal2-close{display:none!important}' +
+	'.al{direction:rtl;text-align:start;background:#f1f5f9;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(30,27,75,.35);display:flex;flex-direction:column;max-height:92dvh;font-family:inherit}' +
+	'.al-hd{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:14px 14px 12px}' +
+	'.al-h1{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin-bottom:10px}' +
+	'.al-h1>i.al-ic{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:14px}' +
+	'.al-h1 .al-sp{margin-inline-start:auto;display:flex;gap:8px}' +
+	'.al-b{width:30px;height:30px;border:0;border-radius:50%;background:#fff;color:#4338ca;font-size:14px;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(15,23,42,.25)}' +
+	'.al-b.spin i{animation:alSpin .8s linear infinite}.al-b.x{font-size:22px;line-height:1}.al-b.x:hover{color:#dc2626}' +
+	'.al-kpi{display:flex;gap:6px}.al-kpi>div{flex:1;background:rgba(255,255,255,.16);border-radius:12px;padding:7px 8px;text-align:center}' +
+	'.al-kpi b{display:block;font-size:18px}.al-kpi span{font-size:10px;color:#e0e7ff}.al-kpi .bad b{color:#fecaca}' +
+	'.al-body{overflow:auto;padding:4px 12px 14px}' +
+	'.al-gt{display:flex;align-items:center;gap:6px;margin:14px 2px 2px;font-size:12.5px;font-weight:800;color:#4338ca}' +
+	'.al-it{position:relative;background:#fff;border:1px solid #e8edf5;border-radius:16px;margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow:hidden}' +
+	'.al-it::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:#6366f1}' +
+	'.al-it.high::before{background:#ef4444}.al-it.mid::before{background:#f59e0b}.al-it.info::before{background:#6366f1}' +
+	'.al-top{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer}' +
+	'.al-ico{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:15px;background:#eef2ff;color:#4f46e5}' +
+	'.al-it.high .al-ico{background:#fee2e2;color:#dc2626}.al-it.mid .al-ico{background:#fef3c7;color:#d97706}' +
+	'.al-tx{flex:1;min-width:0}.al-tt{font-weight:800;color:#1e1b4b;font-size:13.5px;line-height:1.4}.al-hn{font-size:11.5px;color:#64748b;margin-top:2px}' +
+	'.al-n{min-width:30px;height:30px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:800;display:grid;place-items:center;padding:0 8px;font-size:14px}' +
+	'.al-it.high .al-n{background:#dc2626}.al-it.mid .al-n{background:#d97706}' +
+	'.al-chev{color:#94a3b8;font-size:12px;transition:transform .25s}.al-it.open .al-chev{transform:rotate(180deg)}' +
+	'.al-rows{display:none;border-top:1px dashed #e2e8f0;background:#fafbff;padding:4px 12px 8px}.al-it.open .al-rows{display:block}' +
+	'.al-r{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:12.5px;color:#334155}.al-r:last-child{border:0}' +
+	'.al-r.lk{cursor:pointer}.al-r.lk:hover b{color:#4f46e5}.al-r b{flex:1;min-width:0;font-weight:700}.al-r small{display:block;color:#64748b;font-weight:400;margin-top:1px}' +
+	'.al-r em{font-style:normal;font-size:11px;color:#64748b;white-space:nowrap}.al-r i{color:#6366f1}' +
+	'.al-more{font-size:11px;color:#94a3b8;padding:6px 0 0;text-align:center}' +
+	'.al-ok{margin-top:14px;background:#fff;border:1px solid #e8edf5;border-radius:16px;padding:10px 12px;font-size:12px;color:#15803d}.al-ok span{display:inline-block;margin:3px 0 0 8px;color:#64748b}' +
+	'.al-empty{text-align:center;padding:28px;color:#94a3b8;font-size:13px}.al-empty i{font-size:34px;color:#22c55e;display:block;margin-bottom:8px}' +
+	'.al-ft{font-size:10.5px;color:#94a3b8;text-align:center;padding:8px 0 0}' +
+	'@keyframes alSpin{to{transform:rotate(360deg)}}' +
+	'@media (max-width:640px){.al-popup{width:calc(100vw - 20px)!important}}';
+
+	function fmt(m) { if (m == null) return ''; return m < 1 ? 'الآن' : m < 60 ? 'منذ ' + m + ' د' : m < 1440 ? 'منذ ' + Math.floor(m / 60) + ' س' : 'منذ ' + Math.floor(m / 1440) + ' يوم'; }
+	function canView(ex) {
+		try { return userlogin_data.uScript.Admin['orderlist_ex' + ex].View_order_list === 'true'; } catch (e) { return false; }
+	}
+	function link(r) {
+		if (r.act === 'inbox') return 'inbox';
+		if (r.ex != null && TY[r.ex] != null && canView(r.ex)) return '?Go=Orderlist&ty=' + TY[r.ex] + '&ex=' + r.ex;
+		return null;
+	}
+
+	function fetchSummary() {
+		return fetch(urlApi + '?CONTROL=AdminAlerts&ptype=1').then(function (r) { return r.json(); }).then(function (r) { return r && r[0] === 's' ? r[1] : null; });
+	}
+
+	function render(d) {
+		var items = d.items.slice().sort(function (a, b) { return (SEVW[a.sev] - SEVW[b.sev]) || (b.count - a.count); });
+		var act = items.filter(function (x) { return x.count > 0; }), ok = items.filter(function (x) { return x.count === 0; });
+		var urgent = act.filter(function (x) { return x.sev === 'high'; }).length;
+		var h = '<div class="al"><div class="al-hd"><div class="al-h1"><i class="fas fa-bell al-ic"></i><span>مركز التنبيهات</span><span class="al-sp">' +
+			'<button type="button" class="al-b rf" title="تحديث"><i class="fas fa-rotate"></i></button><button type="button" class="al-b x" aria-label="إغلاق">&times;</button></span></div>' +
+			'<div class="al-kpi"><div><b>' + act.length + '</b><span>بنود تحتاج متابعة</span></div><div class="' + (urgent ? 'bad' : '') + '"><b>' + urgent + '</b><span>عاجلة</span></div><div><b>' + ok.length + '</b><span>بنود سليمة</span></div></div></div><div class="al-body">';
+		if (!act.length) h += '<div class="al-empty"><i class="fas fa-circle-check"></i>كل شيء تمام — لا توجد تنبيهات الآن</div>';
+		GROUPS.forEach(function (g) {
+			var list = act.filter(function (x) { return x.group === g[0]; });
+			if (!list.length) return;
+			h += '<div class="al-gt"><i class="fas ' + g[2] + '"></i>' + g[1] + '</div>';
+			list.forEach(function (x) {
+				var rows = (x.rows || []).map(function (r) {
+					var lk = link(r);
+					return '<div class="al-r' + (lk ? ' lk' : '') + '"' + (lk ? ' data-lk="' + esc(lk) + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
+						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
+				}).join('');
+				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
+				h += '<div class="al-it ' + x.sev + '" data-k="' + esc(x.key) + '"><div class="al-top"><div class="al-ico"><i class="fas ' + (ICON[x.key] || 'fa-bell') + '"></i></div>' +
+					'<div class="al-tx"><div class="al-tt">' + esc(x.title) + '</div>' + (x.hint ? '<div class="al-hn">' + esc(x.hint) + '</div>' : '') + '</div>' +
+					'<div class="al-n">' + x.count + '</div><i class="fas fa-chevron-down al-chev"></i></div><div class="al-rows">' + rows + more + '</div></div>';
+			});
+		});
+		if (ok.length) h += '<div class="al-ok"><i class="fas fa-circle-check"></i> سليمة الآن:' + ok.map(function (x) { return '<span>' + esc(x.title) + '</span>'; }).join('') + '</div>';
+		h += '<div class="al-ft">آخر تحديث ' + esc(String(d.now || '').slice(0, 16)) + ' — عرض فقط، لا يغيّر أي بيانات</div></div></div>';
+		return h;
+	}
+
+	function bind(root) {
+		var $r = $(root).off('.al');
+		$r.on('click.al', '.al-top', function () { $(this).closest('.al-it').toggleClass('open'); });
+		$r.on('click.al', '.al-b.x', function () { Swal.close(); });
+		$r.on('click.al', '.al-b.rf', function () { open(true); });
+		$r.on('click.al', '.al-r.lk', function () {
+			var lk = $(this).data('lk');
+			Swal.close();
+			if (lk === 'inbox') { if (typeof loadSupportChat === 'function') loadSupportChat().then(function () { window.SupportChat && SupportChat.openInbox(); }); }
+			else { window.location.href = lk; }
+		});
+	}
+
+	function open(refresh) {
+		if (!document.getElementById('al-css')) { var st = document.createElement('style'); st.id = 'al-css'; st.textContent = css; document.head.appendChild(st); }
+		var btn = document.querySelector('.al .al-b.rf'); if (btn) btn.classList.add('spin');
+		var loading = '<div class="al"><div class="al-hd"><div class="al-h1"><i class="fas fa-bell al-ic"></i><span>مركز التنبيهات</span></div></div><div class="al-empty">جارى التحميل…</div></div>';
+		if (!refresh) Swal.fire({ html: loading, showConfirmButton: false, showCloseButton: false, padding: 0, customClass: { popup: 'al-popup' } });
+		return fetchSummary().then(function (d) {
+			if (!d) { Swal.update({ html: '<div class="al"><div class="al-empty">تعذّر تحميل التنبيهات</div></div>' }); return; }
+			Swal.update({ html: render(d) });
+			bind(Swal.getHtmlContainer());
+			setBadge(d);
+		}).catch(function () { Swal.update({ html: '<div class="al"><div class="al-empty">تعذّر تحميل التنبيهات</div></div>' }); });
+	}
+
+	function setBadge(d) {
+		var b = document.getElementById('navAlertsBadge'); if (!b || !d) return;
+		b.textContent = d.active > 99 ? '99+' : d.active;
+		b.className = 'badge navbar-badge ' + (d.high ? 'badge-danger' : 'badge-warning');
+		b.style.display = d.active > 0 ? '' : 'none';
+	}
+
+	return { open: open, fetchSummary: fetchSummary, setBadge: setBadge };
+})();

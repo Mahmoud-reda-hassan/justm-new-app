@@ -74,34 +74,44 @@ if ($loginType ==1 && $pageType>0){
       })();
       </script>
       <?php } ?>
-      <!-- Notifications Dropdown Menu -->
-      
-      <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#">
+      <!-- مركز التنبيهات (للإدارة) -->
+      <?php if ($pageType == 1) { ?>
+      <li class="nav-item">
+        <a class="nav-link" id="navAlerts" href="#" role="button" title="مركز التنبيهات">
           <i class="far fa-bell"></i>
-          <span class="badge badge-warning navbar-badge">15</span>
+          <span id="navAlertsBadge" class="badge badge-warning navbar-badge" style="display:none">0</span>
         </a>
-        <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-          <span class="dropdown-item dropdown-header">15 Notifications</span>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-envelope mr-2"></i> 4 new messages
-            <span class="float-right text-muted text-sm">3 mins</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-users mr-2"></i> 8 friend requests
-            <span class="float-right text-muted text-sm">12 hours</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-file mr-2"></i> 3 new reports
-            <span class="float-right text-muted text-sm">2 days</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
-        </div>
       </li>
+      <script>
+      (function(){
+        function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
+        ready(function(){
+          var sc = document.createElement('script');
+          sc.src = '/dist/js/adminAlerts.js?v=20261210h';
+          sc.onload = function(){
+            function refresh(){ if (document.hidden) return; AdminAlerts.fetchSummary().then(function(d){ AdminAlerts.setBadge(d); }).catch(function(){}); }
+            refresh(); setInterval(refresh, 300000);
+            // تنبيه لمرة واحدة بعد تنبيه زر الشات: الجرس صار حقيقيًا
+            try {
+              if (!localStorage.getItem('scTourBell_v1')) {
+                var tries = 0, t = setInterval(function(){
+                  tries++;
+                  if (localStorage.getItem('scTourNav_v1') || tries > 60) {
+                    clearInterval(t);
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210h';
+                    ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
+                    document.head.appendChild(ts);
+                  }
+                }, 1000);
+              }
+            } catch (e) {}
+          };
+          document.head.appendChild(sc);
+          $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
+        });
+      })();
+      </script>
+      <?php } ?>
       <li class="nav-item">
         <a id="logoutbtn" class="nav-link" data-widget="control-sidebar" data-slide="true" role="button"><i
             class="fa fa-sign-out-alt right"></i></a>

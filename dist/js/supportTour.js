@@ -6,7 +6,7 @@
 	var isMobile = function () { return window.matchMedia('(max-width: 991.98px)').matches; };
 	var vis = function (el) { return el && el.getClientRects().length > 0; };
 	var q = function (s) { return document.querySelector('.swal2-popup ' + s) || document.querySelector(s); };
-	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1' };
+	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1', bell: 'scTourBell_v1' };
 	var done = function (n) { try { return !!localStorage.getItem(KEYS[n]); } catch (e) { return false; } };
 	var setDone = function (n) { try { localStorage.setItem(KEYS[n], '1'); } catch (e) {} };
 
@@ -38,6 +38,12 @@
 
 	/* ---------- محتوى الجولتين (كله مطابق لما تفعله الشاشة فعلًا) ---------- */
 	var TOURS = {
+		bell: function () {
+			return [
+				{ sel: '#navAlerts', hand: '#navAlerts', icon: 'fa-bell', t: 'مركز التنبيهات الجديد',
+					b: 'الجرس بقى <b>حقيقي</b>: بيجمع في مكان واحد اللي محتاج تصرف — تذاكر دعم متأخرة، طلبات حذف، أوامر بدون مندوب، شحن متأخر، <b>نفاد ونقص المخزون</b>، أوامر قيد التأكيد قديمة وغيرها. الرقم عليه = عدد البنود اللي فيها تنبيه (أحمر لو فيه عاجل). عرض فقط ولا يغيّر أي بيانات.' }
+			];
+		},
 		nav: function () {
 			return [
 				{ sel: '#navSupportInbox', hand: '#navSupportInbox', icon: 'fa-comments', t: 'زر الشات اتحدّث',
