@@ -297,90 +297,47 @@ function createOrderHeader(orderData, total) {
     const statusText  = orderData.status_name || "";
 
     return `
-    <div class="order-header-card0 shadow-sm mb-4" 
-         style="border-radius:5px; overflow:hidden; border:1px solid #f0f0f0;">
+    <div class="order-header-card0 shadow-sm mb-4">
 
         <!-- Top Bar -->
-        <div class="px-4 py-3 d-flex justify-content-between align-items-center"
-             style="background: linear-gradient(135deg,#f8f9fa,#ffffff);">
-
-            <div>
-                <h4 class="mb-1 font-weight-bold">
-                    طلب رقم #${orderData.sub_id || '-'}
-                </h4>
-                <div class="text-muted small">
-                    <i class="far fa-calendar ml-1"></i>
-                    ${orderData.orderDate || '-'}
-                    <span class="mx-2">|</span>
-                    <i class="fas fa-user ml-1"></i>
-                    ${orderData.uorderby || '-'}
-                </div>
-            </div>
-
-            <div class="text-right">
-                <div class="badge ${statusClass} px-3 py-2" 
-                     style="font-size:13px; border-radius:30px;">
+        <div class="ohc-top">
+            <div class="ohc-r1">
+                <h4 class="ohc-no">#${orderData.sub_id || '-'}</h4>
+                <div class="badge ${statusClass} ohc-status">
                     <i class="fas fa-circle ml-1" style="font-size:8px;"></i>
                     ${statusText}
                 </div>
             </div>
-
+            <div class="ohc-meta">
+                <span><i class="far fa-calendar ml-1"></i>${orderData.orderDate || '-'}</span>
+                <span><i class="fas fa-user ml-1"></i>${orderData.uorderby || '-'}</span>
+            </div>
+            <div class="ohc-tot">
+                <div class="ohc-chips">
+                    <span>${orderData.ordertype || 'عادي'}</span>
+                    <span>${orderData.exists_name || '-'}</span>
+                </div>
+                <div class="ohc-amount">
+                    <small>الإجمالي</small>
+                    <b>${total}</b>
+                </div>
+            </div>
         </div>
 
         <!-- Body -->
-        <div class="px-4 py-4 bg-white1" style="background-color: #ebf3f2;e;">
-
-            <div class="row text-center">
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">نوع الطلب</div>
-                    <div class="font-weight-bold">
-                        ${orderData.ordertype || 'عادي'}
-                    </div>
+        <div class="ohc-body">
+            <div class="ohc-client">
+                <div class="ohc-row">
+                    <span class="ohc-name">${orderData.uname}</span>
+                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link')}
                 </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">تاريخ الشحن</div>
-                    <div class="font-weight-bold">
-                        ${orderData.shipDate}
-                    </div>
-                </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">الموقف الإداري</div>
-                    <div class="font-weight-bold">
-                        ${orderData.exists_name || '-'}
-                    </div>
-                </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">القيمة الإجمالية</div>
-                    <div style="font-size:22px; font-weight:700; color:#28a745;">
-                        ${total}
-                    </div>
-                </div>
-
-            </div>
-		 <!-- Order & Client Info -->
-            <div class="row mb-3">
-				<div class="col-md-6">
-                    <div class="border1 rounded p-3 h-100 bg-light">
-                        <h6 class="text-primary mb-3">بيانات العميل</h6>
-                        <p class="mb-1"><strong>الاسم:</strong> ${orderData.uname}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link')}</p>
-                        <p class="mb-0"><strong>البريد الالكترونى:</strong><a href="mailto:${orderData.umail || ''}" class="email-link">${orderData.umail || ''}</a></p>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="border1 rounded p-3 h-100 bg-light">
-                        <h6 class="text-primary mb-3">بيانات الشحن</h6>
-                    	<p class="mb-0"><strong>العنوان:</strong> ${orderData.addstr}</p>
-                        <p class="mb-0"><strong>موعد الشحن:</strong>${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</p>
-                    </div>
-                </div>
+                ${orderData.umail ? `<div class="ohc-ln"><i class="fas fa-envelope"></i><a href="mailto:${orderData.umail}" class="email-link">${orderData.umail}</a></div>` : ''}
+                <div class="ohc-ln"><i class="fas fa-location-dot"></i><span>${orderData.addstr}</span></div>
+                <div class="ohc-ln"><i class="fas fa-truck-fast"></i><span>تاريخ الشحن: ${orderData.shipDate}</span></div>
+                <div class="ohc-ln"><i class="fas fa-clock"></i><span>${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</span></div>
             </div>
             ${orderData.cliComment ? `
-            <div class="comment-section mt-4">
+            <div class="comment-section mt-3">
                 <div class="comment-header">
                     <i class="fas fa-comment-dots me-2"></i>
                     ملاحظات العميل

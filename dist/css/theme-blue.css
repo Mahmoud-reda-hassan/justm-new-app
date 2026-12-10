@@ -473,3 +473,101 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-ui div.bg-primary[style*="#007bff"]{ background:#4f46e5 !important; }
 .jm-ui .text-primary[style*="#007bff"]{ color:#4f46e5 !important; }
 .jm-ui #btnhead .btn-primary{ background:#fff; color:#4f46e5; border:1px solid #c7d2fe; }
+
+/* ============ عرض أمر البيع: التصميم الجديد (كارت موحّد + أزرار متنوعة) ============ */
+.jm-ui .order-header-card0{ border:0 !important; border-radius:18px !important; overflow:hidden; background:#fff; box-shadow:0 1px 3px rgba(15,23,42,.1) !important; }
+.jm-ui .ohc-top{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; color:#fff; padding:14px 16px; }
+.jm-ui .ohc-r1{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.jm-ui .ohc-no{ margin:0; font-size:19px; font-weight:800; letter-spacing:.3px; color:#fff !important; word-break:break-all; }
+.jm-ui .ohc-status{ font-size:12px; font-weight:700; padding:5px 12px !important; border-radius:99px !important; box-shadow:0 0 0 2px rgba(255,255,255,.4); white-space:nowrap; }
+.jm-ui .ohc-meta{ margin-top:6px; font-size:13px; opacity:.92; display:flex; flex-wrap:wrap; gap:4px 14px; }
+.jm-ui .ohc-meta i{ opacity:.85; }
+.jm-ui .ohc-tot{ margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.25); display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+.jm-ui .ohc-chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.jm-ui .ohc-chips span{ background:rgba(255,255,255,.18); border-radius:99px; padding:3px 10px; font-size:12px; }
+.jm-ui .ohc-amount{ text-align:left; line-height:1.2; }
+.jm-ui .ohc-amount small{ display:block; opacity:.8; font-size:12px; line-height:1.4; }
+.jm-ui .ohc-amount b{ font-size:28px; font-weight:800; color:#fff; }
+.jm-ui .ohc-body{ padding:12px; background:#fff !important; }
+.jm-ui .ohc-client{ background:#f1f5f9; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.jm-ui .ohc-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.jm-ui .ohc-name{ font-size:16px; font-weight:800; color:#0f172a; }
+.jm-ui .ohc-client .phone-link, .jm-ui .ohc-client a.tel-pick{ display:inline-flex; align-items:center; gap:8px; background:#fff; border-radius:12px; box-shadow:inset 0 0 0 1px #c7d2fe; color:#3730a3 !important; font-weight:800; padding:4px 12px 4px 4px; direction:ltr; }
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ content:"\f095"; font-family:"Font Awesome 6 Free","Font Awesome 5 Free"; font-weight:900; background:#16a34a; color:#fff; width:34px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:13px; }
+.jm-ui .ohc-ln{ display:flex; gap:8px; align-items:flex-start; color:#334155; }
+.jm-ui .ohc-ln i{ color:#6366f1; margin-top:4px; width:16px; text-align:center; flex:none; }
+.jm-ui .ohc-body .comment-section{ border-radius:12px; }
+
+/* ===== الموبايل ===== */
+@media (max-width: 991.98px){
+  .jm-ui .modern-order-container{ padding-bottom:88px; }
+  .jm-ui #btnhead{ display:none !important; }
+  /* المنتجات كروت */
+  .jm-ui .products-table-card .table-responsive{ overflow:visible; }
+  .jm-ui .products-table-card table, .jm-ui .products-table-card tbody{ display:block; width:100%; }
+  .jm-ui .products-table-card thead{ display:none; }
+  .jm-ui .products-table-card tr.product-row{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px 6px; padding:12px 14px 12px 12px; border-bottom:1px solid #eef2ff; position:relative; white-space:normal !important; }
+  .jm-ui .products-table-card tr.product-row::before{ content:""; position:absolute; inset-block:10px; inset-inline-start:0; width:4px; border-radius:4px; background:#4f46e5; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.success){ }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.danger){ background:#fffdf5; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.danger)::before{ background:#d97706; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.success)::before{ background:#16a34a; }
+  .jm-ui .products-table-card tr.product-row > td{ display:block; border:0 !important; padding:0 !important; text-align:start !important; min-width:0; }
+  .jm-ui .products-table-card tr.product-row > td::before{ display:block; font-size:11px; color:#64748b; margin-bottom:1px; font-weight:600; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(1){ grid-column:1 / -1; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(2){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(2)::before{ content:"الكمية"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(3){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(3)::before{ content:"السعر"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(4){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(4)::before{ content:"الخصم"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(5){ grid-column:span 2; font-size:16px; } .jm-ui .products-table-card tr.product-row > td:nth-child(5)::before{ content:"الإجمالي"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(6){ grid-column:span 4; } .jm-ui .products-table-card tr.product-row > td:nth-child(6)::before{ content:"الحالة / المخزون"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(7){ grid-column:span 4; } .jm-ui .products-table-card tr.product-row > td:nth-child(7)::before{ content:"التسليم"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(8){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(8)::before{ content:"مرتجع"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(9){ grid-column:1 / -1; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(9) .btn{ width:100%; height:auto !important; padding:8px; border-radius:12px; background:#fff1f2; border:0 !important; box-shadow:inset 0 0 0 1px #fda4af; }
+  .jm-ui .products-table-card .card-body{ padding:0; }
+  .jm-ui .products-table-card .card-footer{ display:none; }
+  /* شريط الأزرار السفلي */
+  .jm-ui .control-panel-card{ position:fixed; bottom:0; left:0; right:0; z-index:1040; margin:0; border:0 !important; border-radius:0 !important; background:#fff !important; box-shadow:0 -3px 12px rgba(15,23,42,.15); }
+  .jm-ui .control-panel-card .card-body{ padding:8px 10px; }
+  .jm-ui .control-panel-card .row{ display:flex; flex-wrap:nowrap; margin:0; align-items:center; gap:8px; }
+  .jm-ui .control-panel-card .row > div{ flex:1 1 auto; min-width:0; max-width:none; width:auto; padding:0; margin:0 !important; }
+  .jm-ui .control-panel-card .row > div:last-child{ flex:0 0 auto; }
+  .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:nowrap !important; overflow-x:auto; gap:8px !important; scrollbar-width:none; }
+}
+
+/* ===== أزرار لوحة التحكم (موبايل وديسكتوب) ===== */
+.jm-ui .control-panel-card .btn{ display:inline-flex !important; align-items:center; justify-content:center; gap:6px; height:46px !important; min-width:46px; width:auto !important; padding:0 14px !important; border:0 !important; border-radius:14px !important; font-weight:800; font-size:14px; white-space:nowrap; background:#eef2ff; color:#3730a3 !important; flex:none; }
+.jm-ui .control-panel-card .btn i{ font-size:15px; }
+.jm-ui .control-panel-card .btn .badge:empty{ display:none; }
+.jm-ui .control-panel-card .btn.text-info{ background:#eef2ff; color:#3730a3 !important; }
+.jm-ui .control-panel-card .btn.text-warning{ background:#fffbeb; color:#92400e !important; }
+.jm-ui .control-panel-card .btn.text-success{ background:#f0fdf4; color:#15803d !important; }
+.jm-ui .control-panel-card .btn.text-primary{ background:#eef2ff; color:#4f46e5 !important; }
+.jm-ui .control-panel-card .btn.text-danger{ background:#fff1f2; color:#be123c !important; box-shadow:inset 0 0 0 1.5px #fda4af; font-size:0 !important; padding:0 !important; width:46px !important; }
+.jm-ui .control-panel-card .btn.text-danger i{ font-size:16px; }
+.jm-ui .control-panel-card #btnOedit{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff !important; box-shadow:0 4px 10px rgba(79,70,229,.35); }
+.jm-ui .control-panel-card .btn.disble{ opacity:.45; }
+.jm-ui .control-panel-card .btn-back{ background:#eef2ff; color:#4f46e5 !important; font-size:0 !important; padding:0 !important; width:46px !important; }
+.jm-ui .control-panel-card .btn-back i{ font-size:16px; margin:0 !important; }
+.jm-ui .products-table-card td.text-primary, .jm-ui .products-table-card td .text-primary{ color:#4f46e5 !important; }
+.jm-ui .products-table-card .image-placeholder{ background:#eef2ff; color:#6366f1; }
+.jm-ui .products-table-card .quantity-badge{ background:#eef2ff; color:#3730a3; }
+/* الحاوية نفسها فيها كلاس btn: لا تأخذ نمط الأزرار */
+.jm-ui .control-panel-card div.btn{ background:none !important; padding:0 !important; height:auto !important; box-shadow:none !important; min-width:0; width:auto !important; border-radius:0 !important; font-size:inherit; display:block !important; }
+/* الملخص المالي أكثر ضغطًا */
+.jm-ui .order-summary-card{ border:1px solid #c7d2fe !important; border-radius:14px !important; background:#fff !important; overflow:hidden; }
+.jm-ui .order-summary-card .card-header{ background:#eef2ff; border-bottom:1px solid #c7d2fe; }
+.jm-ui .order-summary-card .card-header h5{ color:#3730a3; font-weight:800; font-size:1.05rem; }
+.jm-ui .order-summary-card .card-body{ padding:6px 14px 12px; }
+.jm-ui .summary-list{ margin-bottom:6px; }
+.jm-ui .summary-item{ padding:8px 0; border-bottom-color:#e0e7ff; }
+.jm-ui .summary-divider{ border-bottom:1.5px solid #4f46e5; margin:4px 0; }
+.jm-ui .summary-total{ padding:8px 0; }
+.jm-ui .total-label{ font-size:1.05rem; font-weight:800; color:#3730a3; }
+.jm-ui .summary-total .total-amount{ font-size:1.6rem; color:#15803d; }
+.jm-ui .payment-info{ padding-top:8px; margin-top:0 !important; border-top-color:#e0e7ff; }
+.jm-ui .order-summary-card, .jm-ui .products-table-card{ margin-bottom:12px; }
+.jm-ui .control-panel-card .btn-back{ margin:0 !important; align-self:center; position:static; }
+.jm-ui .control-panel-card .row > div .btn-back{ vertical-align:middle; }
+.jm-ui .products-table-card .btn-primary{ background:#4f46e5; border-color:#4f46e5; }
+.jm-ui .products-table-card .btn-outline-primary{ color:#4f46e5; border-color:#4f46e5; }
