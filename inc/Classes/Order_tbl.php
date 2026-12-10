@@ -996,6 +996,7 @@ class Order_tbl {
 							".$sqlset."	
 							A.LAST_UPDATE  = now(3) 
 						WHERE ORDER_ID = ? 
+						AND A.ORDER_SUCCESS <> -1
 						AND A.LAST_UPDATE = ?";
         //================================================================================
         $sqlQuery2 = "DELETE FROM `ORDER_PRODUCT` WHERE `ORDER_ID` = ? ";
@@ -1020,6 +1021,9 @@ class Order_tbl {
         $this->last_update = htmlspecialchars(strip_tags($this->orderObj['last_update']));
         $this->sub_order_id = htmlspecialchars(strip_tags($this->orderObj['sub_id']));
         //================================================================================
+        // أمر مطلوب حذفه: لا يُعدَّل قبل أن تحذفه الإدارة أو تلغي طلب الحذف
+        require_once(__DIR__ . '/OrderDeletionGuard.php');
+        if (OrderDeletionGuard::isPending($this->conn, $this->order_id)) throw new Exception(OrderDeletionGuard::MSG);
         if ($_POST['sttye'] == 1) {
             $this->sttype = "AQTY";
         } else {
@@ -1674,9 +1678,8 @@ class Order_tbl {
 				'delete'  => true
 			];
 
-			// غير مسموح بالتحويل فى حالة طلب المستخدم حذف امر البيع
-			if($record['ORDER_SUCCESS'] == -1 && 
-				$status_toRedirect >= 2){
+			// غير مسموح بأي تحويل (حالة أو حالة إدارية) لأمر مطلوب حذفه: تحذفه الإدارة أو تلغي طلب الحذف أولًا
+			if($record['ORDER_SUCCESS'] == -1){
 					$ordersISNotConditions[$record['ORDER_ID']]['delete'] = false;
 			} 
 

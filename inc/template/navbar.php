@@ -87,7 +87,7 @@ if ($loginType ==1 && $pageType>0){
         function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
         ready(function(){
           var sc = document.createElement('script');
-          sc.src = '/dist/js/adminAlerts.js?v=20261210q';
+          sc.src = '/dist/js/adminAlerts.js?v=20261210r';
           sc.onload = function(){
             function refresh(){ if (document.hidden) return; AdminAlerts.fetchSummary().then(function(d){ AdminAlerts.setBadge(d); }).catch(function(){}); }
             refresh(); setInterval(refresh, 300000);
@@ -98,7 +98,7 @@ if ($loginType ==1 && $pageType>0){
                   tries++;
                   if (localStorage.getItem('scTourNav_v1') || tries > 60) {
                     clearInterval(t);
-                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210q';
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210r';
                     ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
                     document.head.appendChild(ts);
                   }

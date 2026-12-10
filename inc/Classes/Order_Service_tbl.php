@@ -164,6 +164,10 @@ class Order_Service_tbl {
  				if ($this->restrictUserId !== null && (int)$record['ORDER_BY'] !== (int)$this->restrictUserId) {
 					return array('e', 'غير مصرح لك بفتح تذكرة على هذا الأمر');
 				}
+				require_once(__DIR__ . '/OrderDeletionGuard.php');
+				if (OrderDeletionGuard::isPending($this->conn, $this->ORDER_ID)) {
+					return array('e', OrderDeletionGuard::MSG);
+				}
 				if(($record['ORDER_STATUS'] <= 1 && $record['PRINT'] == 1)  || ($record['ORDER_STATUS'] > 1 && $record['ORDER_STATUS'] < 5) || $record['ORDER_STATUS'] > 5){
 				 	return array('e','لايمكن انشاء طلب جديد .. حالة امر البيع لاتسمح.');
 				}

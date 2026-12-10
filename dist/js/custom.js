@@ -342,6 +342,10 @@ viewOrder كل وظائف عرض اوامر البيع
 	                	tablerow +=`<td class="col-12">${sticon(res[key]['freeze'])}</td>`
 	                	vicon('freeze');
 	                }
+	                if('delete' in res[key]){
+	                	tablerow +=`<td class="col-12">${sticon(res[key]['delete'])}</td>`
+	                	vicon('delete');
+	                }
 	                tablerow +=`</tr>`;
 	            }
 	            
@@ -367,7 +371,7 @@ viewOrder كل وظائف عرض اوامر البيع
 	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">مسموح لموظف الشحن تسليم امر البيع للعميل </span></div>`;
 	                }
 					if( viewArr.includes('delete')){
-	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">طلب المستخدم حذف امر البيع</span></div>`;
+	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">الأمر عليه طلب حذف: تحذفه الإدارة أو تلغي الطلب أولًا</span></div>`;
 	                }
 	            tablehtml += `</div>
 	            <hr style="margin:0px 30px 0px 30px"><div class="text-center mt-2 text-primary"  style="font-size:0.85rem;"> علامة  <i class="fa-solid fa-check text-success"></i> تعنى نجح  وعلامة <i class="fa-solid fa-xmark text-danger"></i> تعنى فشل </div>
@@ -783,7 +787,7 @@ function order and product
     loadSupportChat         = (()=>{
         let p = null;
         return ()=> p || (p = new Promise((res)=>{
-            const v = '20261210q';
+            const v = '20261210r';
             if(!document.getElementById('sc-css')){
                 const l = document.createElement('link');
                 l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;

@@ -231,7 +231,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210q'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210r'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
