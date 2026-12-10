@@ -1658,7 +1658,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'CSPerformance') {
 			$cp = CS_Performance::fromSession($db);
 			if($cp === null) { ResponseData(['e', 'لا تملك صلاحية عرض هذه الشاشة']); exit; }
-			try { $cp->setLimits(CS_Presence::callLimits($db)); $rr = $cp->run($_GET['from'] ?? '', $_GET['to'] ?? ''); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); }
+			try { $cp->setLimits(CS_Presence::callLimits($db)); if(!empty($_GET['day'])) { $rr = $cp->day($_GET['day']); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); exit; } $rr = $cp->run($_GET['from'] ?? '', $_GET['to'] ?? ''); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); }
 			catch (Throwable $e) { error_log('CSPerformance: ' . $e->getMessage()); ResponseData(['e', 'تعذّر حساب الأداء الآن']); }
 			exit;
 		}

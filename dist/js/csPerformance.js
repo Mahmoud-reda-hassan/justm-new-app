@@ -15,8 +15,8 @@
 		'.cp-c{background:#fff;border:1px solid #e8edf5;border-inline-start:4px solid #4f46e5;border-radius:16px;padding:12px 14px}.cp-c h6{margin:0 0 8px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
 		'.cp-r{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #eef2f7;font-size:13px}.cp-r span{color:#64748b}.cp-r b{font-weight:700;text-align:left}' +
 		'.cp-q{border-radius:8px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap}.cp-q.g{background:#dcfce7;color:#15803d}.cp-q.m{background:#fef3c7;color:#b45309}.cp-q.b{background:#fee2e2;color:#b91c1c}.cp-q.s{background:#f1f5f9;color:#64748b}' +
-		'.cp-e{text-align:center;color:#94a3b8;padding:36px 0}.cp-s{border-top:1px solid #eef2f7;padding:8px 0 2px;margin-top:8px}.cp-st{font-weight:800;font-size:13px;color:#3730a3}.cp-st i{margin-inline-end:6px;color:#6366f1}.cp-sh{font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.6}.cp-nd{font-size:12px;color:#64748b;background:#f8fafc;border-radius:8px;padding:6px 8px;margin:4px 0;line-height:1.7}.cp-note{font-size:12px;color:#64748b;margin-top:12px;line-height:1.8;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #e8edf5}';
-	var st = { tab: 'cs', range: '7', from: '', to: '', data: null, busy: false };
+		'.cp-e{text-align:center;color:#94a3b8;padding:36px 0}.cp-s{border-top:1px solid #eef2f7;padding:8px 0 2px;margin-top:8px}.cp-st{font-weight:800;font-size:13px;color:#3730a3}.cp-st i{margin-inline-end:6px;color:#6366f1}.cp-sh{font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.6}.cp-t{width:100%;font-size:12.5px;border-collapse:collapse;margin:4px 0}.cp-t th{color:#64748b;font-weight:700;text-align:right;padding:3px 4px}.cp-t td{padding:4px;border-top:1px dashed #eef2f7}.cp-t td+td,.cp-t th+th{text-align:center;width:48px}.cp-nd{font-size:12px;color:#64748b;background:#f8fafc;border-radius:8px;padding:6px 8px;margin:4px 0;line-height:1.7}.cp-note{font-size:12px;color:#64748b;margin-top:12px;line-height:1.8;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #e8edf5}';
+	var st = { tab: 'cs', range: '7', from: '', to: '', data: null, busy: false, day: '', dayData: null, dayBusy: false };
 	var $r;
 
 	function fmtT(s) { if (s == null) return '—'; s = Math.round(s); if (s < 60) return s + ' ث'; var m = Math.round(s / 60); if (m < 60) return m + ' د'; var h = Math.floor(m / 60); m = m % 60; if (h < 48) return h + ' س ' + (m ? m + ' د' : ''); return Math.round(h / 24) + ' يوم'; }
@@ -50,6 +50,32 @@
 		if (!n) return '—';
 		var p = function (x) { return Math.round(x * 100 / n) + '%'; };
 		return '<span style="color:#b45309" title="قصيرة">' + (u.cEarly || 0) + ' (' + p(u.cEarly || 0) + ')</span> / ' + (u.cOk || 0) + ' / <span style="color:#b91c1c">' + (u.cLate || 0) + ' (' + p(u.cLate || 0) + ')</span>';
+	}
+	function hrs(s) { if (s == null) return '—'; s = Math.round(s); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m === 60) { h++; m = 0; } return (h ? h + ' س ' : '') + m + ' د'; }
+	function loadDay() {
+		if (st.dayBusy) return; st.dayBusy = true; render();
+		fetch(urlApi + '?CONTROL=CSPerformance&ptype=1&day=' + encodeURIComponent(st.day)).then(function (r) { return r.json(); }).then(function (r) {
+			st.dayBusy = false;
+			if (r && r[0] === 's') st.dayData = r[1]; else { st.dayData = null; if (window.Swal) Swal.fire({ icon: 'error', text: (r && r[1]) || 'تعذّر التحميل', confirmButtonText: 'حسنًا' }); }
+			render();
+		}).catch(function () { st.dayBusy = false; render(); });
+	}
+	function dayView(d) {
+		var L = d.limits || { max: 600 };
+		var h = '<div class="cp-note" style="margin:0 0 10px">اليوم: <b>' + esc(d.day) + '</b>. <b>ساعات التواجد</b> = من أول حركة (مكالمة أو تحويل) لآخر حركة في اليوم. <b>الوقت الضايع</b> = أي زيادة في مدة المكالمة عن ' + fmtT(L.max) + '. <b>الصافي</b> = التواجد − الضايع. <small>(الغياب المسجّل بيظهر في التقرير العام ومش بيتخصم هنا.)</small></div>';
+		if (!d.rows || !d.rows.length) return h + '<div class="cp-e">مفيش حركة في اليوم ده</div>';
+		h += '<div class="cp-grid">';
+		d.rows.forEach(function (u) {
+			var stt = (u.statuses || []).map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.in + '</td><td>' + x.out + '</td></tr>'; }).join('');
+			h += '<div class="cp-c"><h6><span>' + esc(u.name) + '</span><span class="cp-q g">صافي ' + hrs(u.netSec) + '</span></h6>' +
+				sec('fa-clock', 'مواعيده', 'أول وآخر نشاط له في اليوم.',
+					row('أول مكالمة / آخر مكالمة', (u.firstCall || '—') + ' / ' + (u.lastCall || '—')) + row('أول حركة / آخر حركة', u.firstAct + ' / ' + u.lastAct)) +
+				sec('fa-hourglass-half', 'ساعات العمل', 'التواجد ناقص الوقت الضايع.',
+					row('ساعات التواجد', hrs(u.spanSec)) + row('الوقت الضايع', '<span style="color:' + (u.wastedSec ? '#b91c1c' : 'inherit') + '">' + hrs(u.wastedSec) + '</span>' + (u.longCalls ? ' <small>(' + u.longCalls + ' مكالمة طويلة)</small>' : '')) + row('صافي ساعات العمل', hrs(u.netSec)) + row('مكالمات مسجّلة / تحويلات', u.calls + ' / ' + u.moves)) +
+				sec('fa-right-left', 'الحالات', 'دخل = كام أمر حوّلهم للحالة دي. خرج = كام أمر خرجوا منها بتحويله.',
+					stt ? '<table class="cp-t"><thead><tr><th>الحالة</th><th>دخل</th><th>خرج</th></tr></thead><tbody>' + stt + '</tbody></table>' : '<div class="cp-nd">ما حوّلش أوامر.</div>') + '</div>';
+		});
+		return h + '</div>';
 	}
 	function sec(icon, title, help, body) { return '<div class="cp-s"><div class="cp-st"><i class="fas ' + icon + '"></i>' + title + '</div>' + (help ? '<div class="cp-sh">' + help + '</div>' : '') + body + '</div>'; }
 	function qLine(u, who) {
@@ -98,11 +124,17 @@
 	function render() {
 		var d = st.data, h = '<div class="cp"><div class="cp-hd" id="cpHd"><i class="fas fa-chart-line"></i><h5>أداء خدمة العملاء والمناديب</h5></div>';
 		if (d && d.limits) h += '<div class="cp-note" style="margin:0 0 8px">حدود مدة المكالمة: <b>قصيرة</b> أقل من ' + fmtT(d.limits.min) + ' · <b>طويلة</b> أكثر من ' + fmtT(d.limits.max) + (d.canSet ? ' <button type="button" id="cpLim" style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:8px;padding:2px 10px;font-family:inherit;font-weight:700;cursor:pointer">تعديل</button>' : '') + '<br><small>المدة = من مغادرة التطبيق للاتصال حتى رجوعه. تُسجَّل أي نتيجة ولا يُمنع شيء؛ الحدود للتقييم فقط.</small></div>';
-		h += '<div class="cp-bar" id="cpBar">';
-		[['0', 'اليوم'], ['7', '7 أيام'], ['30', '30 يومًا'], ['c', 'فترة محددة']].forEach(function (x) { h += '<button type="button" data-r="' + x[0] + '" class="' + (st.range === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; });
-		if (st.range === 'c') h += '<input type="date" id="cpFrom" value="' + esc(st.from) + '"><input type="date" id="cpTo" value="' + esc(st.to) + '"><button type="button" class="cp-go" id="cpGo">عرض</button>';
-		h += '</div><div class="cp-tabs" id="cpTabs"><button type="button" data-t="cs" class="' + (st.tab === 'cs' ? 'on' : '') + '">خدمة العملاء</button><button type="button" data-t="dl" class="' + (st.tab === 'dl' ? 'on' : '') + '">المناديب</button></div>';
-		if (st.busy) h += '<div class="cp-e"><i class="fas fa-spinner fa-spin"></i> جارٍ الحساب…</div>';
+		var isDay = st.tab === 'day';
+		if (isDay) h += '<div class="cp-bar" id="cpDayBar"><input type="date" id="cpDay" value="' + esc(st.day) + '"><button type="button" class="cp-go" id="cpDayGo">عرض</button></div>';
+		h += isDay ? '' : '<div class="cp-bar" id="cpBar">';
+		if (!isDay) [['0', 'اليوم'], ['7', '7 أيام'], ['30', '30 يومًا'], ['c', 'فترة محددة']].forEach(function (x) { h += '<button type="button" data-r="' + x[0] + '" class="' + (st.range === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; });
+		if (!isDay && st.range === 'c') h += '<input type="date" id="cpFrom" value="' + esc(st.from) + '"><input type="date" id="cpTo" value="' + esc(st.to) + '"><button type="button" class="cp-go" id="cpGo">عرض</button>';
+		h += (isDay ? '' : '</div>') + '<div class="cp-tabs" id="cpTabs"><button type="button" data-t="cs" class="' + (st.tab === 'cs' ? 'on' : '') + '">خدمة العملاء</button><button type="button" data-t="dl" class="' + (st.tab === 'dl' ? 'on' : '') + '">المناديب</button><button type="button" data-t="day" class="' + (st.tab === 'day' ? 'on' : '') + '">يوم عمل</button></div>';
+		if (isDay) {
+			if (st.dayBusy) h += '<div class="cp-e"><i class="fas fa-spinner fa-spin"></i> جارٍ الحساب…</div>';
+			else if (!st.dayData) h += '<div class="cp-e">اختر يومًا واضغط عرض</div>';
+			else { (st.dayData.warn || []).forEach(function (w) { h += '<div class="cp-w"><i class="fas fa-triangle-exclamation"></i> ' + esc(w) + '</div>'; }); h += dayView(st.dayData); }
+		} else if (st.busy) h += '<div class="cp-e"><i class="fas fa-spinner fa-spin"></i> جارٍ الحساب…</div>';
 		else if (!d) h += '<div class="cp-e">لا بيانات</div>';
 		else {
 			(d.warn || []).forEach(function (w) { h += '<div class="cp-w"><i class="fas fa-triangle-exclamation"></i> ' + esc(w) + '</div>'; });
@@ -129,9 +161,10 @@
 				});
 		});
 		$r.on('click', '#cpGo', function () { st.from = $('#cpFrom').val(); st.to = $('#cpTo').val(); load(); });
-		$r.on('click', '#cpTabs button', function () { st.tab = $(this).data('t'); render(); });
+		$r.on('click', '#cpTabs button', function () { st.tab = $(this).data('t'); if (st.tab === 'day') { if (!st.day) st.day = ymd(new Date()); if (!st.dayData) { loadDay(); return; } } render(); });
+		$r.on('click', '#cpDayGo', function () { st.day = $('#cpDay').val() || ymd(new Date()); loadDay(); });
 		if (window.scTour) return load();
-		var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210w'; sc.onload = load; sc.onerror = load; document.head.appendChild(sc);
+		var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210x'; sc.onload = load; sc.onerror = load; document.head.appendChild(sc);
 	}
 	$(init);
 })();

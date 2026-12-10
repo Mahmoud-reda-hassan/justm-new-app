@@ -12,6 +12,7 @@ class CS_Performance {
     const MAX_DAYS     = 92;
     const MAX_ROWS     = 30000;
     const MIN_SAMPLE   = 20;      // أقل عدد قرارات لاعتبار النسبة ذات دلالة
+    const MAX_DAY_CALL = 21600;   // أقصى مدة تُحتسب لمكالمة واحدة في الوقت الضائع (6 ساعات)
     const MAX_CALL_SEC = 3600;    // مكالمة أطول من ساعة تُعتبر عدّادًا منسيًا
     const TRANSFER_TXT = 'تحويل امر البع الى';
 
@@ -163,6 +164,74 @@ class CS_Performance {
         $dec = $sum['qg'] + $sum['qb'];
         return array('kpi' => array('actions' => $sum['total'], 'staff' => count($list), 'prep' => $sum['prep'], 'courier' => $sum['courier'], 'cancel' => $sum['cancel'],
             'firstMed' => ($m = self::median($allFirst)) === null ? null : (int)round($m), 'qPct' => self::pct($sum['qg'], $dec), 'qDecided' => $dec), 'rows' => $list);
+    }
+
+    /**
+     * يوم عمل واحد لكل موظف: أول/آخر مكالمة وحركة، ساعات التواجد، الوقت الضائع (ما زاد عن الحد الأقصى للمكالمة)، وصافي الساعات،
+     * وجدول الحالات: كم أمرًا دخل كل حالة بتحويله وكم خرج منها (المصدر = آخر تحويل مسجّل على الأمر قبله، وإلا "قيد المراجعه").
+     */
+    public function day($date) {
+        $t = strtotime((string)$date); if (!$t) $t = time();
+        $d = date('Y-m-d', $t); $a = $d . ' 00:00:00'; $b = date('Y-m-d', $t + 86400) . ' 00:00:00';
+        $out = array('day' => $d, 'rows' => array(), 'limits' => $this->lim, 'warn' => array());
+        if ($this->storeId === null) { $out['warn'][] = 'فرع المستخدم بلا مخزن بيع، لا بيانات.'; return $out; }
+        $this->loadExists();
+        $U = array();
+        $get = function ($uid) use (&$U) { if (!isset($U[$uid])) $U[$uid] = array('calls' => array(), 'acts' => array(), 'wasted' => 0, 'long' => 0, 'in' => array(), 'out' => array(), 'moves' => 0); };
+        // المكالمات
+        try {
+            $st = $this->conn->prepare("SELECT c.EMPLOYEE_ID, c.CREATED_AT, c.call_duration_sec FROM crm_order_logs c JOIN orders o ON o.ORDER_ID = c.ORDER_ID
+                WHERE c.employee_type = 'admin' AND c.ACTION_TYPE = 'call' AND c.CREATED_AT >= ? AND c.CREATED_AT < ? AND o.STO_ID = ?");
+            $st->execute(array($a, $b, $this->storeId));
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $u = (int)$r['EMPLOYEE_ID']; $get($u); $ts = strtotime($r['CREATED_AT']); if (!$ts) continue;
+                $U[$u]['calls'][] = $ts; $U[$u]['acts'][] = $ts;
+                $s = min((int)$r['call_duration_sec'], self::MAX_DAY_CALL);
+                if ($s > $this->lim['max']) { $U[$u]['wasted'] += $s - $this->lim['max']; $U[$u]['long']++; }
+            }
+        } catch (Throwable $e) { error_log('CS_Performance day calls: ' . $e->getMessage()); $out['warn'][] = 'تعذّر قراءة المكالمات.'; }
+        // التحويلات
+        try {
+            $st = $this->conn->prepare("SELECT L.ORDER_ID, L.USER_ACTION, L.DATE_ACTION, L.LOG_TEXT FROM orders_log L JOIN orders o ON o.ORDER_ID = L.ORDER_ID
+                WHERE L.DATE_ACTION >= ? AND L.DATE_ACTION < ? AND L.LOG_TEXT LIKE ? AND o.STO_ID = ? ORDER BY L.ORDER_ID, L.DATE_ACTION LIMIT " . (int)(self::MAX_ROWS + 1));
+            $st->execute(array($a, $b, '%' . self::TRANSFER_TXT . '%', $this->storeId));
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) > self::MAX_ROWS) { array_pop($rows); $out['warn'][] = 'عدد التحويلات كبير، عُرضت أول ' . self::MAX_ROWS . ' فقط.'; }
+            $oids = array(); foreach ($rows as $r) $oids[(int)$r['ORDER_ID']] = true;
+            // آخر تحويل سابق لكل أمر قبل بداية اليوم: يُستخدم كمصدر لأول تحويل في اليوم
+            $prev = array();
+            foreach (array_chunk(array_keys($oids), 500) as $chunk) {
+                $ph = implode(',', array_fill(0, count($chunk), '?'));
+                $q = $this->conn->prepare("SELECT ORDER_ID, DATE_ACTION, LOG_TEXT FROM orders_log WHERE ORDER_ID IN ($ph) AND DATE_ACTION < ? AND LOG_TEXT LIKE ? ORDER BY ORDER_ID, DATE_ACTION");
+                $q->execute(array_merge($chunk, array($a, '%' . self::TRANSFER_TXT . '%')));
+                foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { $n = $this->parseTarget($r['LOG_TEXT']); if ($n !== null) $prev[(int)$r['ORDER_ID']] = $n; }
+            }
+            $last = $prev;
+            foreach ($rows as $r) {
+                $oid = (int)$r['ORDER_ID']; $uid = (int)$r['USER_ACTION']; $tn = $this->parseTarget($r['LOG_TEXT']);
+                $src = isset($last[$oid]) ? $last[$oid] : (isset($this->exName[1]) ? $this->exName[1] : 'قيد المراجعه');
+                if ($tn !== null) $last[$oid] = $tn;
+                if ($uid <= 0) continue; $get($uid);
+                $ts = strtotime($r['DATE_ACTION']); if ($ts) $U[$uid]['acts'][] = $ts;
+                $U[$uid]['moves']++;
+                if ($tn !== null) $U[$uid]['in'][$tn] = (isset($U[$uid]['in'][$tn]) ? $U[$uid]['in'][$tn] : 0) + 1;
+                $U[$uid]['out'][$src] = (isset($U[$uid]['out'][$src]) ? $U[$uid]['out'][$src] : 0) + 1;
+            }
+        } catch (Throwable $e) { error_log('CS_Performance day moves: ' . $e->getMessage()); $out['warn'][] = 'تعذّر قراءة التحويلات.'; }
+        $names = $this->userNames(array_keys($U));
+        $hm = function ($ts) { return $ts ? date('H:i', $ts) : null; };
+        foreach ($U as $uid => $u) {
+            $acts = $u['acts']; if (!$acts) continue;
+            $first = min($acts); $lastT = max($acts); $span = $lastT - $first; $w = (int)$u['wasted'];
+            $st = array(); foreach (array_unique(array_merge(array_keys($u['in']), array_keys($u['out']))) as $n) $st[] = array('name' => $n, 'in' => isset($u['in'][$n]) ? $u['in'][$n] : 0, 'out' => isset($u['out'][$n]) ? $u['out'][$n] : 0);
+            usort($st, function ($x, $y) { return ($y['in'] + $y['out']) - ($x['in'] + $x['out']); });
+            $out['rows'][] = array('uid' => $uid, 'name' => isset($names[$uid]) ? $names[$uid] : ('مستخدم #' . $uid),
+                'firstCall' => $u['calls'] ? $hm(min($u['calls'])) : null, 'lastCall' => $u['calls'] ? $hm(max($u['calls'])) : null,
+                'firstAct' => $hm($first), 'lastAct' => $hm($lastT), 'spanSec' => $span, 'wastedSec' => $w, 'netSec' => max(0, $span - $w),
+                'calls' => count($u['calls']), 'longCalls' => $u['long'], 'moves' => $u['moves'], 'statuses' => $st);
+        }
+        usort($out['rows'], function ($x, $y) { return $y['spanSec'] - $x['spanSec']; });
+        return $out;
     }
 
     /** مكالمات موظفي خدمة العملاء (crm_order_logs/admin) وغيابهم (cs_absence_log إن وُجد): [uid => [...]] */
