@@ -6,7 +6,7 @@
 	var isMobile = function () { return window.matchMedia('(max-width: 991.98px)').matches; };
 	var vis = function (el) { return el && el.getClientRects().length > 0; };
 	var q = function (s) { return document.querySelector('.swal2-popup ' + s) || document.querySelector(s); };
-	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1' };
+	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1' };
 	var done = function (n) { try { return !!localStorage.getItem(KEYS[n]); } catch (e) { return false; } };
 	var setDone = function (n) { try { localStorage.setItem(KEYS[n], '1'); } catch (e) {} };
 
@@ -38,6 +38,12 @@
 
 	/* ---------- محتوى الجولتين (كله مطابق لما تفعله الشاشة فعلًا) ---------- */
 	var TOURS = {
+		nav: function () {
+			return [
+				{ sel: '#navSupportInbox', hand: '#navSupportInbox', icon: 'fa-comments', t: 'زر الشات اتحدّث',
+					b: 'الزر ده كان <b>تجريبي</b> بأسماء ورسائل وهمية، وبقى <b>حقيقي</b> دلوقتي: بيفتح <b>تذاكر الدعم الفعلية</b> (صندوق التذاكر). والرقم الأحمر عليه = عدد التذاكر اللي فيها رسائل <b>غير مقروءة</b> ويتحدّث تلقائيًا.' }
+			];
+		},
 		inbox: function () {
 			return [
 				{ sel: '.sc-ihd1', icon: 'fa-headset', t: 'صندوق التذاكر الجديد',

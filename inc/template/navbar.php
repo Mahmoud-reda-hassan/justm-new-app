@@ -57,6 +57,15 @@ if ($loginType ==1 && $pageType>0){
             }).catch(function(){});
           }
           refresh(); setInterval(refresh, 60000);
+          // تنبيه لمرة واحدة: الزر لم يعد تجريبيًا
+          try {
+            if (!localStorage.getItem('scTourNav_v1')) {
+              var sc = document.createElement('script');
+              sc.src = '/dist/js/supportTour.js?v=20261210f';
+              sc.onload = function(){ if (window.scTour) window.scTour('nav'); };
+              document.head.appendChild(sc);
+            }
+          } catch (e) {}
           $(document).on('click', '#navSupportInbox', async function(e){
             e.preventDefault();
             if (typeof loadSupportChat === 'function' && await loadSupportChat() && window.SupportChat) { SupportChat.openInbox(); }
