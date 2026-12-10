@@ -241,6 +241,8 @@ body.jm-ui{ font-feature-settings:"tnum"; }
 .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ color:rgba(255,255,255,.88) !important; }
 .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fas, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.far, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-solid, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-regular{ color:rgba(255,255,255,.8) !important; }
 .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ background:#fff; color:var(--jm-green-d); }
+/* أمر رجع بعد انتهاء "أعد المحاولة": الشريط العلوي سماوي بدل البنفسجي */
+.jm-ui .DOL table.dataTable > tbody > tr.jm-snz-back{ --jm-grad:linear-gradient(135deg,#0891b2,#06b6d4); }
 @media (max-width: 991.98px){
   .jm-ui .DOL table.dataTable > tbody > tr::before{ content:""; grid-area:1 / 1 / 2 / 3; background:var(--jm-grad); position:relative; z-index:0; }
   .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1), .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ position:relative; z-index:1; padding-top:12px !important; padding-bottom:10px !important; }

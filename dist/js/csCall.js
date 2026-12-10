@@ -33,21 +33,36 @@
 	function css() {
 		if (document.getElementById('csc-css')) return;
 		var s = document.createElement('style'); s.id = 'csc-css';
-		s.textContent = '.csc{direction:rtl;text-align:right}.csc .sub{color:#64748b;font-size:13px;margin-bottom:10px}.csc button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-family:inherit;font-size:14px;font-weight:700;color:#1e293b;cursor:pointer}' +
-			'.csc button:hover{background:#eef2ff;border-color:#c7d2fe}.csc button.go{background:#16a34a;color:#fff;border-color:#16a34a}.csc button.sn{background:#fef3c7;border-color:#fde68a;color:#92400e}.csc button.sk{background:#f8fafc;color:#64748b;font-weight:600}.csc h6{font-size:12px;color:#64748b;margin:10px 0 6px}.csc small{font-weight:400;opacity:.8}';
+		s.textContent = '.csc{direction:rtl;text-align:right}.csc .sub{color:#64748b;font-size:13px;margin-bottom:10px}.csc h6{font-size:12px;color:#64748b;margin:10px 0 6px;font-weight:700}' +
+			'.csg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cst{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;border:0;border-radius:16px;color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:10px 6px;cursor:pointer;box-shadow:0 3px 8px rgba(15,23,42,.18)}.cst i{font-size:28px}.cst:active{transform:scale(.97)}.cst:disabled{opacity:.55}' +
+			'.cst.g{background:#16a34a}.cst.a{background:#f59e0b}.cst.o{background:#f97316}.cst.r{background:#dc2626}.cst.b{background:#2563eb}.cst.k{background:#64748b}.cst.s{background:#0891b2}.cst.v{background:#7c3aed}' +
+			'.csm{background:#ecfeff;border:1px solid #a5f3fc;border-radius:14px;padding:10px;margin-top:10px}.csm .row2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.csm .ch{border:1px solid #67e8f9;background:#fff;color:#155e75;border-radius:99px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.csm .ch.on{background:#0891b2;color:#fff;border-color:#0891b2}.csm input{width:80px;border:1px solid #67e8f9;border-radius:10px;padding:5px;text-align:center;font-family:inherit}' +
+			'#csw{position:fixed;top:66px;left:10px;right:10px;z-index:1100;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#16a34a;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 18px rgba(15,23,42,.3);direction:rtl;font-family:inherit}#csw .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}#csw .i{font-size:12px;opacity:.95}#csw button{background:#dc2626;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-family:inherit;font-weight:800;font-size:14px}';
 		document.head.appendChild(s);
 	}
-	function finish(p, result, note, snooze, sec) {
-		return post('CSCallLog', { oid: p.oid, result: result || '', sec: sec, note: note || '', snooze: snooze ? 1 : '' }).then(function (r) {
+	/* عدّاد المكالمة (مثل شاشة المندوب): يبدأ عند الرجوع للتطبيق، وزر "إنهاء المكالمة" يفتح اختيار القرار */
+	var wTimer = null;
+	function removeWidget() { clearInterval(wTimer); wTimer = null; $('#csw').remove(); }
+	function showWidget() {
+		var p = pending(); if (!p || document.getElementById('csw')) return;
+		css();
+		var t0 = p.back || p.t || Date.now();
+		var $w = $('<div id="csw"><div><div class="i"><i class="fas fa-phone-volume"></i> مكالمة جارية' + (p.so ? ' · أمر #' + esc(p.so) : '') + '</div><div class="t">00:00</div></div><button type="button"><i class="fas fa-phone-slash"></i> إنهاء المكالمة</button></div>').appendTo(document.body);
+		var tick = function () { var sec = Math.max(0, Math.round((Date.now() - t0) / 1000)), m = Math.floor(sec / 60), r = sec % 60; $w.find('.t').text((m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r); };
+		tick(); wTimer = setInterval(tick, 1000);
+		$w.find('button').on('click', function () { removeWidget(); ask(); });
+	}
+	function finish(p, result, note, snooze, sec, mins) {
+		return post('CSCallLog', { oid: p.oid, result: result || '', sec: sec, note: note || '', snooze: snooze ? 1 : '', mins: mins || '' }).then(function (r) {
 			ls.d(PEND); ls.s(SEEN, String(Date.now()));
 			if (!r || r[0] !== 's') { if (window.Swal) Swal.fire({ icon: 'error', text: (r && r[1]) || 'تعذّر تسجيل المكالمة', confirmButtonText: 'حسنًا' }); return false; }
 			return true;
 		});
 	}
-	function afterSnooze(oid) {
+	function afterSnooze(oid, mins) {
 		try { if (typeof removeOrderFromTable === 'function') removeOrderFromTable(oid); if (typeof removeOrderFromMemory === 'function') removeOrderFromMemory(oid); } catch (e) {}
 		clearTimeout(window.__csSnoozeT);
-		window.__csSnoozeT = setTimeout(function () { try { if (typeof fetchOrders === 'function' && typeof Exists !== 'undefined') fetchOrders(); } catch (e) {} }, ((cfg && cfg.snooze) || 15) * 60000 + 5000);
+		window.__csSnoozeT = setTimeout(function () { try { if (typeof fetchOrders === 'function' && typeof Exists !== 'undefined') fetchOrders(); } catch (e) {} }, ((mins > 0 ? mins : (cfg && cfg.snooze) || 15)) * 60000 + 5000);
 	}
 	function transfer(p, t) {
 		var o = odata[p.oid], ord = {}; ord[p.oid] = { olup: o.olup, OExists: o.OExists };
@@ -60,22 +75,30 @@
 		asking = true; css();
 		var sec = (p.out && p.back && p.back >= p.out) ? Math.round((p.back - p.out) / 1000) : Math.round((Date.now() - p.t) / 1000), tg = targets(p.oid); // مغادرة ← رجوع، وإلا من الضغط
 		var intro = !ls.g('csCallIntro_v1'); if (intro) ls.s('csCallIntro_v1', '1');
+		var ICON = { 7: ['g', 'fa-check-circle'], 2: ['a', 'fa-calendar-plus'], 4: ['o', 'fa-phone-slash'], 5: ['r', 'fa-xmark'], 13: ['r', 'fa-user-slash'], 3: ['k', 'fa-box-open'], 1: ['b', 'fa-rotate-left'] };
+		var mins = (cfg && cfg.snooze) || 15, maxM = (cfg && cfg.snoozeMax) || 720;
 		var h = '<div class="csc"><div class="sub">اختر ما حدث بعد المكالمة. لا يمكن إغلاق هذه النافذة بدون اختيار.</div>' +
-			(intro ? '<div class="sub" style="background:#eef2ff;border-radius:10px;padding:8px 10px;color:#3730a3">جديد: بعد كل مكالمة من رقم العميل يظهر هذا السؤال عند رجوعك للتطبيق. ما تختاره يُسجَّل باسمك مع مدة المكالمة التقريبية، وخيارات التحويل هي المسموحة لك فقط. "أعد المحاولة" يخفي الأمر من قائمتك ويعيده بعد المدة المحددة.</div>' : '');
-		if (tg.length) {
-			h += '<h6>حوّل الأمر إلى</h6>';
-			tg.forEach(function (t) { h += '<button type="button" data-k="t" data-id="' + (t.id | 0) + '" class="' + (t.id == 7 ? 'go' : '') + '"><i class="fas fa-arrow-left"></i>' + esc(t.name) + '</button>'; });
-		}
-		h += '<h6>أو</h6><button type="button" class="sn" data-k="sn"><i class="fas fa-clock"></i>أعد المحاولة بعد ' + ((cfg && cfg.snooze) || 15) + ' دقيقة <small>(يختفي الأمر ثم يعود)</small></button>' +
-			'<button type="button" class="sk" data-k="sk"><i class="fas fa-phone-slash"></i>لم يتم الاتصال</button>' +
+			(intro ? '<div class="sub" style="background:#eef2ff;border-radius:10px;padding:8px 10px;color:#3730a3">جديد: اضغط "إنهاء المكالمة" بعد ما تخلص، واختر القرار. ما تختاره يُسجَّل باسمك مع مدة المكالمة، وخيار الإخفاء يُرجع الأمر بعد المدة التي تحددها بلون مميز.</div>' : '');
+		h += '<div class="csg">';
+		tg.forEach(function (t) { var ic = ICON[t.id] || ['v', 'fa-arrow-left']; h += '<button type="button" class="cst ' + ic[0] + '" data-k="t" data-id="' + (t.id | 0) + '"><i class="fas ' + ic[1] + '"></i>' + esc(t.name) + '</button>'; });
+		h += '<button type="button" class="cst s" data-k="sn"><i class="fas fa-clock"></i><span>إخفاء الأمر <b id="csmv">' + mins + '</b> د</span></button>' +
+			'<button type="button" class="cst k" data-k="sk"><i class="fas fa-phone-slash"></i>لم يتم الاتصال</button></div>' +
+			'<div class="csm"><div style="font-size:12px;color:#155e75;font-weight:700">مدة الإخفاء ثم يرجع الأمر بلون مميز:</div><div class="row2">' +
+			[5, 15, 30, 60, 180].map(function (m) { return '<button type="button" class="ch' + (m === mins ? ' on' : '') + '" data-k="m" data-m="' + m + '">' + (m === 60 ? 'ساعة' : m > 60 ? (m / 60) + ' ساعات' : m + ' د') + '</button>'; }).join('') +
+			'<button type="button" class="ch" data-k="mo">أخرى</button><input type="number" id="csmo" min="1" max="' + maxM + '" placeholder="دقائق" style="display:none"></div></div>' +
 			(tg.length ? '' : '<div class="sub" style="margin-top:6px">لتحويل الأمر افتحه من قائمة التأكيد.</div>') + '</div>';
 		Swal.fire({
 			title: '📞 ما نتيجة المكالمة؟' + (p.so ? ' <small style="font-size:13px;color:#64748b">أمر #' + esc(p.so) + '</small>' : ''), html: h, showConfirmButton: false, allowOutsideClick: false, allowEscapeKey: false,
 			didOpen: function () {
 				var $p = $(Swal.getHtmlContainer());
+				var setM = function (m) { m = Math.max(1, Math.min(maxM, parseInt(m, 10) || 0)); if (m < 1) return; mins = m; $p.find('#csmv').text(m); };
+				$p.on('input change', '#csmo', function () { setM($(this).val()); $p.find('.ch').removeClass('on'); $p.find('[data-k=mo]').addClass('on'); });
 				$p.on('click', 'button', function () {
-					var k = $(this).data('k'), btn = $p.find('button').prop('disabled', true);
-					if (k === 'sn') finish(p, 'call_later', 'إعادة محاولة', true, sec).then(function (ok) { asking = false; if (ok) { Swal.close(); afterSnooze(p.oid); } else btn.prop('disabled', false); });
+					var k = $(this).data('k');
+					if (k === 'm') { setM($(this).data('m')); $p.find('.ch').removeClass('on'); $(this).addClass('on'); $p.find('#csmo').hide(); return; }
+					if (k === 'mo') { $p.find('.ch').removeClass('on'); $(this).addClass('on'); $p.find('#csmo').show().focus(); return; }
+					var btn = $p.find('button').prop('disabled', true);
+					if (k === 'sn') finish(p, 'call_later', 'إعادة محاولة ' + mins + ' د', true, sec, mins).then(function (ok) { asking = false; if (ok) { Swal.close(); afterSnooze(p.oid, mins); } else btn.prop('disabled', false); });
 					else if (k === 'sk') finish(p, '', 'لم يتم الاتصال', false, 0).then(function (ok) { asking = false; if (ok) Swal.close(); else btn.prop('disabled', false); });
 					else {
 						var id = $(this).data('id'), t = tg.filter(function (x) { return x.id == id; })[0];
@@ -97,10 +120,10 @@
 		var oid = parseInt($(this).attr('data-oid'), 10); if (!(oid > 0)) return;
 		var so = ''; try { if (typeof odata !== 'undefined' && odata[oid]) so = odata[oid].subOid || ''; } catch (e) {}
 		ls.s(PEND, JSON.stringify({ oid: oid, so: so, t: Date.now() }));
-		hidden = false; clearTimeout(fallbackT);
-		fallbackT = setTimeout(function () { if (!hidden) ask(); }, 25000); // الكمبيوتر: لا ينتقل لتطبيق آخر غالبًا
+		removeWidget(); hidden = false; clearTimeout(fallbackT);
+		fallbackT = setTimeout(function () { if (!hidden) showWidget(); }, 25000); // الكمبيوتر: لا ينتقل لتطبيق آخر غالبًا
 	}
-	function maybeAsk() { var p = pending(); if (p && cfg && cfg.cs && Date.now() - p.t > 3000) ask(); }
+	function maybeAsk() { var p = pending(); if (p && cfg && cfg.cs && Date.now() - p.t > 3000) showWidget(); }
 
 	/* ---------- الغياب ---------- */
 	var lastTick = 0;

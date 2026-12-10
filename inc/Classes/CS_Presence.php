@@ -7,6 +7,7 @@
  */
 class CS_Presence {
     const SNOOZE_MIN = 15;
+    const SNOOZE_MAX = 720; // أقصى مدة إخفاء بالدقائق (12 ساعة)
     const MAX_AWAY   = 604800; // أسبوع
     const MAX_CALL   = 3600;
     const FLAG       = 'CS_ABSENCE_MINUTES';
@@ -47,7 +48,7 @@ class CS_Presence {
 
     public function config() {
         $on = $this->tracked() && $this->minutes() > 0 && $this->tableReady();
-        return array('cs' => $this->tracked(), 'minutes' => $this->minutes(), 'track' => $on, 'canView' => $this->canView(), 'canManage' => $this->canManage(), 'snooze' => self::SNOOZE_MIN);
+        return array('cs' => $this->tracked(), 'minutes' => $this->minutes(), 'track' => $on, 'canView' => $this->canView(), 'canManage' => $this->canManage(), 'snooze' => self::SNOOZE_MIN, 'snoozeMax' => self::SNOOZE_MAX);
     }
 
     /** يسجّل غيابًا انتهى الآن. يرجع id أو null (لا تسجيل: غير مراقَب/أقل من المدة/الجدول غير موجود) */
@@ -130,7 +131,7 @@ class CS_Presence {
     }
 
     /** يسجّل مكالمة خدمة العملاء. $snooze = أعد المحاولة بعد 15 دقيقة. $result null = بلا نتيجة (تحويل لحالة بلا مقابل/تخطّي) */
-    public function logCall($oid, $result, $sec, $note, $snooze) {
+    public function logCall($oid, $result, $sec, $note, $snooze, $mins = 0) {
         $oid = (int)$oid;
         if (!$this->uid || $oid <= 0) throw new Exception('بيانات غير صالحة');
         if ($this->storeId === null) throw new Exception('لا يوجد مخزن لفرعك');
@@ -140,7 +141,8 @@ class CS_Presence {
         elseif ($result !== null && $result !== '' && !in_array($result, self::RESULTS, true)) throw new Exception('نتيجة غير معروفة');
         if ($result === '') $result = null;
         $sec = max(0, min(self::MAX_CALL, (int)$sec));
-        $next = $snooze ? date('Y-m-d H:i:s', time() + self::SNOOZE_MIN * 60) : null;
+        $mins = (int)$mins; if ($mins < 1) $mins = self::SNOOZE_MIN; $mins = min($mins, self::SNOOZE_MAX);
+        $next = $snooze ? date('Y-m-d H:i:s', time() + $mins * 60) : null;
         $note = mb_substr(trim(strip_tags((string)$note)), 0, 250, 'UTF-8');
         $ins = $this->conn->prepare("INSERT INTO crm_order_logs (ORDER_ID, EMPLOYEE_ID, employee_type, ACTION_TYPE, RESULT, call_duration_sec, NEXT_FOLLOW_UP, NOTES) VALUES (?,?,?,?,?,?,?,?)");
         $ins->execute(array($oid, $this->uid, 'admin', 'call', $result, $sec, $next, $note === '' ? null : $note));
@@ -151,5 +153,17 @@ class CS_Presence {
     public static function snoozeWhere($alias = '') {
         $p = $alias === '' ? '' : $alias . '.';
         return $p . "ORDER_ID NOT IN (SELECT ORDER_ID FROM crm_order_logs WHERE employee_type = 'admin' AND RESULT = 'call_later' AND NEXT_FOLLOW_UP > '" . date('Y-m-d H:i:s') . "')";
+    }
+
+    /** عمود SQL: 1 لو الأمر رجع بعد انتهاء "أعد المحاولة" ولم يُتخذ فيه إجراء بعدها (آخر سجل له هو الإخفاء المنتهي) */
+    public static function backCol($alias = 'A') {
+        $now = date('Y-m-d H:i:s');
+        return "(SELECT 1 FROM crm_order_logs SB WHERE SB.ORDER_ID = $alias.ORDER_ID AND SB.employee_type = 'admin' AND SB.RESULT = 'call_later' AND SB.NEXT_FOLLOW_UP <= '$now' AND SB.id = (SELECT MAX(SB2.id) FROM crm_order_logs SB2 WHERE SB2.ORDER_ID = $alias.ORDER_ID) LIMIT 1)";
+    }
+
+    /** شرط يضمن وصول الأمر العائد من الإخفاء في التحديث السريع للقائمة رغم أنه لم يتغيّر */
+    public static function backSince($since) {
+        $now = date('Y-m-d H:i:s'); $since = str_replace("'", '', (string)$since);
+        return "ORDER_ID IN (SELECT ORDER_ID FROM crm_order_logs WHERE employee_type = 'admin' AND RESULT = 'call_later' AND NEXT_FOLLOW_UP > '$since' AND NEXT_FOLLOW_UP <= '$now')";
     }
 }

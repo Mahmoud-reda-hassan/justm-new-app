@@ -114,7 +114,9 @@ function updateDataTable(newData) {
         table.rows.add(filteredData).draw(false);
         table.page(page).draw(false); // العودة لنفس الصفحة بعد التحديث
     }
-    table.order([0, 'desc']).draw();
+    // قوائم الأوامر المفتوحة (تأكيد/مؤجل/غير متوفر/لا يستجيب/ملغى/إلغاء لعدم الرد): الأقدم أولًا، وباقي القوائم كما كانت (الأحدث أولًا)
+    var oldFirst = (typeof Exists !== 'undefined') && [1, 2, 3, 4, 5, 13].indexOf(Number(Exists)) > -1;
+    table.order([0, oldFirst ? 'asc' : 'desc']).draw();
     //table.columns.adjust();
 }
 
@@ -1278,6 +1280,7 @@ document.addEventListener("DOMContentLoaded", function() {
 	    		ordering: true, // يسمح بالترتيب ولكن فقط على الهيدر الأول
 		        processing: false,
 		        serverSide: false,
+				rowCallback: function (row, data) { $(row).toggleClass('jm-snz-back', !!(data && data.SNOOZE_BACK)); }, // أمر رجع بعد "أعد المحاولة": لون مميز
 				rowId : function(row){
 					return 'row-' + row.oid;
 				},
@@ -1743,6 +1746,7 @@ document.addEventListener("DOMContentLoaded", function() {
 	    		ordering: true, // يسمح بالترتيب ولكن فقط على الهيدر الأول
 		        processing: true,
 		        serverSide: true,
+				rowCallback: function (row, data) { $(row).toggleClass('jm-snz-back', !!(data && data.SNOOZE_BACK)); },
 		        ajax: {
 		        	type:'post',
 		        	url: urlvo,

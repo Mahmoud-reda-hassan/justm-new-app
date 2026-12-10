@@ -38,6 +38,23 @@ $sn = $db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::snoozeWhere
 check($sn == array(2), 'الأمر المؤجّل يختفي من القائمة ويبقى غيره');
 $db->exec("UPDATE crm_order_logs SET NEXT_FOLLOW_UP = '2000-01-01 00:00:00'");
 check(count($db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::snoozeWhere())->fetchAll()) === 2, 'بعد انتهاء الموعد يعود الأمر');
+// مدة الإخفاء المختارة + علامة "رجع بعد الإخفاء"
+$r = $cs->logCall(1, '', 0, '', true, 60);
+check(abs(strtotime($r['next']) - (time() + 3600)) < 5, 'مدة إخفاء مختارة: ساعة');
+$r = $cs->logCall(1, '', 0, '', true, 999999);
+check(abs(strtotime($r['next']) - (time() + CS_Presence::SNOOZE_MAX * 60)) < 5, 'المدة مقصوصة بالحد الأقصى');
+$r = $cs->logCall(1, '', 0, '', true, 0);
+check(abs(strtotime($r['next']) - (time() + 900)) < 5, 'بدون مدة = 15 دقيقة');
+$col = CS_Presence::backCol('orders');
+check((int)$db->query("SELECT $col FROM orders WHERE ORDER_ID = 1")->fetchColumn() === 0, 'الإخفاء لم ينتهِ: لا علامة رجوع');
+$db->exec("UPDATE crm_order_logs SET NEXT_FOLLOW_UP = '2000-01-01 00:00:00' WHERE id = (SELECT MAX(id) FROM crm_order_logs WHERE ORDER_ID = 1)");
+check((int)$db->query("SELECT $col FROM orders WHERE ORDER_ID = 1")->fetchColumn() === 1, 'الإخفاء انتهى وآخر سجل هو الإخفاء: علامة رجوع');
+check((int)$db->query("SELECT $col FROM orders WHERE ORDER_ID = 2")->fetchColumn() === 0, 'أمر بلا إخفاء: لا علامة');
+$cs->logCall(1, '', 0, 'لم يتم الاتصال', false);
+check((int)$db->query("SELECT $col FROM orders WHERE ORDER_ID = 1")->fetchColumn() === 0, 'بعد أي إجراء جديد تزول علامة الرجوع');
+$db->exec("INSERT INTO crm_order_logs(ORDER_ID,EMPLOYEE_ID,employee_type,ACTION_TYPE,RESULT,NEXT_FOLLOW_UP) VALUES (2,10,'admin','call','call_later','" . date('Y-m-d H:i:s', time() - 60) . "')");
+check($db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::backSince(date('Y-m-d H:i:s', time() - 600)))->fetchAll(PDO::FETCH_COLUMN) == array(2), 'التحديث السريع يلتقط الأمر العائد');
+check(count($db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::backSince(date('Y-m-d H:i:s')))->fetchAll()) === 0, 'لا يعيد ما رجع قبل آخر تحديث');
 $threw = false; try { $cs->logCall(2, 'confirmed', 1, '', false); } catch (Exception $e) { $threw = true; } check($threw, 'أمر من مخزن/فرع آخر مرفوض');
 $threw = false; try { $cs->logCall(1, 'hack', 1, '', false); } catch (Exception $e) { $threw = true; } check($threw, 'نتيجة غير معروفة مرفوضة');
 $cs->logCall(1, '', 0, '<b>لم يتم الاتصال</b>', false);

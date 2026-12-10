@@ -1646,7 +1646,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 				switch($_GET['CONTROL']) {
 					case 'CSPresenceConfig': ResponseData(['s', $cp->config()]); break;
 					case 'CSAbsenceReport':  ResponseData(['s', ['id' => $cp->report($_POST['away'] ?? 0)]]); break;
-					case 'CSCallLog':        ResponseData(['s', $cp->logCall($_POST['oid'] ?? 0, $_POST['result'] ?? null, $_POST['sec'] ?? 0, $_POST['note'] ?? '', !empty($_POST['snooze']))]); break;
+					case 'CSCallLog':        ResponseData(['s', $cp->logCall($_POST['oid'] ?? 0, $_POST['result'] ?? null, $_POST['sec'] ?? 0, $_POST['note'] ?? '', !empty($_POST['snooze']), $_POST['mins'] ?? 0)]); break;
 					case 'CSAbsenceAck':     ResponseData(['s', ['n' => !empty($_POST['all']) ? $cp->ackAll() : $cp->ack((array)($_POST['ids'] ?? []))]]); break;
 					case 'CSCallLimits':     ResponseData(['s', $cp->setCallLimits($_POST['min'] ?? 0, $_POST['max'] ?? 0)]); break;
 					case 'CSAbsenceMinutes': ResponseData(['s', ['m' => $cp->setMinutes($_POST['m'] ?? 0)]]); break;

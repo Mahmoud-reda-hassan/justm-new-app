@@ -439,6 +439,12 @@ class ordersList_BE {
         $sqlWHERE   = self::listOrders_Where($this->rq_parm, $fi);
         $sqlwex     = self::listOrders_Where($this->rq_parm, $fi, false);
     
+        // علامة "الأمر رجع بعد الإخفاء" (قوائم التأكيد فقط)
+        $snz = 'NULL';
+        if (($this->rq_parm['CONTROL'] ?? '') === 'Orderlist' && in_array((int)($this->rq_parm['ex'] ?? 0), array(1,2,3,4,13), true)) {
+            require_once(__DIR__ . '/../../Classes/CS_Presence.php');
+            $snz = CS_Presence::backCol('A');
+        }
         // الاستعلام الأساسي
         $sqlSELECT = "
             SELECT * FROM (
@@ -454,6 +460,7 @@ class ordersList_BE {
                     X.REFUND_STATUS,
                     X.ORDER_STATUS,
                     A.DATE_CREATED,
+                    {$snz} AS SNOOZE_BACK,
                     A.DELIVERY_DATE,
                     A.SHIPPING_DATE,
                     A.DELIVERED_DATE,
@@ -753,7 +760,12 @@ class ordersList_BE {
         $where = '';
         
         if(isset($request["last_update"])){
-            $globalwhere[] = "LAST_UPDATE > '".$request["last_update"]."'";
+            $snzDelta = '';
+            if (($request["CONTROL"] ?? '') === 'Orderlist' && in_array((int)($request["ex"] ?? 0), array(1,2,3,4,13), true)) {
+                require_once(__DIR__ . '/../../Classes/CS_Presence.php');
+                $snzDelta = ' OR ' . CS_Presence::backSince($request["last_update"]);
+            }
+            $globalwhere[] = "(LAST_UPDATE > '".$request["last_update"]."'" . $snzDelta . ")";
             $wq1[] = "LAST_UPDATE > '".$request["last_update"]."'";
             $wq2[] = "(A.LAST_UPDATE > '".$request['last_update']."' OR B.LAST_UPDATE > '".$request["last_update"]."')";
         }
@@ -1307,6 +1319,7 @@ class ordersList_BE {
 	                'EXISTS_NAME' => $record['EXISTS_NAME'],
 	                'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
 	                'COLOR_CLASS' => $record["COLOR_CLASS"],
+	                'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
 	                'STA_NAME' => $record['STA_NAME'],
 	                'SUCCESS_STAT' => $record['SUCCESS_STAT'],
 	                'CLIENT_NAME' => $record['CLIENT_NAME'],
