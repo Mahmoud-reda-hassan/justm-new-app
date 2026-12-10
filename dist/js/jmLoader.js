@@ -12,7 +12,7 @@
 	var NAME3D = /^[\x20-\x7E]+$/.test(CO) ? CO : 'Just-M';
 	var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
 	var forceCss = /[?&]jmcss=1/.test(location.search);
-	var root = null, host = null, txt = null, cap = null, shown = false, state = 'idle', G = null, raf = 0;
+	var root = null, host = null, txt = null, cap = null, shown = false, state = 'idle', G = null, raf = 0, keys = {};
 
 	var css = '#jm3d{position:fixed;inset:0;z-index:10050;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(46,16,101,.96),rgba(10,8,30,.97) 70%);direction:rtl;-webkit-tap-highlight-color:transparent}' +
 		'#jm3d .jmst{position:relative;width:min(340px,92vw);height:240px}' +
@@ -27,7 +27,8 @@
 		'#jm3d .jmin{position:relative;height:100%;border-radius:18px;background:linear-gradient(145deg,#1e1b4b,#0f172a);display:flex;align-items:center;justify-content:center;overflow:hidden}' +
 		'#jm3d .jmin b{font:800 28px/1 system-ui,sans-serif;direction:ltr;letter-spacing:1px;background:linear-gradient(135deg,#c7d2fe,#fff 45%,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}' +
 		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
-		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}';
+		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}' +
+		'#appBusy{background:transparent!important}#appBusy .ab-box{display:none!important}';
 
 	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
 	   حجمها يتبع حجم المؤشر الأصلي (em)، ولا يُحذف أي عنصر ولا تتغير أي دالة. */
@@ -47,7 +48,7 @@
 		document.body.appendChild(root);
 		host = root.querySelector('.jmst'); txt = root.querySelector('.jmtx'); cap = root.querySelector('.jmcap');
 		if (NAME3D !== CO) cap.textContent = CO;
-		root.addEventListener('click', function () { if (root.getAttribute('data-prev')) api.hide(); });
+		root.addEventListener('click', function () { if (root.getAttribute('data-prev')) { keys = {}; api.hide('prev'); } });
 	}
 
 	function cssFallback() {
@@ -106,25 +107,33 @@
 
 	function tick() { if (!shown || !G) { raf = 0; return; } G(); raf = requestAnimationFrame(tick); }
 
+	function nk() { return Object.keys(keys).length; }
 	var api = window.jmLoader = {
-		show: function (text) {
-			build(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
+		show: function (text, key) {
+			build(); keys[key || 'x'] = 1; txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
 			if (state === 'idle') startGL();
 			if (state === 'gl' && !raf) tick();
 		},
-		hide: function () { if (!root) return; shown = false; root.style.display = 'none'; root.removeAttribute('data-prev'); },
-		preview: function (ms) { build(); root.setAttribute('data-prev', '1'); api.show('هذه معاينة لعلامة التحميل — اضغط للإغلاق'); setTimeout(function () { if (root.getAttribute('data-prev')) api.hide(); }, ms || 8000); }
+		hide: function (key) { if (!root) return; delete keys[key || 'x']; if (nk()) return; shown = false; root.style.display = 'none'; root.removeAttribute('data-prev'); },
+		preview: function (ms) { build(); root.setAttribute('data-prev', '1'); api.show('هذه معاينة لعلامة التحميل — اضغط للإغلاق', 'prev'); setTimeout(function () { if (root.getAttribute('data-prev')) { keys = {}; api.hide('prev'); } }, ms || 8000); }
 	};
 
 	function ready(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
 	ready(function () {
 		if (/[?&]jmload=1/.test(location.search)) api.preview(8000);
-		var was = false;
+		var was = false, patched = false, tm = null;
+		function patchBusy() {
+			if (patched || !window.AppBusy) return; patched = true;
+			var os = AppBusy.show, oh = AppBusy.hide;
+			AppBusy.show = function () { os.apply(this, arguments); if (!tm && !keys.busy) { tm = setTimeout(function () { tm = null; if (AppBusy.count() > 0) api.show('جاري المعالجة...', 'busy'); }, 250); } };
+			AppBusy.hide = function () { oh.apply(this, arguments); if (AppBusy.count() === 0) { if (tm) { clearTimeout(tm); tm = null; } api.hide('busy'); } };
+		}
 		setInterval(function () {
+			patchBusy();
 			var els = document.querySelectorAll('.orderOv'), vis = false;
 			for (var i = 0; i < els.length; i++) { if (els[i].getClientRects().length > 0) { vis = true; break; } }
-			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…'); }
-			else if (!vis && was) { was = false; api.hide(); }
+			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…', 'ov'); }
+			else if (!vis && was) { was = false; api.hide('ov'); }
 		}, 250);
 	});
 })();
