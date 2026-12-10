@@ -20,7 +20,8 @@ class Admin_Alerts {
     const SHIP_DAYS      = 3;   // أمر جارٍ شحنه أقدم من
     const EVENT_HOURS    = 24;  // نافذة "رفض/مرتجع جديد"
     const SUPPORT_LATE_M = 30;  // انتظار تذكرة الدعم بالدقائق
-    const SAMPLE         = 5;   // عدد الأسطر المعروضة لكل بند
+    const SAMPLE         = 5;
+    const DELREQ_ROWS    = 100; // طلبات الحذف تُعرض كاملة (حتى هذا الحد) لإتاحة "حذف الكل"   // عدد الأسطر المعروضة لكل بند
 
     public function __construct($db, array $scope = array()) {
         $this->conn = $db;
@@ -86,7 +87,7 @@ class Admin_Alerts {
     }
 
     /** بند مبني على جدول الأوامر */
-    private function ordersItem($key, $group, $sev, $title, $where, $params, $orderBy, $ageExpr, $hint = '') {
+    private function ordersItem($key, $group, $sev, $title, $where, $params, $orderBy, $ageExpr, $hint = '', $limit = self::SAMPLE) {
         if (!$this->ordersAllowed()) return null;
         list($sc, $sp) = $this->scope();
         $where .= $sc; $params = array_merge($params, $sp);
@@ -95,7 +96,7 @@ class Admin_Alerts {
         $count = (int)$st->fetchColumn();
         $rows = array();
         if ($count > 0) {
-            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . self::SAMPLE);
+            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . (int)$limit);
             $st->execute($params);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
                 $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'oid' => (int)$r['ORDER_ID'], 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
@@ -254,7 +255,7 @@ class Admin_Alerts {
         // ---- طلبات حذف بانتظار الإدارة ----
         $this->run($items, function () {
             return $this->ordersItem('delreq', 'urgent', 'high', 'طلبات حذف أوامر بانتظار الإدارة',
-                "o.ORDER_SUCCESS = -1", array(), 'o.LAST_UPDATE ASC', 'o.LAST_UPDATE');
+                "o.ORDER_SUCCESS = -1", array(), 'o.LAST_UPDATE ASC', 'o.LAST_UPDATE', '', self::DELREQ_ROWS);
         });
 
         // ---- أوامر قيد الشحن بلا مندوب ----
