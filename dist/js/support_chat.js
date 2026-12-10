@@ -215,6 +215,18 @@ window.SupportChat = (function () {
         load('order');
     }
 
+    /* ---------- جولة الشرح (تُحمَّل عند الحاجة فقط) ---------- */
+    let tourP = null;
+    function tour(name, host) {
+        tourP = tourP || new Promise(res => {
+            if (window.scTour) return res(true);
+            const sc = document.createElement('script');
+            sc.src = '/dist/js/supportTour.js?v=20261210e'; sc.onload = () => res(true); sc.onerror = () => res(false);
+            document.head.appendChild(sc);
+        });
+        tourP.then(ok => { if (ok && window.scTour) window.scTour(name, host); });
+    }
+
     /* ---------- صندوق وارد التذاكر (للإدارة) ---------- */
     const SLA_MIN = 30; // حد انتظار الرد قبل اعتبار التذكرة متأخرة
     function openInbox() {
@@ -239,6 +251,7 @@ window.SupportChat = (function () {
             };
             Swal.update({ html: `<div class="sc-inbox" style="direction:rtl"><div class="sc-ihd"><div class="sc-ihd1"><i class="fas fa-headset"></i><span>تذاكر الدعم</span><button type="button" class="sc-x" aria-label="إغلاق" onclick="Swal.close()">&times;</button></div>${kpi}</div><div class="sc-fl">${filters.map(f => `<span data-f="${f[0]}" class="${f[0] === 'all' ? 'on' : ''}">${f[1]}</span>`).join('')}</div><div id="sc-inbox-list"></div></div>` });
             draw();
+            tour('inbox', '.sc-ihd1');
             $('.sc-fl span').on('click', function () { cur = $(this).data('f'); $('.sc-fl span').removeClass('on'); $(this).addClass('on'); draw(); });
             $('#sc-inbox-list').on('click', '.sc-it', function () {
                 const oid = $(this).data('oid'), osid = $(this).data('osid');
@@ -248,6 +261,6 @@ window.SupportChat = (function () {
         }).catch(() => Swal.update({ html: '<div class="sc-empty" style="padding:30px">تعذّر تحميل التذاكر</div>' }));
     }
 
-    return { openInbox, esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
+    return { openInbox, tour, esc, bubble, localBubble, card, render, fillHeader, reload, mountAdmin, state,
              isNote: () => state.mode === 'note' && Number(state.ptype) === 1 };
 })();

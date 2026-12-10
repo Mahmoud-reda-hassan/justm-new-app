@@ -783,7 +783,7 @@ function order and product
     loadSupportChat         = (()=>{
         let p = null;
         return ()=> p || (p = new Promise((res)=>{
-            const v = '20261210d';
+            const v = '20261210e';
             if(!document.getElementById('sc-css')){
                 const l = document.createElement('link');
                 l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;
@@ -920,6 +920,7 @@ function order and product
                     if(window.SupportChat){
                         SupportChat.fillHeader($('#swlTicket'), resolve, osid);
                         SupportChat.mountAdmin($('#swlTicket'), osid, ptype, resolve);
+                        SupportChat.tour('chat', '#swlTicket .sc-r1');
                     }
                     if(scrollRun ==0){
                         scrollToBottom($('#swlTicket .msgdir'),2000);
