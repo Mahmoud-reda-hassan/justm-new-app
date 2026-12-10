@@ -84,4 +84,17 @@ check(!$adm(['orderlist_ex1'=>['View_order'=>'true']])->deleteGuard(7)['ok'],'ح
 check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard(1)['ok'],'حارس الحذف: أمر ليس طلب حذف مرفوض');
 check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard(999)['ok'],'حارس الحذف: أمر غير موجود مرفوض');
 check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard('1 OR 1=1')['ok'],'حارس الحذف: حقن SQL يُحوَّل رقمًا ولا يمر');
+
+// ---- منطق طلبات الحذف: lup قديم، وأمر مطبوع/متجاوز للتجهيز ----
+$P=['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']];
+$cur=$db->query("SELECT LAST_UPDATE FROM orders WHERE ORDER_ID=7")->fetchColumn();
+check($adm($P)->deleteGuard(7,$cur,'execute')['ok'],'حارس: lup صحيح ينجح');
+check(!$adm($P)->deleteGuard(7,'1999-01-01 00:00:00','reject')['ok'],'حارس: lup قديم مرفوض (رفض/تنفيذ)');
+$db->exec("UPDATE orders SET PRINT=1 WHERE ORDER_ID=7");
+check(!$adm($P)->deleteGuard(7,$cur,'execute')['ok'],'حارس: أمر مطبوع لا يُحذف نهائيًا');
+check($adm($P)->deleteGuard(7,$cur,'reject')['ok'],'حارس: أمر مطبوع يمكن رفض طلبه');
+check($adm($P)->orderDetail(7)['order']['canExec']===false,'تفاصيل: canExec=false للمطبوع');
+$db->exec("UPDATE orders SET PRINT=0, ORDER_STATUS=2 WHERE ORDER_ID=7");
+check(!$adm($P)->deleteGuard(7,$cur,'execute')['ok'],'حارس: حالة >=2 لا تُحذف نهائيًا');
+$db->exec("UPDATE orders SET ORDER_STATUS=0 WHERE ORDER_ID=7");
 echo $ok?"ALL PASS\n":"FAILED\n"; exit($ok?0:1);

@@ -1650,7 +1650,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		// ---- إجراء حذف/رفض حذف من لوحة التنبيهات: حارس صلاحيات ثم نفس دوال Order_tbl الحالية ----
 		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'AdminAlertDelete') {
 			$al = Admin_Alerts::fromSession($db);
-			$g  = $al->deleteGuard($_POST['oid'] ?? 0);
+			$g  = $al->deleteGuard($_POST['oid'] ?? 0, $_POST['lup'] ?? null, $_POST['mode'] ?? null);
 			if(!$g['ok'] || empty($_POST['lup']) || !in_array($_POST['mode'] ?? '', ['execute', 'reject'], true)){
 				ResponseData(['error', 'تعذّر التنفيذ', $g['ok'] ? 'بيانات الطلب غير مكتملة' : $g['msg']]);
 				exit;

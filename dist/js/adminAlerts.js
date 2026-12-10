@@ -87,7 +87,7 @@ window.AdminAlerts = (function () {
 	}
 	function boxHtml(d, row) {
 		var o = d.order, rows = function (a, f) { return a.length ? a.map(f).join('') : '<div class="alv-empty">لا يوجد</div>'; };
-		var p1 = (o.delReq ? '<div class="alv-warn"><i class="fas fa-trash-can"></i> هذا الأمر عليه طلب حذف بانتظار قرار الإدارة</div>' : '') +
+		var p1 = (o.delReq ? '<div class="alv-warn"><i class="fas fa-trash-can"></i> هذا الأمر عليه طلب حذف بانتظار قرار الإدارة</div>' : '') + (o.delReq && !o.canExec ? '<div class="alv-warn">لا يمكن حذفه نهائيًا لأنه مطبوع أو تجاوز مرحلة التجهيز — المتاح هو رفض الطلب فقط</div>' : '') +
 			'<div class="alv-c"><h6>الأمر</h6>' + kv('رقم الأمر', '#' + o.no) + kv('حالة الأمر', o.status) + kv('الحالة الإدارية', o.exists || ('#' + o.ex)) + kv('تاريخ الإنشاء', o.created) + kv('موعد التسليم', o.planned) +
 			kv('تاريخ الشحن', o.shipped) + kv('تاريخ التسليم', o.delivered) + kv('المندوب', o.courier) + kv('أنشأه', o.by) + kv('تمت طباعته', o.printed ? 'نعم' : 'لا') + kv('ملاحظات', o.comment) + '</div>' +
 			'<div class="alv-c"><h6>العميل</h6>' + kv('الاسم', o.client) + kv('الهاتف', o.tel) + kv('هاتف آخر', o.tel2) + kv('المدينة', o.city) + kv('العنوان', o.address) + '</div>' +
@@ -96,7 +96,7 @@ window.AdminAlerts = (function () {
 		var p3 = rows(d.ship, function (m) { return '<div class="alv-row"><div class="t"><b>' + esc(m.x) + '</b><small>' + esc(m.d) + '</small></div>' + (m.by ? '<small>' + esc(m.by) + '</small>' : '') + '</div>'; });
 		var p4 = rows(d.log, function (m) { return '<div class="alv-row"><div class="t"><b>' + esc(m.u || '—') + '</b><small>' + esc(m.d) + '</small></div><small style="color:#334155">' + esc(m.x) + '</small></div>'; });
 		var lk = link({ so: o.no, ex: o.ex });
-		var ft = (o.canDelete ? '<button type="button" class="no" data-act="reject"><i class="fas fa-ban"></i> رفض طلب الحذف</button><button type="button" class="ok" data-act="execute"><i class="fas fa-trash-can"></i> تنفيذ الحذف</button>' : '') +
+		var ft = (o.canDelete ? '<button type="button" class="no" data-act="reject"><i class="fas fa-ban"></i> رفض طلب الحذف</button>' + (o.canExec ? '<button type="button" class="ok" data-act="execute"><i class="fas fa-trash-can"></i> تنفيذ الحذف</button>' : '') : '') +
 			(lk && lk !== 'inbox' ? '<button type="button" class="ln" data-act="goto" data-lk="' + esc(lk) + '"><i class="fas fa-up-right-from-square"></i> فتح في صفحة الأوامر</button>' : '');
 		return '<div class="alv"><div class="alv-hd"><button type="button" class="bk" aria-label="رجوع"><i class="fas fa-arrow-right"></i></button><b>أمر #' + esc(o.no) + '<small>' + esc(o.client) + '</small></b><button type="button" class="x" aria-label="إغلاق">&times;</button></div>' +
 			'<div class="alv-tabs"><button type="button" class="on" data-t="1">البيانات</button><button type="button" data-t="2">المنتجات<span>' + d.items.length + '</span></button><button type="button" data-t="3">حركة الشحن<span>' + d.ship.length + '</span></button><button type="button" data-t="4">السجل</button></div>' +
@@ -134,9 +134,10 @@ window.AdminAlerts = (function () {
 	// حذف كل طلبات الحذف المعروضة والمسموح بها: لكل أمر نجلب بياناته الحالية (lup) ثم ننفّذ عبر نفس الحارس على الخادم
 	function deleteAll(d) {
 		var it = (d.items || []).filter(function (x) { return x.key === 'delreq'; })[0]; if (!it) return;
-		var list = (it.rows || []).filter(function (r) { return r.oid > 0 && perm(r.ex, 'Delete_order') && canView(r); });
+		var list = (it.rows || []).filter(function (r) { return r.oid > 0 && r.xo && perm(r.ex, 'Delete_order') && canView(r); });
+		var skip = (it.rows || []).filter(function (r) { return r.oid > 0 && !r.xo; }).length;
 		if (!list.length) return;
-		var extra = it.count > (it.rows || []).length ? '<br><small>يوجد ' + (it.count - it.rows.length) + ' طلب آخر خارج هذه القائمة لن يُحذف الآن.</small>' : '';
+		var extra = (skip ? '<br><small>' + skip + ' أمر مطبوع أو تجاوز التجهيز لا يُحذف نهائيًا (يُرفض طلبه من صندوق الأمر).</small>' : '') + (it.count > (it.rows || []).length ? '<br><small>يوجد ' + (it.count - it.rows.length) + ' طلب آخر خارج هذه القائمة لن يُحذف الآن.</small>' : '');
 		Swal.fire({
 			icon: 'warning', title: 'حذف ' + list.length + ' أمر نهائيًا؟', showCancelButton: true, reverseButtons: true, confirmButtonText: 'حذف الكل', cancelButtonText: 'رجوع', confirmButtonColor: '#dc2626',
 			html: '<div style="text-align:right;direction:rtl">سيُنفَّذ حذف كل أوامر طلبات الحذف التي تملك صلاحية حذفها، ولا يمكن التراجع.' + extra + '<label style="margin-top:10px;display:block"><input type="checkbox" id="alAllOk"> أفهم أن الحذف لا رجعة فيه</label></div>',
@@ -153,7 +154,7 @@ window.AdminAlerts = (function () {
 				}
 				var r = list[i++], el = document.getElementById('alProg'); if (el) el.textContent = i + ' / ' + list.length;
 				fetch(urlApi + '?CONTROL=AdminAlertOrder&ptype=1&oid=' + encodeURIComponent(r.oid)).then(function (x) { return x.json(); }).then(function (x) {
-					if (!x || x[0] !== 's' || !x[1].order.delReq || !x[1].order.canDelete) throw 0;
+					if (!x || x[0] !== 's' || !x[1].order.delReq || !x[1].order.canDelete || !x[1].order.canExec) throw 0;
 					return post({ CONTROL: 'AdminAlertDelete', oid: r.oid, lup: x[1].order.lup, mode: 'execute' });
 				}).then(function (x) { if (x && x[0] === 'success') ok++; else fail.push('#' + r.so); }).catch(function () { fail.push('#' + r.so); }).then(next);
 			})();
@@ -182,7 +183,7 @@ window.AdminAlerts = (function () {
 					var cv = canView(r); return '<div class="al-r' + (lk || cv ? ' lk' : '') + '"' + (lk || cv ? ' data-lk="' + esc(lk || '') + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'عرض الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
 						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (cv ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
 				}).join('');
-				var dn = x.key === 'delreq' ? (x.rows || []).filter(function (r) { return r.oid > 0 && perm(r.ex, 'Delete_order') && canView(r); }).length : 0;
+				var dn = x.key === 'delreq' ? (x.rows || []).filter(function (r) { return r.oid > 0 && r.xo && perm(r.ex, 'Delete_order') && canView(r); }).length : 0;
 				var all = dn ? '<div class="al-all"><button type="button" class="al-delall"><i class="fas fa-trash-can"></i> حذف الكل (' + dn + ')</button></div>' : '';
 				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
 				h += '<div class="al-it ' + x.sev + '" data-k="' + esc(x.key) + '"><div class="al-top"><div class="al-ico"><i class="fas ' + (ICON[x.key] || 'fa-bell') + '"></i></div>' +
@@ -230,7 +231,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210p'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210q'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });

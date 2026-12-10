@@ -96,10 +96,10 @@ class Admin_Alerts {
         $count = (int)$st->fetchColumn();
         $rows = array();
         if ($count > 0) {
-            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . (int)$limit);
+            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, o.ORDER_STATUS, o.PRINT, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . (int)$limit);
             $st->execute($params);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'oid' => (int)$r['ORDER_ID'], 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
+                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'oid' => (int)$r['ORDER_ID'], 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID'], 'xo' => ((int)$r['ORDER_STATUS'] < 2 && (int)$r['PRINT'] === 0));
             }
         }
         return array('key' => $key, 'group' => $group, 'sev' => $sev, 'title' => $title, 'count' => $count, 'hint' => $hint, 'rows' => $rows);
@@ -205,7 +205,7 @@ class Admin_Alerts {
                 'courier' => $this->fullName($o['CF'], $o['CL']), 'by' => $this->fullName($o['BF'], $o['BL']), 'comment' => $this->txt($o['COMMENT'], 200),
                 'created' => (string)$o['DATE_CREATED'], 'planned' => (string)$o['DELIVERY_DATE'], 'shipped' => (string)$o['SHIPPING_DATE'], 'delivered' => (string)$o['DELIVERED_DATE'],
                 'shipVal' => (float)$o['SHIPPING_VAL'], 'sub' => $sub, 'total' => $sub + (float)$o['SHIPPING_VAL'], 'printed' => (int)$o['PRINT'] > 0,
-                'delReq' => $delReq, 'lup' => (string)$o['LAST_UPDATE'], 'canDelete' => $delReq && $this->canDeleteOrder($o['EXISTS_ID'])),
+                'delReq' => $delReq, 'canExec' => ((int)$o['ORDER_STATUS'] < 2 && (int)$o['PRINT'] === 0), 'lup' => (string)$o['LAST_UPDATE'], 'canDelete' => $delReq && $this->canDeleteOrder($o['EXISTS_ID'])),
             'items' => $items, 'ship' => $ship, 'log' => $log);
     }
 
@@ -213,16 +213,19 @@ class Admin_Alerts {
      * حارس إجراء الحذف من اللوحة: الأمر داخل نطاق المستخدم، وهو فعلًا "طلب حذف" (ORDER_SUCCESS = -1)،
      * وللمستخدم Delete_order على حالته. التنفيذ نفسه يتم بدوال Order_tbl الحالية (deleteOrder / unDeleteOrder) بكل أقفالها.
      */
-    public function deleteGuard($oid) {
+    public function deleteGuard($oid, $lup = null, $mode = null) {
         $oid = (int)$oid;
         if ($oid <= 0 || !$this->ordersAllowed()) return array('ok' => false, 'msg' => 'الأمر غير متاح لك');
         list($sc, $sp) = $this->scope();
-        $st = $this->conn->prepare("SELECT o.EXISTS_ID, o.ORDER_SUCCESS FROM orders o WHERE o.ORDER_ID = ?$sc LIMIT 1");
+        $st = $this->conn->prepare("SELECT o.EXISTS_ID, o.ORDER_SUCCESS, o.ORDER_STATUS, o.PRINT, o.LAST_UPDATE FROM orders o WHERE o.ORDER_ID = ?$sc LIMIT 1");
         $st->execute(array_merge(array($oid), $sp));
         $o = $st->fetch(PDO::FETCH_ASSOC);
         if (!$o) return array('ok' => false, 'msg' => 'الأمر غير موجود أو خارج نطاقك');
         if ((int)$o['ORDER_SUCCESS'] !== -1) return array('ok' => false, 'msg' => 'لم يعد هذا الأمر طلب حذف معلّقًا');
         if (!$this->canViewOrder($o['EXISTS_ID']) || !$this->canDeleteOrder($o['EXISTS_ID'])) return array('ok' => false, 'msg' => 'ليس لديك صلاحية الحذف على هذه الحالة');
+        // أمر تغيّر بعد فتح الصندوق: نرفض بدل أن ننفّذ على بيانات قديمة (unDeleteOrder القديمة لا تفحص عدد الصفوف المتأثرة)
+        if ($lup !== null && (string)$lup !== (string)$o['LAST_UPDATE']) return array('ok' => false, 'msg' => 'تم تحديث الأمر في الخلفية، أعد فتحه وراجعه');
+        if ($mode === 'execute' && ((int)$o['ORDER_STATUS'] >= 2 || (int)$o['PRINT'] > 0)) return array('ok' => false, 'msg' => 'لا يمكن حذفه نهائيًا: الأمر مطبوع أو تجاوز مرحلة التجهيز (يمكنك رفض الطلب)');
         return array('ok' => true, 'msg' => '');
     }
 
