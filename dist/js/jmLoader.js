@@ -28,7 +28,9 @@
 		'#jm3d .jmin b{font:800 28px/1 system-ui,sans-serif;direction:ltr;letter-spacing:1px;background:linear-gradient(135deg,#c7d2fe,#fff 45%,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}' +
 		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
 		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}' +
-		'#appBusy{background:transparent!important}#appBusy .ab-box{display:none!important}';
+		'#appBusy{background:transparent!important}#appBusy .ab-box{display:none!important}' +
+		'.table-overlay1{background:transparent!important}.table-overlay1>*{visibility:hidden}' +
+		'.swal2-popup.swal2-loading,.swal2-popup.jm-ld{opacity:0!important}';
 
 	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
 	   حجمها يتبع حجم المؤشر الأصلي (em)، ولا يُحذف أي عنصر ولا تتغير أي دالة. */
@@ -121,7 +123,7 @@
 	function ready(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
 	ready(function () {
 		if (/[?&]jmload=1/.test(location.search)) api.preview(8000);
-		var was = false, patched = false, tm = null;
+		var was = false, patched = false, tm = null, swl = false, tbl = false;
 		function patchBusy() {
 			if (patched || !window.AppBusy) return; patched = true;
 			var os = AppBusy.show, oh = AppBusy.hide;
@@ -130,6 +132,17 @@
 		}
 		setInterval(function () {
 			patchBusy();
+			/* نوافذ SweetAlert في حالة تحميل (showLoading أو مؤشر دوران داخلها): تُخفى ويظهر jmLoader بنص النافذة */
+			var pop = document.querySelector('.swal2-popup'), ld = !!(pop && (pop.classList.contains('swal2-loading') || pop.querySelector('.spinner-border, .fa-spin')) && getComputedStyle(pop.parentNode).display !== 'none');
+			if (ld) {
+				pop.classList.add('jm-ld');
+				var h = pop.querySelector('.swal2-html-container'), tt = pop.querySelector('.swal2-title');
+				var tx = ((h && h.innerText.trim()) || (tt && tt.innerText.trim()) || '').replace(/\s+/g, ' ').substring(0, 80);
+				api.show(tx || 'جارٍ التحميل…', 'swal'); swl = true;
+			} else { var jl = document.querySelectorAll('.jm-ld'); for (var q = 0; q < jl.length; q++) jl[q].classList.remove('jm-ld'); if (swl) { swl = false; api.hide('swal'); } }
+			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
+			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
+			if (tv && !tbl) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
 			var els = document.querySelectorAll('.orderOv'), vis = false;
 			for (var i = 0; i < els.length; i++) { if (els[i].getClientRects().length > 0) { vis = true; break; } }
 			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…', 'ov'); }
