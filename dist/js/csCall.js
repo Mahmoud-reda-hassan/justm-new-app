@@ -37,10 +37,15 @@
 			'.csg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cst{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;border:0;border-radius:16px;color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:10px 6px;cursor:pointer;box-shadow:0 3px 8px rgba(15,23,42,.18)}.cst i{font-size:28px}.cst:active{transform:scale(.97)}.cst:disabled{opacity:.55}' +
 			'.cst.g{background:#16a34a}.cst.a{background:#f59e0b}.cst.o{background:#f97316}.cst.r{background:#dc2626}.cst.b{background:#2563eb}.cst.k{background:#64748b}.cst.s{background:#0891b2}.cst.v{background:#7c3aed}' +
 			'.csm{background:#ecfeff;border:1px solid #a5f3fc;border-radius:14px;padding:10px;margin-top:10px}.csm .row2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.csm .ch{border:1px solid #67e8f9;background:#fff;color:#155e75;border-radius:99px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.csm .ch.on{background:#0891b2;color:#fff;border-color:#0891b2}.csm input{width:80px;border:1px solid #67e8f9;border-radius:10px;padding:5px;text-align:center;font-family:inherit}' +
-			'#csw{position:fixed;top:66px;left:10px;right:10px;z-index:100002;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#16a34a;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 18px rgba(15,23,42,.3);direction:rtl;font-family:inherit}#csw .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}#csw .i{font-size:12px;opacity:.95}#csw button{background:#dc2626;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-family:inherit;font-weight:800;font-size:14px}';
+			'#csw{position:fixed;top:66px;left:10px;right:10px;z-index:9999;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#16a34a;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 18px rgba(15,23,42,.3);direction:rtl;font-family:inherit}#csw .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}#csw .i{font-size:12px;opacity:.95}#csw button{background:#dc2626;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-family:inherit;font-weight:800;font-size:14px}';
 		document.head.appendChild(s);
 	}
 	/* عدّاد المكالمة (مثل شاشة المندوب): يبدأ عند الرجوع للتطبيق، وزر "إنهاء المكالمة" يفتح اختيار القرار */
+	function toast(t) {
+		css(); $('#cstoast').remove();
+		var $t = $('<div id="cstoast"></div>').text(t).css({ position: 'fixed', bottom: '90px', left: '12px', right: '12px', zIndex: 9999, background: '#0f172a', color: '#fff', borderRadius: '12px', padding: '10px 12px', fontSize: '13px', textAlign: 'center', direction: 'rtl', opacity: .94 }).appendTo(document.body);
+		setTimeout(function () { $t.fadeOut(400, function () { $t.remove(); }); }, 2500);
+	}
 	var wTimer = null;
 	function removeWidget() { clearInterval(wTimer); wTimer = null; $('#csw').remove(); }
 	function showWidget() {
@@ -122,6 +127,7 @@
 		if (!(oid > 0)) return;
 		var so = ''; try { if (typeof odata !== 'undefined' && odata[oid]) so = odata[oid].subOid || ''; } catch (e) {}
 		ls.s(PEND, JSON.stringify({ oid: oid, so: so, t: Date.now() }));
+		toast('تم تسجيل بداية المكالمة — بعد ما ترجع اضغط "إنهاء المكالمة"');
 		removeWidget(); hidden = false; clearTimeout(fallbackT);
 		fallbackT = setTimeout(function () { if (!hidden) showWidget(); }, 25000); // الكمبيوتر: لا ينتقل لتطبيق آخر غالبًا
 	}
@@ -147,7 +153,7 @@
 		post('CSPresenceConfig', {}).then(function (r) {
 			if (!r || r[0] !== 's') return; cfg = r[1];
 			if (!cfg.cs) return;
-			$(document).on('click', 'a[href^="tel:"]', onTelClick);
+			document.addEventListener('click', function (e) { var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null; if (a) onTelClick.call(a); }, true); // مرحلة الالتقاط: لا يمنعها أي معالج آخر
 			document.addEventListener('visibilitychange', function () {
 				var pp = pending();
 				if (document.hidden) { hidden = true; if (pp && !pp.out) { pp.out = Date.now(); ls.s(PEND, JSON.stringify(pp)); } }
