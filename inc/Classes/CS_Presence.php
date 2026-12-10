@@ -146,6 +146,13 @@ class CS_Presence {
         $note = mb_substr(trim(strip_tags((string)$note)), 0, 250, 'UTF-8');
         $ins = $this->conn->prepare("INSERT INTO crm_order_logs (ORDER_ID, EMPLOYEE_ID, employee_type, ACTION_TYPE, RESULT, call_duration_sec, NEXT_FOLLOW_UP, NOTES) VALUES (?,?,?,?,?,?,?,?)");
         $ins->execute(array($oid, $this->uid, 'admin', 'call', $result, $sec, $next, $note === '' ? null : $note));
+        // المحاولة المؤجلة تُسجَّل أيضًا في سجل الأمر (يظهر في "آخر الإجراءات"). النص لا يحتوي عبارة التحويل حتى لا يُحسب تحويلًا في تقارير الأداء
+        if ($snooze) {
+            try {
+                $this->conn->prepare("INSERT INTO orders_log (ORDER_ID, USER_ACTION, LOG_TEXT) VALUES (?, ?, ?)")
+                     ->execute(array($oid, $this->uid, 'تأجيل محاولة اتصال بالعميل ' . $mins . ' دقيقة، تعود للقائمة الساعة ' . date('H:i', strtotime($next))));
+            } catch (Throwable $e) { /* السجل الإضافي لا يمنع تسجيل المكالمة */ }
+        }
         return array('next' => $next);
     }
 

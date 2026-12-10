@@ -5,6 +5,7 @@ $db = new PDO('sqlite::memory:'); $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRM
 $db->exec("CREATE TABLE users(USER_ID INTEGER, FORENAME TEXT, LASTNAME TEXT); INSERT INTO users VALUES (10,'سارة','أ'),(11,'مشرف','ب');
 CREATE TABLE orders(ORDER_ID INTEGER, STO_ID INTEGER); INSERT INTO orders VALUES (1,5),(2,9);
 CREATE TABLE crm_order_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, ORDER_ID INTEGER, EMPLOYEE_ID INTEGER, employee_type TEXT, ACTION_TYPE TEXT, RESULT TEXT, call_duration_sec INTEGER, NEXT_FOLLOW_UP TEXT, NOTES TEXT, CREATED_AT TEXT);
+CREATE TABLE orders_log(LOG_ID INTEGER PRIMARY KEY AUTOINCREMENT, ORDER_ID INTEGER, USER_ACTION INTEGER, DATE_ACTION TEXT DEFAULT CURRENT_TIMESTAMP, LOG_TEXT TEXT);
 CREATE TABLE system_flags(flag_key TEXT PRIMARY KEY, flag_value TEXT, updated_by INTEGER, updated_at TEXT); INSERT INTO system_flags(flag_key,flag_value) VALUES ('CS_ABSENCE_MINUTES','15');");
 $ok = true; function check($c, $m) { global $ok; echo ($c ? 'PASS ' : 'FAIL ') . $m . "\n"; if (!$c) $ok = false; }
 $csAdm  = array('orderlist_ex1' => array('View_order_list' => 'true'));
@@ -41,6 +42,11 @@ check(count($db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::snooz
 // مدة الإخفاء المختارة + علامة "رجع بعد الإخفاء"
 $r = $cs->logCall(1, '', 0, '', true, 60);
 check(abs(strtotime($r['next']) - (time() + 3600)) < 5, 'مدة إخفاء مختارة: ساعة');
+$ol = $db->query("SELECT * FROM orders_log WHERE ORDER_ID = 1 ORDER BY LOG_ID DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+check($ol && (int)$ol['USER_ACTION'] === 10 && strpos($ol['LOG_TEXT'], 'تأجيل محاولة اتصال') === 0 && strpos($ol['LOG_TEXT'], '60 دقيقة') !== false && strpos($ol['LOG_TEXT'], 'تحويل امر البع') === false, 'المحاولة المؤجلة تُسجَّل في سجل الأمر بدون عبارة التحويل');
+$before = (int)$db->query("SELECT COUNT(*) FROM orders_log")->fetchColumn();
+$cs->logCall(1, '', 0, 'لم يتم الاتصال', false);
+check((int)$db->query("SELECT COUNT(*) FROM orders_log")->fetchColumn() === $before, 'غير المؤجل لا يضيف سطرًا في سجل الأمر');
 $r = $cs->logCall(1, '', 0, '', true, 999999);
 check(abs(strtotime($r['next']) - (time() + CS_Presence::SNOOZE_MAX * 60)) < 5, 'المدة مقصوصة بالحد الأقصى');
 $r = $cs->logCall(1, '', 0, '', true, 0);
