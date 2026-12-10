@@ -23,6 +23,22 @@ window.AdminAlerts = (function () {
 	'.al-b.spin i{animation:alSpin .8s linear infinite}.al-b.x{font-size:22px;line-height:1}.al-b.x:hover{color:#dc2626}' +
 	'.al-kpi{display:flex;gap:6px}.al-kpi>div{flex:1;background:rgba(255,255,255,.16);border-radius:12px;padding:7px 8px;text-align:center}' +
 	'.al-kpi b{display:block;font-size:18px}.al-kpi span{font-size:10px;color:#e0e7ff}.al-kpi .bad b{color:#fecaca}' +
+	'.alv-popup{padding:0!important;background:transparent!important;box-shadow:none!important;width:min(96vw,680px)!important;max-height:94dvh}.alv-popup .swal2-html-container{margin:0!important;padding:0!important;overflow:visible!important}.alv-popup .swal2-close{display:none!important}' +
+	'.swal2-container:has(.alv-popup){background:rgba(30,27,75,.28)!important;-webkit-backdrop-filter:blur(8px) saturate(120%);backdrop-filter:blur(8px) saturate(120%)}' +
+	'.alv{direction:rtl;text-align:start;background:#f1f5f9;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(30,27,75,.35);display:flex;flex-direction:column;max-height:92dvh;font-family:inherit}' +
+	'.alv-hd{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px}.alv-hd b{flex:1;min-width:0;font-size:15px}.alv-hd small{display:block;font-weight:400;opacity:.85;font-size:12px}' +
+	'.alv-hd button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:12px;min-width:36px;height:36px;padding:0 10px;cursor:pointer;font-size:13px}.alv-hd button:hover{background:rgba(255,255,255,.3)}' +
+	'.alv-tabs{display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto}.alv-tabs button{flex:1;white-space:nowrap;border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;cursor:pointer}' +
+	'.alv-tabs button.on{background:#eef2ff;color:#4f46e5;border-color:#c7d2fe}.alv-tabs span{font-weight:400;opacity:.7;margin-inline-start:3px}' +
+	'.alv-bd{overflow:auto;padding:10px 12px 12px;min-height:160px}.alv-p{display:none}.alv-p.on{display:block}' +
+	'.alv-c{background:#fff;border:1px solid #e8edf5;border-radius:14px;padding:10px 12px;margin-bottom:8px}.alv-c h6{margin:0 0 6px;font-size:13px;color:#4f46e5;font-weight:800}' +
+	'.alv-kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed #eef2f7;font-size:13px}.alv-kv:last-child{border:0}.alv-kv span{color:#64748b}.alv-kv b{text-align:end;word-break:break-word}' +
+	'.alv-warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;margin-bottom:8px}' +
+	'.alv-row{background:#fff;border:1px solid #e8edf5;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:13px}.alv-row small{display:block;color:#64748b}.alv-row .t{display:flex;justify-content:space-between;gap:8px}' +
+	'.alv-empty{text-align:center;color:#94a3b8;padding:24px 0;font-size:13px}' +
+	'.alv-ft{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #e8edf5}.alv-ft button{flex:1;min-width:130px;border:0;border-radius:12px;padding:10px 12px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}' +
+	'.alv-ft .ok{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff}.alv-ft .no{background:#fef2f2;color:#b91c1c}.alv-ft .ln{background:#eef2ff;color:#4f46e5}.alv-ft button:disabled{opacity:.5}' +
+	'.al-v{border:0;background:#eef2ff;color:#4f46e5;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}.al-v:hover{background:#e0e7ff}' +
 	'.al-body{overflow:auto;padding:4px 12px 14px}' +
 	'.al-gt{display:flex;align-items:center;gap:6px;margin:14px 2px 2px;font-size:12.5px;font-weight:800;color:#4338ca}' +
 	'.al-it{position:relative;background:#fff;border:1px solid #e8edf5;border-radius:16px;margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow:hidden}' +
@@ -61,6 +77,59 @@ window.AdminAlerts = (function () {
 		return '?Go=Orderlist&ty=' + TY[ex] + '&ex=' + ex + '&open=' + encodeURIComponent(r.so);
 	}
 
+	function canView(r) { return r.oid > 0 && (perm(r.ex, 'View_order') || perm(0, 'View_order')); }
+	function money(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US'); }
+	function kv(k, v) { return (v === '' || v == null) ? '' : '<div class="alv-kv"><span>' + k + '</span><b>' + esc(v) + '</b></div>'; }
+	function post(data) {
+		var fd = new FormData(); Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+		return fetch(urlApi + '?ptype=1', { method: 'POST', body: fd }).then(function (r) { return r.json(); });
+	}
+	function boxHtml(d, row) {
+		var o = d.order, rows = function (a, f) { return a.length ? a.map(f).join('') : '<div class="alv-empty">لا يوجد</div>'; };
+		var p1 = (o.delReq ? '<div class="alv-warn"><i class="fas fa-trash-can"></i> هذا الأمر عليه طلب حذف بانتظار قرار الإدارة</div>' : '') +
+			'<div class="alv-c"><h6>الأمر</h6>' + kv('رقم الأمر', '#' + o.no) + kv('الحالة', o.status + (o.exists ? ' — ' + o.exists : '')) + kv('تاريخ الإنشاء', o.created) + kv('موعد التسليم', o.planned) +
+			kv('تاريخ الشحن', o.shipped) + kv('تاريخ التسليم', o.delivered) + kv('المندوب', o.courier) + kv('أنشأه', o.by) + kv('تمت طباعته', o.printed ? 'نعم' : 'لا') + kv('ملاحظات', o.comment) + '</div>' +
+			'<div class="alv-c"><h6>العميل</h6>' + kv('الاسم', o.client) + kv('الهاتف', o.tel) + kv('هاتف آخر', o.tel2) + kv('المدينة', o.city) + kv('العنوان', o.address) + '</div>' +
+			'<div class="alv-c"><h6>الحساب</h6>' + kv('قيمة المنتجات', money(o.sub)) + kv('الشحن', money(o.shipVal)) + kv('الإجمالي', money(o.total)) + '</div>';
+		var p2 = rows(d.items, function (i) { return '<div class="alv-row"><div class="t"><b>' + esc(i.n) + '</b><b>' + money(i.l) + '</b></div><small>' + esc(i.code) + (i.o ? ' — ' + esc(i.o) + '' : '') + '</small><small>الكمية ' + i.q + ' × ' + money(i.p) + (i.d ? ' (خصم ' + money(i.d) + ')' : '') + (i.dq ? ' • مُسلَّم ' + i.dq : '') + (i.rq ? ' • مرتجع ' + i.rq : '') + '</small></div>'; });
+		var p3 = rows(d.ship, function (m) { return '<div class="alv-row"><div class="t"><b>' + esc(m.x) + '</b><small>' + esc(m.d) + '</small></div>' + (m.by ? '<small>' + esc(m.by) + '</small>' : '') + '</div>'; });
+		var p4 = rows(d.log, function (m) { return '<div class="alv-row"><div class="t"><b>' + esc(m.u || '—') + '</b><small>' + esc(m.d) + '</small></div><small style="color:#334155">' + esc(m.x) + '</small></div>'; });
+		var lk = link({ so: o.no, ex: o.ex });
+		var ft = (o.canDelete ? '<button type="button" class="no" data-act="reject"><i class="fas fa-ban"></i> رفض طلب الحذف</button><button type="button" class="ok" data-act="execute"><i class="fas fa-trash-can"></i> تنفيذ الحذف</button>' : '') +
+			(lk && lk !== 'inbox' ? '<button type="button" class="ln" data-act="goto" data-lk="' + esc(lk) + '"><i class="fas fa-up-right-from-square"></i> فتح في صفحة الأوامر</button>' : '');
+		return '<div class="alv"><div class="alv-hd"><button type="button" class="bk" aria-label="رجوع"><i class="fas fa-arrow-right"></i></button><b>أمر #' + esc(o.no) + '<small>' + esc(o.client) + '</small></b><button type="button" class="x" aria-label="إغلاق">&times;</button></div>' +
+			'<div class="alv-tabs"><button type="button" class="on" data-t="1">البيانات</button><button type="button" data-t="2">المنتجات<span>' + d.items.length + '</span></button><button type="button" data-t="3">حركة الشحن<span>' + d.ship.length + '</span></button><button type="button" data-t="4">السجل</button></div>' +
+			'<div class="alv-bd"><div class="alv-p on" data-p="1">' + p1 + '</div><div class="alv-p" data-p="2">' + p2 + '</div><div class="alv-p" data-p="3">' + p3 + '</div><div class="alv-p" data-p="4">' + p4 + '</div></div>' +
+			(ft ? '<div class="alv-ft">' + ft + '</div>' : '') + '</div>';
+	}
+	function openOrder(oid) {
+		Swal.fire({ html: '<div class="alv"><div class="alv-empty">جارى التحميل…</div></div>', showConfirmButton: false, showCloseButton: false, padding: 0, customClass: { popup: 'alv-popup' } });
+		fetch(urlApi + '?CONTROL=AdminAlertOrder&ptype=1&oid=' + encodeURIComponent(oid)).then(function (r) { return r.json(); }).then(function (r) {
+			if (!r || r[0] !== 's') { Swal.fire({ icon: 'warning', title: 'تعذّر عرض الأمر', text: (r && r[1]) || '', confirmButtonText: 'رجوع' }).then(function () { open(); }); return; }
+			var d = r[1]; Swal.update({ html: boxHtml(d) });
+			var $r = $(Swal.getHtmlContainer()).off('.alv');
+			$r.on('click.alv', '.alv-tabs button', function () { var t = $(this).data('t'); $r.find('.alv-tabs button').removeClass('on'); $(this).addClass('on'); $r.find('.alv-p').removeClass('on').filter('[data-p="' + t + '"]').addClass('on'); });
+			$r.on('click.alv', '.alv-hd .x', function () { Swal.close(); });
+			$r.on('click.alv', '.alv-hd .bk', function () { open(); });
+			$r.on('click.alv', '.alv-ft [data-act="goto"]', function () { window.location.href = $(this).data('lk'); });
+			$r.on('click.alv', '.alv-ft [data-act="reject"],.alv-ft [data-act="execute"]', function () { doDelete(d.order, $(this).data('act')); });
+		}).catch(function () { Swal.fire({ icon: 'error', title: 'تعذّر الاتصال', confirmButtonText: 'رجوع' }).then(function () { open(); }); });
+	}
+	function doDelete(o, mode) {
+		var ex = mode === 'execute';
+		Swal.fire({
+			icon: 'warning', title: ex ? 'تنفيذ حذف الأمر #' + o.no : 'رفض طلب حذف الأمر #' + o.no, showCancelButton: true, reverseButtons: true,
+			confirmButtonText: ex ? 'حذف نهائي' : 'رفض الطلب', cancelButtonText: 'رجوع', confirmButtonColor: ex ? '#dc2626' : '#16a34a',
+			html: ex ? '<div style="text-align:right;direction:rtl">سيُحذف الأمر نهائيًا ولا يمكن التراجع.<br><label style="margin-top:10px;display:block"><input type="checkbox" id="alvOk"> أفهم أن الحذف لا رجعة فيه</label></div>' : '<div style="direction:rtl">سيعود الأمر لحالته العادية ويُسجَّل الرفض في سجل الأمر.</div>',
+			didOpen: function () { if (ex) { var b = Swal.getConfirmButton(); b.disabled = true; document.getElementById('alvOk').addEventListener('change', function () { b.disabled = !this.checked; }); } }
+		}).then(function (res) {
+			if (!res.isConfirmed) { openOrder(o.oid); return; }
+			post({ CONTROL: 'AdminAlertDelete', oid: o.oid, lup: o.lup, mode: mode }).then(function (r) {
+				return Swal.fire(r[1] || '', r[2] || '', r[0] === 'error' ? 'error' : (r[0] === 'success' || r[0] === 's' ? 'success' : r[0]));
+			}).catch(function () { Swal.fire('تعذّر الاتصال', '', 'error'); }).then(function () { open(); });
+		});
+	}
+
 	function fetchSummary() {
 		return fetch(urlApi + '?CONTROL=AdminAlerts&ptype=1').then(function (r) { return r.json(); }).then(function (r) { return r && r[0] === 's' ? r[1] : null; });
 	}
@@ -81,7 +150,7 @@ window.AdminAlerts = (function () {
 				var rows = (x.rows || []).map(function (r) {
 					var lk = link(r);
 					return '<div class="al-r' + (lk ? ' lk' : '') + '"' + (lk ? ' data-lk="' + esc(lk) + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'افتح الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
-						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
+						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (canView(r) ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
 				}).join('');
 				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
 				h += '<div class="al-it ' + x.sev + '" data-k="' + esc(x.key) + '"><div class="al-top"><div class="al-ico"><i class="fas ' + (ICON[x.key] || 'fa-bell') + '"></i></div>' +
@@ -99,6 +168,7 @@ window.AdminAlerts = (function () {
 		$r.on('click.al', '.al-top', function () { $(this).closest('.al-it').toggleClass('open'); });
 		$r.on('click.al', '.al-b.x', function () { Swal.close(); });
 		$r.on('click.al', '.al-b.rf', function () { open(true); });
+		$r.on('click.al', '.al-v', function (e) { e.stopPropagation(); openOrder($(this).data('oid')); });
 		$r.on('click.al', '.al-r.lk', function () {
 			var lk = $(this).data('lk');
 			Swal.close();
@@ -125,7 +195,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210k'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210l'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });

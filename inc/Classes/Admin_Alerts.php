@@ -12,6 +12,7 @@ class Admin_Alerts {
     private $storeId = null;     // مخزن بيع الفرع (نفس تقييد قوائم الأوامر)؛ null = لا بنود أوامر
     private $canStock = false;   // صلاحية تقرير الأصناف الحرجة
     private $canSupport = true;  // كصندوق التذاكر (للإدارة)
+    private $adm = null;         // مصفوفة صلاحيات الإدارة ($us['Admin']) لفحص View_order / Delete_order
 
     // حدود زمنية (قابلة للتعديل من هنا فقط)
     const CONFIRM_HOURS  = 24;  // أمر قيد التأكيد أقدم من
@@ -27,6 +28,7 @@ class Admin_Alerts {
         if (array_key_exists('storeId', $scope)) $this->storeId = $scope['storeId'] === null ? null : (int)$scope['storeId'];
         if (isset($scope['stock']))   $this->canStock = (bool)$scope['stock'];
         if (isset($scope['support'])) $this->canSupport = (bool)$scope['support'];
+        if (isset($scope['adm']) && is_array($scope['adm'])) $this->adm = $scope['adm'];
     }
 
     /** يبني النطاق من جلسة المستخدم: صلاحيات القوائم + فرعه + صلاحية الأصناف الحرجة (نفس قواعد قوائم الأوامر) */
@@ -54,7 +56,7 @@ class Admin_Alerts {
             $v = $st->fetchColumn();
             $storeId = $v === false ? null : (int)$v;
         } catch (Throwable $e) { $storeId = null; }
-        return new self($db, array('exists' => $exists, 'storeId' => $storeId, 'stock' => $yes('CriticalItemsReport', 'view'), 'support' => true));
+        return new self($db, array('exists' => $exists, 'storeId' => $storeId, 'stock' => $yes('CriticalItemsReport', 'view'), 'support' => true, 'adm' => $adm));
     }
 
     /** هل يُسمح بأي بند أوامر؟ (فرع المستخدم له مخزن بيع، وعنده صلاحية قائمة واحدة على الأقل) */
@@ -93,10 +95,10 @@ class Admin_Alerts {
         $count = (int)$st->fetchColumn();
         $rows = array();
         if ($count > 0) {
-            $st = $this->conn->prepare("SELECT o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . self::SAMPLE);
+            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . self::SAMPLE);
             $st->execute($params);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
+                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'oid' => (int)$r['ORDER_ID'], 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
             }
         }
         return array('key' => $key, 'group' => $group, 'sev' => $sev, 'title' => $title, 'count' => $count, 'hint' => $hint, 'rows' => $rows);
@@ -108,6 +110,112 @@ class Admin_Alerts {
             if (!$it) return;
             if (isset($it['key'])) { $items[] = $it; } else { foreach ($it as $x) $items[] = $x; } // بند واحد أو قائمة بنود
         } catch (Throwable $e) { /* بند واحد فاشل لا يوقف الباقي */ }
+    }
+
+    private function perm($key, $act) {
+        if ($this->adm === null) return false;
+        $v = isset($this->adm[$key][$act]) ? $this->adm[$key][$act] : false;
+        return $v === true || $v === 'true' || $v === 1 || $v === '1';
+    }
+    /** عرض الأمر: صلاحية View_order على حالته (أو على قائمة كل الأوامر ex0) */
+    private function canViewOrder($ex) { return $this->perm('orderlist_ex' . (int)$ex, 'View_order') || $this->perm('orderlist_ex0', 'View_order'); }
+    /** حذف/رفض حذف: صلاحية Delete_order على حالة الأمر نفسها (كزر "حذف" في قائمة الحالة) */
+    private function canDeleteOrder($ex) { return $this->perm('orderlist_ex' . (int)$ex, 'Delete_order'); }
+
+    private static function optText($json) {
+        $a = json_decode((string)$json, true);
+        if (!is_array($a)) return '';
+        $parts = array();
+        array_walk_recursive($a, function ($v) use (&$parts) { if (is_scalar($v) && trim((string)$v) !== '') $parts[] = (string)$v; });
+        return implode(' / ', array_slice($parts, 0, 4));
+    }
+    private function fullName($f, $l) { return $this->txt(trim((string)$f . ' ' . (string)$l), 60); }
+
+    /** تفاصيل الأمر (قراءة فقط) لنافذة "عرض" في لوحة التنبيهات. null لو خارج النطاق أو بلا صلاحية عرض الأمر */
+    public function orderDetail($oid) {
+        $oid = (int)$oid;
+        if ($oid <= 0 || !$this->ordersAllowed()) return null;
+        list($sc, $sp) = $this->scope();
+        $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.ORDER_STATUS, o.EXISTS_ID, o.ORDER_SUCCESS, o.PRINT, o.DATE_CREATED, o.DELIVERY_DATE,
+                o.SHIPPING_DATE, o.DELIVERED_DATE, o.SHIPPING_VAL, o.ADDRESS, o.TELEPHONE, o.TELEPHONE2, o.COMMENT, o.LAST_UPDATE,
+                s.STA_NAME, e.EXISTS_NAME, c.CLIENT_NAME, ci.CI_NAME, cu.FORENAME AS CF, cu.LASTNAME AS CL, bu.FORENAME AS BF, bu.LASTNAME AS BL
+            FROM orders o
+            LEFT JOIN order_statuse s ON s.STA_ID = o.ORDER_STATUS
+            LEFT JOIN order_exists e ON e.EXISTS_ID = o.EXISTS_ID
+            LEFT JOIN addresses a ON a.ADDRESS_ID = o.ADDRESS_ID
+            LEFT JOIN client c ON c.CLIENT_ID = a.CLIENT_ID
+            LEFT JOIN city ci ON ci.CI_ID = o.CITY_ID
+            LEFT JOIN users cu ON cu.USER_ID = o.DELIVERY_ID
+            LEFT JOIN users bu ON bu.USER_ID = o.ORDER_BY
+            WHERE o.ORDER_ID = ?$sc LIMIT 1");
+        $st->execute(array_merge(array($oid), $sp));
+        $o = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$o || !$this->canViewOrder($o['EXISTS_ID'])) return null;
+
+        // المنتجات (بدون أي أسعار تكلفة)
+        $items = array(); $sub = 0.0;
+        try {
+            $ps = $this->conn->prepare("SELECT op.PRO_CODE, op.QTY, op.PRICE, op.DISCOUNT, op.DELIVERED_QTY, op.RETURNED_QTY, op.PRO_STATUSE, p.PRO_NAME, pov.OPT_JSON
+                FROM order_product op LEFT JOIN product_codes pc ON pc.PRO_CODE = op.PRO_CODE LEFT JOIN products p ON p.PRO_ID = pc.PRODUCT_ID
+                LEFT JOIN product_options_view pov ON pov.PRO_CODE = op.PRO_CODE WHERE op.ORDER_ID = ? ORDER BY op.PRO_CODE");
+            $ps->execute(array($oid));
+            $pr = $ps->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) { // لو عرض الخيارات غير متاح نكمل بدونه
+            $ps = $this->conn->prepare("SELECT op.PRO_CODE, op.QTY, op.PRICE, op.DISCOUNT, op.DELIVERED_QTY, op.RETURNED_QTY, op.PRO_STATUSE, p.PRO_NAME, NULL AS OPT_JSON
+                FROM order_product op LEFT JOIN product_codes pc ON pc.PRO_CODE = op.PRO_CODE LEFT JOIN products p ON p.PRO_ID = pc.PRODUCT_ID WHERE op.ORDER_ID = ? ORDER BY op.PRO_CODE");
+            $ps->execute(array($oid));
+            $pr = $ps->fetchAll(PDO::FETCH_ASSOC);
+        }
+        foreach ($pr as $r) {
+            $line = ((float)$r['PRICE'] - (float)$r['DISCOUNT']) * (float)$r['QTY']; $sub += $line;
+            $items[] = array('n' => $this->txt($r['PRO_NAME'] ?: $r['PRO_CODE'], 70), 'code' => $this->txt($r['PRO_CODE'], 30), 'o' => $this->txt(self::optText($r['OPT_JSON']), 60),
+                'q' => (float)$r['QTY'], 'p' => (float)$r['PRICE'], 'd' => (float)$r['DISCOUNT'], 'dq' => (float)$r['DELIVERED_QTY'], 'rq' => (float)$r['RETURNED_QTY'],
+                'st' => (string)$r['PRO_STATUSE'], 'l' => $line);
+        }
+        // حركة الشحن
+        $ship = array();
+        try {
+            $ss = $this->conn->prepare("SELECT S.movement_type, S.MOVING_DATE, U.FORENAME, U.LASTNAME FROM shipping_movement S LEFT JOIN users U ON S.delivery_id = U.USER_ID
+                WHERE S.shipment_orders = ? ORDER BY S.MOVING_DATE, S.shipmov_id LIMIT 30");
+            $ss->execute(array($oid));
+            foreach ($ss->fetchAll(PDO::FETCH_ASSOC) as $r) $ship[] = array('d' => (string)$r['MOVING_DATE'], 'x' => Order_Service_Case::moveName($r['movement_type']), 'by' => $this->fullName($r['FORENAME'], $r['LASTNAME']));
+        } catch (Throwable $e) { /* بدون حركة */ }
+        // السجل
+        $log = array();
+        try {
+            $ls = $this->conn->prepare("SELECT L.DATE_ACTION, L.LOG_TEXT, U.FORENAME, U.LASTNAME FROM orders_log L LEFT JOIN users U ON U.USER_ID = L.USER_ACTION
+                WHERE L.ORDER_ID = ? ORDER BY L.LOG_ID DESC LIMIT 30");
+            $ls->execute(array($oid));
+            foreach ($ls->fetchAll(PDO::FETCH_ASSOC) as $r) $log[] = array('d' => (string)$r['DATE_ACTION'], 'u' => $this->fullName($r['FORENAME'], $r['LASTNAME']), 'x' => $this->txt(str_replace('*', ' — ', (string)$r['LOG_TEXT']), 200));
+        } catch (Throwable $e) { /* بدون سجل */ }
+
+        $delReq = ((int)$o['ORDER_SUCCESS'] === -1);
+        return array(
+            'order' => array('oid' => (int)$o['ORDER_ID'], 'no' => $this->txt($o['SUB_ORDER_ID'], 30), 'ex' => (int)$o['EXISTS_ID'],
+                'status' => $this->txt($o['STA_NAME'], 40), 'exists' => $this->txt($o['EXISTS_NAME'], 50), 'client' => $this->txt($o['CLIENT_NAME'], 70),
+                'tel' => $this->txt($o['TELEPHONE'], 25), 'tel2' => $this->txt($o['TELEPHONE2'], 25), 'address' => $this->txt($o['ADDRESS'], 250), 'city' => $this->txt($o['CI_NAME'], 40),
+                'courier' => $this->fullName($o['CF'], $o['CL']), 'by' => $this->fullName($o['BF'], $o['BL']), 'comment' => $this->txt($o['COMMENT'], 200),
+                'created' => (string)$o['DATE_CREATED'], 'planned' => (string)$o['DELIVERY_DATE'], 'shipped' => (string)$o['SHIPPING_DATE'], 'delivered' => (string)$o['DELIVERED_DATE'],
+                'shipVal' => (float)$o['SHIPPING_VAL'], 'sub' => $sub, 'total' => $sub + (float)$o['SHIPPING_VAL'], 'printed' => (int)$o['PRINT'] > 0,
+                'delReq' => $delReq, 'lup' => (string)$o['LAST_UPDATE'], 'canDelete' => $delReq && $this->canDeleteOrder($o['EXISTS_ID'])),
+            'items' => $items, 'ship' => $ship, 'log' => $log);
+    }
+
+    /**
+     * حارس إجراء الحذف من اللوحة: الأمر داخل نطاق المستخدم، وهو فعلًا "طلب حذف" (ORDER_SUCCESS = -1)،
+     * وللمستخدم Delete_order على حالته. التنفيذ نفسه يتم بدوال Order_tbl الحالية (deleteOrder / unDeleteOrder) بكل أقفالها.
+     */
+    public function deleteGuard($oid) {
+        $oid = (int)$oid;
+        if ($oid <= 0 || !$this->ordersAllowed()) return array('ok' => false, 'msg' => 'الأمر غير متاح لك');
+        list($sc, $sp) = $this->scope();
+        $st = $this->conn->prepare("SELECT o.EXISTS_ID, o.ORDER_SUCCESS FROM orders o WHERE o.ORDER_ID = ?$sc LIMIT 1");
+        $st->execute(array_merge(array($oid), $sp));
+        $o = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$o) return array('ok' => false, 'msg' => 'الأمر غير موجود أو خارج نطاقك');
+        if ((int)$o['ORDER_SUCCESS'] !== -1) return array('ok' => false, 'msg' => 'لم يعد هذا الأمر طلب حذف معلّقًا');
+        if (!$this->canViewOrder($o['EXISTS_ID']) || !$this->canDeleteOrder($o['EXISTS_ID'])) return array('ok' => false, 'msg' => 'ليس لديك صلاحية الحذف على هذه الحالة');
+        return array('ok' => true, 'msg' => '');
     }
 
     public function summary() {

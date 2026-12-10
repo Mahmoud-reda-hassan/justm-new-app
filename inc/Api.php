@@ -1639,6 +1639,27 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			ResponseData(['s', $al->summary()]);
 			exit;
 		}
+		// ---- نافذة "عرض" الأمر من لوحة التنبيهات (قراءة فقط) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlertOrder') {
+			$al = Admin_Alerts::fromSession($db);
+			$d  = $al->orderDetail($_GET['oid'] ?? 0);
+			ResponseData($d ? ['s', $d] : ['e', 'الأمر غير متاح لك أو لم يعد في نطاقك']);
+			exit;
+		}
+		// ---- إجراء حذف/رفض حذف من لوحة التنبيهات: حارس صلاحيات ثم نفس دوال Order_tbl الحالية ----
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'AdminAlertDelete') {
+			$al = Admin_Alerts::fromSession($db);
+			$g  = $al->deleteGuard($_POST['oid'] ?? 0);
+			if(!$g['ok'] || empty($_POST['lup']) || !in_array($_POST['mode'] ?? '', ['execute', 'reject'], true)){
+				ResponseData(['error', 'تعذّر التنفيذ', $g['ok'] ? 'بيانات الطلب غير مكتملة' : $g['msg']]);
+				exit;
+			}
+			$order_tbl              = new Order_tbl($db);
+			$order_tbl->order_id    = (int)$_POST['oid'];
+			$order_tbl->last_update = htmlspecialchars(strip_tags($_POST['lup']));
+			if($_POST['mode'] === 'execute'){ $order_tbl->deleteOrder(); } else { $order_tbl->unDeleteOrder(); }
+			exit;
+		}
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceCARDPREVIEW') {
 			$cs = new Order_Service_Case($db);
 			$t  = (string)($_GET['type'] ?? '');

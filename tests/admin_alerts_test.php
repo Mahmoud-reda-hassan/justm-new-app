@@ -1,7 +1,7 @@
 <?php
 // اختبار بيانات تجريبية (SQLite في الذاكرة) لاستعلامات مركز التنبيهات — لا يلمس أي قاعدة بيانات حقيقية
 require dirname(__DIR__) . '/inc/Classes/Admin_Alerts.php';
-class Order_Service_Case { function __construct($d){} function inbox(){ return ['rows'=>[
+class Order_Service_Case { static function moveName($m){ return 'من المخزن'; } function __construct($d){} function inbox(){ return ['rows'=>[
  ['who'=>'مروان','no'=>'111','waiting'=>95,'unread'=>3],['who'=>'غادة','no'=>'222','waiting'=>5,'unread'=>0],['who'=>'علي','no'=>'333','waiting'=>null,'unread'=>1]]]; } }
 $db=new PDO('sqlite::memory:'); $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
 $db->exec("CREATE TABLE orders(ORDER_ID INTEGER PRIMARY KEY,SUB_ORDER_ID TEXT,DELIVERY_ID INTEGER,DATE_CREATED TEXT,DELIVERY_DATE TEXT,SHIPPING_DATE TEXT,ATTEMPT_STARTED_AT TEXT,ORDER_STATUS INTEGER,EXISTS_ID INTEGER,PRINT INTEGER,ORDER_SUCCESS INTEGER,STO_ID INTEGER,LAST_UPDATE TEXT);
@@ -58,4 +58,30 @@ $_SESSION=['BRANCH_ID'=>20,'USER_SCRIPT'=>serialize(['Admin'=>['orderlist_ex0'=>
 $fs2=run(Admin_Alerts::fromSession($db),'fromSession فرع 20 بدون أصناف حرجة');
 $k5=array_column(array_filter($fs2['items'],function($i){return $i['count']>0;}),'key');
 check(!array_diff($k5,['support']),'فرع 20: لا بيانات الفرع الأول');
+
+// ---- نافذة "عرض" وحارس الحذف ----
+$db->exec("ALTER TABLE orders ADD COLUMN ORDER_BY INTEGER; ALTER TABLE orders ADD COLUMN CITY_ID INTEGER; ALTER TABLE orders ADD COLUMN ADDRESS_ID INTEGER; ALTER TABLE orders ADD COLUMN ADDRESS TEXT; ALTER TABLE orders ADD COLUMN COMMENT TEXT; ALTER TABLE orders ADD COLUMN TELEPHONE TEXT; ALTER TABLE orders ADD COLUMN TELEPHONE2 TEXT; ALTER TABLE orders ADD COLUMN DELIVERED_DATE TEXT; ALTER TABLE orders ADD COLUMN SHIPPING_VAL REAL;
+ALTER TABLE order_product ADD COLUMN PRICE REAL; ALTER TABLE order_product ADD COLUMN DISCOUNT REAL; ALTER TABLE order_product ADD COLUMN DELIVERED_QTY REAL; ALTER TABLE order_product ADD COLUMN RETURNED_QTY REAL; ALTER TABLE order_product ADD COLUMN PRO_STATUSE TEXT;
+CREATE TABLE order_statuse(STA_ID INTEGER,STA_NAME TEXT); CREATE TABLE order_exists(EXISTS_ID INTEGER,EXISTS_NAME TEXT); CREATE TABLE addresses(ADDRESS_ID INTEGER,CLIENT_ID INTEGER); CREATE TABLE client(CLIENT_ID INTEGER,CLIENT_NAME TEXT); CREATE TABLE city(CI_ID INTEGER,CI_NAME TEXT);
+CREATE TABLE product_options_view(PRO_CODE TEXT,OPT_JSON TEXT); CREATE TABLE shipping_movement(shipmov_id INTEGER,movement_type INTEGER,delivery_id INTEGER,shipment_orders INTEGER,MOVING_DATE TEXT); CREATE TABLE orders_log(LOG_ID INTEGER,ORDER_ID INTEGER,USER_ACTION INTEGER,DATE_ACTION TEXT,LOG_TEXT TEXT);
+UPDATE orders SET ORDER_BY=9,CITY_ID=1,ADDRESS_ID=1,ADDRESS='شارع 1',TELEPHONE='0100',SHIPPING_VAL=30 WHERE ORDER_ID=7;
+INSERT INTO order_statuse VALUES(0,'جديد'); INSERT INTO order_exists VALUES(1,'بانتظار التأكيد'); INSERT INTO addresses VALUES(1,5); INSERT INTO client VALUES(5,'عميل تجريبي'); INSERT INTO city VALUES(1,'القاهرة');
+INSERT INTO order_product(ORDER_ID,PRO_CODE,QTY,PRICE,DISCOUNT,DELIVERED_QTY,RETURNED_QTY,PRO_STATUSE) VALUES(70,'P1',3,100,10,0,0,'waiting');
+INSERT INTO product_options_view VALUES('P1','{\"لون\":\"أحمر\"}'); INSERT INTO shipping_movement VALUES(1,0,9,7,'$n'); INSERT INTO orders_log VALUES(1,7,9,'$n','طلب حذف*من المستخدم');");
+$db->exec("UPDATE order_product SET ORDER_ID=7 WHERE ORDER_ID=70");
+$adm=function($p){return new Admin_Alerts($GLOBALS['db'],['exists'=>null,'storeId'=>1,'stock'=>false,'support'=>false,'adm'=>$p]);};
+$d=$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->orderDetail(7);
+check($d && $d['order']['client']==='عميل تجريبي' && $d['order']['delReq'] && $d['order']['canDelete'],'عرض: بيانات العميل وطلب الحذف وزر الحذف مسموح');
+check($d && count($d['items'])===2 && abs($d['order']['sub']-270)<0.01 && abs($d['order']['total']-300)<0.01 && !isset($d['items'][0]['cost']),'عرض: المنتجات والإجماليات بلا تكلفة');
+check($d && count($d['ship'])===1 && count($d['log'])===1,'عرض: حركة الشحن والسجل');
+$d2=$adm(['orderlist_ex1'=>['View_order'=>'true']])->orderDetail(7);
+check($d2 && !$d2['order']['canDelete'],'بدون Delete_order: لا زر حذف');
+check($adm(['orderlist_ex1'=>['View_order_list'=>'true']])->orderDetail(7)===null,'بدون View_order: لا عرض');
+check($adm(['orderlist_ex0'=>['View_order'=>'true']])->orderDetail(7)!==null,'View_order على ex0 يكفي للعرض');
+check((new Admin_Alerts($db,['exists'=>null,'storeId'=>2,'adm'=>['orderlist_ex1'=>['View_order'=>'true']]]))->orderDetail(7)===null,'مخزن/فرع آخر: لا عرض');
+check($adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard(7)['ok'],'حارس الحذف: مسموح');
+check(!$adm(['orderlist_ex1'=>['View_order'=>'true']])->deleteGuard(7)['ok'],'حارس الحذف: بلا Delete_order مرفوض');
+check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard(1)['ok'],'حارس الحذف: أمر ليس طلب حذف مرفوض');
+check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard(999)['ok'],'حارس الحذف: أمر غير موجود مرفوض');
+check(!$adm(['orderlist_ex1'=>['View_order'=>'true','Delete_order'=>'true']])->deleteGuard('1 OR 1=1')['ok'],'حارس الحذف: حقن SQL يُحوَّل رقمًا ولا يمر');
 echo $ok?"ALL PASS\n":"FAILED\n"; exit($ok?0:1);
