@@ -645,13 +645,31 @@ function createProductsTableSection(products,order_stat,orderId) {
  // ============ Status Stepper (للموبايل) ============
 function createStatusStepper(orderData) {
     const st = parseInt(orderData.order_status);
-    const labels = ['تأكيد', 'تجهيز', 'شحن', 'تسليم'];
-    const cur = st === 0 ? 0 : st === 1 ? 1 : st === 2 ? 2 : (st === 3 || st === 4) ? 3 : -1;
+    const labels = ['إنشاء', 'تأكيد', 'تجهيز', 'شحن', 'تسليم'];
+    // المرحلة الحالية (الإنشاء دائمًا تمت)
+    const cur = st === 0 ? 1 : st === 1 ? 2 : st === 2 ? 3 : (st === 3 || st === 4) ? 4 : -1;
+    // التواريخ: فقط من بيانات مسجلة فعلًا
+    const dates = [null, null, null, null, null];
+    if (orderData.orderDate) dates[0] = String(orderData.orderDate).trim();
+    try {
+        const mh = orderData.movement_history ? JSON.parse(orderData.movement_history) : [];
+        const find = (names) => {
+            for (let i = 0; i < mh.length; i++) {
+                const p = String(mh[i]).split('|').map(x => x.trim());
+                if (names.some(n => p[0].indexOf(n) !== -1)) return (p[1] || '') + (p[2] ? ' ' + p[2] : '');
+            }
+            return null;
+        };
+        dates[3] = find(['بدء الشحن']);
+        dates[4] = find(['تم التسليم', 'تسليم جزئ']) || (st === 3 || st === 4 ? (orderData.DELIVERED_DATE || null) : null);
+    } catch (e) {}
     let dots = '', lbls = '';
     labels.forEach((l, i) => {
-        const cls = cur === -1 ? '' : (i < cur ? 'done' : (i === cur ? 'on' : ''));
-        dots += (i ? '<span class="os-l ' + (cur !== -1 && i <= cur ? 'done' : '') + '"></span>' : '') + '<span class="os-d ' + cls + '"></span>';
-        lbls += '<span class="' + cls + '">' + l + '</span>';
+        const cls = cur === -1 ? (i === 0 ? 'done' : '') : (i < cur ? 'done' : (i === cur ? 'on' : ''));
+        const reached = cls !== '';
+        const d = reached ? (dates[i] || '—') : '';
+        dots += (i ? '<span class="os-l ' + (reached ? 'done' : '') + '"></span>' : '') + '<span class="os-d ' + cls + '"></span>';
+        lbls += '<span class="' + cls + '"><b>' + l + '</b><em>' + d + '</em></span>';
     });
     return `<div class="os-stepper"><div class="os-hd">مسار الأمر${cur === -1 ? ' <small>· ' + (orderData.status_name || '') + '</small>' : ''}</div><div class="os-dots">${dots}</div><div class="os-lbls">${lbls}</div></div>`;
 }
