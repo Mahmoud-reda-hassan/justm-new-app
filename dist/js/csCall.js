@@ -56,12 +56,11 @@
 	function showWidget() {
 		var p = pending(); if (!p || document.getElementById('csw')) return;
 		css();
-		var t0 = p.back || p.t || Date.now();
 		var $w = $('<div id="csw"><div class="tab" title="مكالمة جارية"><i class="fas fa-phone-volume"></i><b>00:00</b></div>' +
 			'<div class="panel"><div class="hd"><div><div style="font-size:12px;opacity:.95"><i class="fas fa-phone-volume"></i> مكالمة جارية</div><div class="t">00:00</div></div><button type="button" class="x" aria-label="طي"><i class="fas fa-chevron-up"></i></button></div>' +
 			'<div class="bd"><div class="n"></div><div class="o"></div><button type="button" class="end"><i class="fas fa-phone-slash"></i> إنهاء المكالمة</button></div></div></div>').appendTo(document.body);
 		$w.find('.n').text(p.nm || 'العميل'); $w.find('.o').text(p.so ? 'أمر #' + p.so : '');
-		var tick = function () { var sec = Math.max(0, Math.round((Date.now() - t0) / 1000)), m = Math.floor(sec / 60), r = sec % 60, tx = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; $w.find('.t,.tab b').text(tx); };
+		var tick = function () { var q = pending(); if (!q) { removeWidget(); return; } var t0 = q.back || q.t || Date.now(), sec = Math.max(0, Math.round((Date.now() - t0) / 1000)), m = Math.floor(sec / 60), r = sec % 60, tx = (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; $w.find('.t,.tab b').text(tx); };
 		tick(); wTimer = setInterval(tick, 1000);
 		$w.find('.tab').on('click', function () { $w.addClass('open'); });
 		$w.find('.x').on('click', function () { $w.removeClass('open'); });
@@ -140,7 +139,7 @@
 		ls.s(PEND, JSON.stringify({ oid: oid, so: so, nm: nm, t: Date.now() }));
 		toast('تم تسجيل بداية المكالمة — بعد ما ترجع اضغط "إنهاء المكالمة"');
 		removeWidget(); hidden = false; clearTimeout(fallbackT);
-		fallbackT = setTimeout(function () { if (!hidden) showWidget(); }, 25000); // الكمبيوتر: لا ينتقل لتطبيق آخر غالبًا
+		fallbackT = setTimeout(function () { var q = pending(); if (q && q.oid === oid) showWidget(); }, 1500); // اللسان يظهر فورًا بعد الضغط (لا نعتمد على حدث الرجوع فقط، فبعض الهواتف لا تطلقه) // الكمبيوتر: لا ينتقل لتطبيق آخر غالبًا
 	}
 	function maybeAsk() { var p = pending(); if (p && cfg && cfg.cs && Date.now() - p.t > 3000) showWidget(); }
 
@@ -171,6 +170,8 @@
 				else { hidden = true; if (pp && pp.out && !pp.back) { pp.back = Date.now(); ls.s(PEND, JSON.stringify(pp)); } setTimeout(function () { maybeAsk(); activity(); }, 400); }
 			});
 			window.addEventListener('pagehide', function () { ls.s(SEEN, String(Date.now())); });
+			window.addEventListener('pageshow', function () { setTimeout(maybeAsk, 400); });
+			window.addEventListener('focus', function () { setTimeout(maybeAsk, 400); });
 			['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(function (e) { window.addEventListener(e, activity, { passive: true, capture: true }); });
 			checkAbsence(Date.now()); ls.s(SEEN, String(Date.now()));
 			setTimeout(maybeAsk, 1500);
