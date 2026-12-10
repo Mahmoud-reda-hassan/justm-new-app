@@ -74,6 +74,7 @@
 			return true;
 		});
 	}
+	function closeOrderView() { try { if ($('.DOV').is(':visible')) $('#btnback').trigger('click'); } catch (e) {} } // بعد التحويل/الإخفاء: الرجوع للقائمة لو شاشة عرض الأمر مفتوحة
 	function afterSnooze(oid, mins) {
 		try { if (typeof removeOrderFromTable === 'function') removeOrderFromTable(oid); if (typeof removeOrderFromMemory === 'function') removeOrderFromMemory(oid); } catch (e) {}
 		clearTimeout(window.__csSnoozeT);
@@ -113,7 +114,7 @@
 					if (k === 'm') { setM($(this).data('m')); $p.find('.ch').removeClass('on'); $(this).addClass('on'); $p.find('#csmo').hide(); return; }
 					if (k === 'mo') { $p.find('.ch').removeClass('on'); $(this).addClass('on'); $p.find('#csmo').show().focus(); return; }
 					var btn = $p.find('button').prop('disabled', true);
-					if (k === 'sn') finish(p, 'call_later', 'إعادة محاولة ' + mins + ' د', true, sec, mins).then(function (ok) { asking = false; if (ok) { Swal.close(); afterSnooze(p.oid, mins); } else btn.prop('disabled', false); });
+					if (k === 'sn') finish(p, 'call_later', 'إعادة محاولة ' + mins + ' د', true, sec, mins).then(function (ok) { asking = false; if (ok) { Swal.close(); afterSnooze(p.oid, mins); closeOrderView(); } else btn.prop('disabled', false); });
 					else if (k === 'sk') finish(p, '', 'لم يتم الاتصال', false, 0).then(function (ok) { asking = false; if (ok) Swal.close(); else btn.prop('disabled', false); });
 					else {
 						var id = $(this).data('id'), t = tg.filter(function (x) { return x.id == id; })[0];
@@ -122,7 +123,7 @@
 						finish(p, RES[id] || '', 'تحويل إلى ' + t.name + (okT ? '' : ' (لم يتم التحويل)'), false, sec).then(function (ok) {
 							asking = false; btn.prop('disabled', false);
 							if (!ok) return;
-							if (okT) { Swal.close(); try { if (typeof updateOrders === 'function') updateOrders(true); } catch (e) {} }
+							if (okT) { Swal.close(); closeOrderView(); try { if (typeof updateOrders === 'function') updateOrders(true); } catch (e) {} }
 							else Swal.fire({ icon: 'warning', title: 'لم يتم التحويل', text: (r && r[1]) || 'راجع شروط التحويل من الأمر نفسه', confirmButtonText: 'حسنًا' });
 						});
 					}
@@ -163,6 +164,14 @@
 		post('CSPresenceConfig', {}).then(function (r) {
 			if (!r || r[0] !== 's') return; cfg = r[1];
 			if (!cfg.cs) return;
+			document.addEventListener('click', function (e) {
+				// زر "تحويل" أثناء مكالمة جارية لنفس الأمر: يفتح اختيار القرار ويُنهي المكالمة بدل شاشة التحويل العادية
+				var tb = e.target && e.target.closest ? e.target.closest('#btnOservice') : null;
+				if (tb && !tb.classList.contains('disble')) {
+					var pp = pending(), bo = parseInt(tb.getAttribute('data-id'), 10);
+					if (pp && bo > 0 && pp.oid === bo && !asking) { e.preventDefault(); e.stopPropagation(); removeWidget(); ask(); return; }
+				}
+			}, true);
 			document.addEventListener('click', function (e) { var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null; if (a) onTelClick.call(a); }, true); // مرحلة الالتقاط: لا يمنعها أي معالج آخر
 			document.addEventListener('visibilitychange', function () {
 				var pp = pending();

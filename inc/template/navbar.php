@@ -131,7 +131,7 @@ if ($loginType ==1 && $pageType>0){
             } catch (e) {}
           };
           document.head.appendChild(sc);
-          if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261211c'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
+          if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261211d'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
           $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
         });
       })();
