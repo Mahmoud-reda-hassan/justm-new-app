@@ -56,7 +56,9 @@
 				row('إجمالي التحويلات / أوامر مختلفة', u.total + ' / ' + u.orders) +
 				row('إلى قيد التجهيز', u.prep) + row('إلى تأكيد المندوب', u.courier) + row('تأجيل / غير متوفر / لا يستجيب', u.hold) + row('إلغاء', u.cancel) + (u.other ? row('أخرى', u.other) : '') +
 				row('وسيط زمن أول إجراء', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
-				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') + '</div>';
+				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') +
+				row('مكالمات مسجّلة / إعادة محاولة / لم يتصل', (u.calls || 0) + ' / ' + (u.retries || 0) + ' / ' + (u.skipped || 0)) +
+				row('مرات الغياب عن الشاشة', (u.absN || 0) + (u.absN ? ' (' + fmtT(u.absSec) + ')' : '')) + '</div>';
 		});
 		return h + '</div>';
 	}

@@ -1639,6 +1639,20 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			ResponseData(['s', $al->summary()]);
 			exit;
 		}
+		// ---- مكالمات موظفي خدمة العملاء + غيابهم عن الشاشة ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && in_array($_GET['CONTROL'], ['CSPresenceConfig','CSAbsenceReport','CSCallLog','CSAbsenceAck','CSAbsenceMinutes'], true)) {
+			try {
+				$cp = CS_Presence::fromSession($db);
+				switch($_GET['CONTROL']) {
+					case 'CSPresenceConfig': ResponseData(['s', $cp->config()]); break;
+					case 'CSAbsenceReport':  ResponseData(['s', ['id' => $cp->report($_POST['away'] ?? 0)]]); break;
+					case 'CSCallLog':        ResponseData(['s', $cp->logCall($_POST['oid'] ?? 0, $_POST['result'] ?? null, $_POST['sec'] ?? 0, $_POST['note'] ?? '', !empty($_POST['snooze']))]); break;
+					case 'CSAbsenceAck':     ResponseData(['s', ['n' => !empty($_POST['all']) ? $cp->ackAll() : $cp->ack((array)($_POST['ids'] ?? []))]]); break;
+					case 'CSAbsenceMinutes': ResponseData(['s', ['m' => $cp->setMinutes($_POST['m'] ?? 0)]]); break;
+				}
+			} catch (Throwable $e) { error_log('CSPresence: ' . $e->getMessage()); ResponseData(['e', ($e instanceof PDOException || !($e instanceof Exception)) ? 'تعذّر تنفيذ العملية' : ($e->getMessage() ?: 'تعذّر تنفيذ العملية')]); }
+			exit;
+		}
 		// ---- لوحة أداء خدمة العملاء والمناديب (قراءة فقط، بصلاحية CSPerformance.view) ----
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'CSPerformance') {
 			$cp = CS_Performance::fromSession($db);

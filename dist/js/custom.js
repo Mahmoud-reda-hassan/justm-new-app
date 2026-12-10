@@ -12,12 +12,13 @@ window.telExtra = function (t2) {
 	return ' <span class="badge badge-success" style="font-size:11px">إضافي</span> <a href="tel:' + t2 + '" dir="ltr">' + t2 + '</a>';
 };
 // رابط اتصال بالرقم الأساسي؛ لو فيه رقم إضافي يظهر اختيار الرقم (SweetAlert) عند الضغط ثم يفتح الاتصال
-window.telLink = function (t1, t2, cls) {
+window.telLink = function (t1, t2, cls, oid) {
 	var clean = function (v) { return String(v == null ? '' : v).replace(/[^0-9+]/g, ''); };
 	var a = clean(t1), b = clean(t2);
 	var c = cls ? ' class="' + cls + '"' : '';
-	if (!b) return '<a href="tel:' + t1 + '"' + c + '> ' + t1 + '</a>';
-	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px" dir="ltr" title="يوجد رقم إضافي">+1</span>';
+	var o = oid > 0 ? ' data-oid="' + (oid | 0) + '"' : '';
+	if (!b) return '<a href="tel:' + t1 + '"' + c + o + '> ' + t1 + '</a>';
+	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"' + o + '> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px" dir="ltr" title="يوجد رقم إضافي">+1</span>';
 };
 (function () {
 	// قائمة صغيرة تظهر تحت الرقم (بدل نافذة كاملة): الرقم الأساسي والإضافي، والضغط على أي رقم يفتح الاتصال
@@ -37,7 +38,8 @@ window.telLink = function (t1, t2, cls) {
 		closeMenu();
 		if (open) return;
 		if (!document.getElementById('telpick-css')) { $('head').append('<style id="telpick-css">' + css + '</style>'); }
-		var row = function (n, l) { return '<a href="tel:' + n + '"><i class="fas fa-phone"></i><span class="tx"><span class="n">' + n + '</span><span class="l">' + l + '</span></span></a>'; };
+		var po = $(this).attr('data-oid'), poa = po ? ' data-oid="' + (po | 0) + '"' : '';
+		var row = function (n, l) { return '<a href="tel:' + n + '"' + poa + '><i class="fas fa-phone"></i><span class="tx"><span class="n">' + n + '</span><span class="l">' + l + '</span></span></a>'; };
 		var $m = $('<div id="telpick-menu">' + row(t1, 'الرقم الأساسي') + row(t2, 'الرقم الإضافي') + '</div>').data('for', this).appendTo('body');
 		var r = this.getBoundingClientRect(), w = $m.outerWidth(), left = r.right + window.scrollX - w;
 		left = Math.max(8, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 8));
@@ -787,7 +789,7 @@ function order and product
     loadSupportChat         = (()=>{
         let p = null;
         return ()=> p || (p = new Promise((res)=>{
-            const v = '20261210t';
+            const v = '20261210u';
             if(!document.getElementById('sc-css')){
                 const l = document.createElement('link');
                 l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;

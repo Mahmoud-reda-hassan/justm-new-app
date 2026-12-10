@@ -15,7 +15,7 @@ class User_group_tbl {
     private static function menuSections() {
         return array(
             array('لوحة التحكم', 'fa-gauge', array('dashboard')),
-            array('الطلبات والدعم', 'fa-headset', array('orderlist_ex0','orderlist_ex1','orderlist_ex2','orderlist_ex3','orderlist_ex4','orderlist_ex13','orderlist_ex5','orderlist_ex6','orderlist_ex12','orderlist_os2','SupportAfterSales','SupportOrders','CSPerformance')),
+            array('الطلبات والدعم', 'fa-headset', array('orderlist_ex0','orderlist_ex1','orderlist_ex2','orderlist_ex3','orderlist_ex4','orderlist_ex13','orderlist_ex5','orderlist_ex6','orderlist_ex12','orderlist_os2','SupportAfterSales','SupportOrders','CSPerformance','CSAbsence')),
             array('المبيعات', 'fa-cart-shopping', array('NewOrder','selseReport')),
             array('المنتجات', 'fa-box-open', array('Product-Categories','ProductOption','Products')),
             array('المخازن', 'fa-warehouse', array('orderlist_ex7','orderlist_ex8','orderlist_ex9','orderlist_ex10','OrdersCustody','StockReceipt','StockIssue','StockTransfer','StockAudit','CourierReopen','CriticalItemsReport','DelegatesShipmentReport','DelegatesInventoryReport','suppliersQtyReport')),
@@ -636,6 +636,10 @@ class User_group_tbl {
                 'CSPerformance' =>[
                 	"view" => false,
                 ],
+                'CSAbsence' =>[
+                	"view" => false,
+                	"manage" => false,
+                ],
                 'CriticalItemsReport' =>[
                 	"view" => false,
                 ],
@@ -764,6 +768,7 @@ class User_group_tbl {
             'ShippingCompanies' => 'شركات الشحن',
             'GlLedger' => 'الأستاذ العام (التقارير والأدوات)',
             'CSPerformance' => 'أداء خدمة العملاء والمناديب',
+            'CSAbsence' => 'متابعة غياب موظفي خدمة العملاء',
             'CriticalItemsReport' => 'تقرير الاصناف الحرجه',
             'DelegatesShipmentReport' => 'تقرير حركة عهدة المندوبين',
             'DelegatesInventoryReport' =>'تقرير حركة الاستلامات المخزنيه',

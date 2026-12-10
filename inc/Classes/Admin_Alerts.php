@@ -418,8 +418,17 @@ class Admin_Alerts {
             return $it;
         });
 
+        // ---- غياب موظفي خدمة العملاء (لمن يملك صلاحية CSAbsence) ----
+        $cfg = null;
+        $this->run($items, function () use (&$cfg) {
+            if ($this->adm === null) return null;
+            $cp = new CS_Presence($this->conn, (int)($_SESSION['USER_ID'] ?? 0), $this->adm, $this->storeId);
+            $cfg = $cp->canView() ? array('minutes' => $cp->minutes(), 'canManage' => $cp->canManage()) : null;
+            return $cp->alertItem(self::SAMPLE);
+        });
+
         $active = 0; $high = false;
         foreach ($items as $it) { if ($it['count'] > 0) { $active++; if ($it['sev'] === 'high') $high = true; } }
-        return array('items' => $items, 'active' => $active, 'high' => $high, 'now' => $this->now);
+        return array('items' => $items, 'active' => $active, 'high' => $high, 'now' => $this->now, 'cs' => $cfg);
     }
 }

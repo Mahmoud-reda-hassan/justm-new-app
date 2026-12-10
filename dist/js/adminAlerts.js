@@ -3,7 +3,7 @@ window.AdminAlerts = (function () {
 	'use strict';
 	var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 	var ICON = { support: 'fa-headset', delreq: 'fa-trash-can', nocourier: 'fa-user-xmark', slowship: 'fa-truck-fast', outstock: 'fa-box-open', lowstock: 'fa-battery-quarter',
-		shortage: 'fa-triangle-exclamation', unconfirmed: 'fa-hourglass-half', planover: 'fa-calendar-xmark', notprinted: 'fa-print', events: 'fa-rotate-left' };
+		shortage: 'fa-triangle-exclamation', unconfirmed: 'fa-hourglass-half', planover: 'fa-calendar-xmark', notprinted: 'fa-print', events: 'fa-rotate-left', absence: 'fa-user-clock' };
 	var GROUPS = [['urgent', 'عاجل — يحتاج تصرفًا الآن', 'fa-bolt'], ['stock', 'المخزون', 'fa-boxes-stacked'], ['work', 'متابعة العمل', 'fa-list-check'], ['events', 'أحداث جديدة', 'fa-bell']];
 	var SEVW = { high: 0, mid: 1, info: 2 };
 	// صفحات القوائم المعروفة في القائمة الجانبية (ex → ty)
@@ -187,10 +187,12 @@ window.AdminAlerts = (function () {
 				var rows = (x.rows || []).map(function (r) {
 					var lk = link(r);
 					var cv = canView(r); return '<div class="al-r' + (lk || cv ? ' lk' : '') + '"' + (lk || cv ? ' data-lk="' + esc(lk || '') + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'عرض الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
-						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (cv ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
+						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (cv ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + (r.abs && x.canAck ? '<button type="button" class="al-v al-ack" data-id="' + (r.abs | 0) + '">تمت المراجعة</button>' : '') + '</div>';
 				}).join('');
 				var dn = x.key === 'delreq' ? (x.rows || []).filter(function (r) { return r.oid > 0 && r.xo && perm(r.ex, 'Delete_order') && canView(r); }).length : 0;
-				var all = dn ? '<div class="al-all"><button type="button" class="al-delall"><i class="fas fa-trash-can"></i> حذف الكل (' + dn + ')</button></div>' : '';
+				var ackAll = (x.key === 'absence' && x.canAck) ? '<div class="al-all"><button type="button" class="al-delall al-ackall"><i class="fas fa-check-double"></i> تمت مراجعة الكل (' + x.count + ')</button></div>' : '';
+				var all = ackAll || dn ? '<div class="al-all"><button type="button" class="al-delall"><i class="fas fa-trash-can"></i> حذف الكل (' + dn + ')</button></div>' : '';
+				if (ackAll) all = ackAll;
 				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
 				h += '<div class="al-it ' + x.sev + '" data-k="' + esc(x.key) + '"><div class="al-top"><div class="al-ico"><i class="fas ' + (ICON[x.key] || 'fa-bell') + '"></i></div>' +
 					'<div class="al-tx"><div class="al-tt">' + esc(x.title) + '</div>' + (x.hint ? '<div class="al-hn">' + esc(x.hint) + '</div>' : '') + '</div>' +
@@ -198,18 +200,32 @@ window.AdminAlerts = (function () {
 			});
 		});
 		if (ok.length) h += '<div class="al-ok"><i class="fas fa-circle-check"></i> سليمة الآن:' + ok.map(function (x) { return '<span>' + esc(x.title) + '</span>'; }).join('') + '</div>';
+		if (d.cs && d.cs.canManage) h += '<div class="al-ft"><button type="button" class="al-v al-cfg"><i class="fas fa-user-clock"></i> مدة الغياب المسجَّلة: ' + (d.cs.minutes > 0 ? d.cs.minutes + ' دقيقة' : 'متوقفة') + ' (تعديل)</button></div>';
 		h += '<div class="al-ft">آخر تحديث ' + esc(String(d.now || '').slice(0, 16)) + ' — التنبيهات للعرض، والحذف من صندوق الأمر فقط</div></div></div>';
 		return h;
 	}
 
 	var d0 = null;
+	function csPost(control, data) {
+		var fd = new FormData(); Object.keys(data).forEach(function (k) { if (Array.isArray(data[k])) data[k].forEach(function (v) { fd.append(k + '[]', v); }); else fd.append(k, data[k]); });
+		return fetch(urlApi + '?CONTROL=' + control + '&ptype=1', { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (r) {
+			if (!r || r[0] !== 's') Swal.fire({ icon: 'error', text: (r && r[1]) || 'تعذّر التنفيذ', confirmButtonText: 'حسنًا' }); else open(true);
+		});
+	}
 	function bind(root) {
 		var $r = $(root).off('.al');
 		$r.on('click.al', '.al-top', function () { $(this).closest('.al-it').toggleClass('open'); });
 		$r.on('click.al', '.al-b.x', function () { Swal.close(); });
 		$r.on('click.al', '.al-b.rf', function () { open(true); });
 		$r.on('click.al', '.al-delall', function (e) { e.stopPropagation(); deleteAll(d0); });
-		$r.on('click.al', '.al-v', function (e) { e.stopPropagation(); openOrder($(this).data('oid')); });
+		$r.on('click.al', '.al-ack', function (e) { e.stopPropagation(); csPost('CSAbsenceAck', { ids: [$(this).data('id')] }); });
+		$r.on('click.al', '.al-ackall', function (e) { e.stopPropagation(); csPost('CSAbsenceAck', { all: 1 }); });
+		$r.on('click.al', '.al-cfg', function (e) {
+			e.stopPropagation();
+			Swal.fire({ title: 'مدة الغياب (بالدقائق)', text: 'لو غاب الموظف عن الشاشة أكثر من هذه المدة يظهر تنبيه لمن عنده صلاحية المتابعة. اكتب 0 للإيقاف.', input: 'number', inputValue: (d0 && d0.cs) ? d0.cs.minutes : 15, inputAttributes: { min: 0, max: 1440, step: 1 }, showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء' })
+				.then(function (r) { if (r.isConfirmed) csPost('CSAbsenceMinutes', { m: r.value }); });
+		});
+		$r.on('click.al', '.al-v:not(.al-ack):not(.al-cfg)', function (e) { e.stopPropagation(); openOrder($(this).data('oid')); });
 		$r.on('click.al', '.al-r.lk', function () {
 			var lk = $(this).data('lk'), v = $(this).find('.al-v');
 			if (v.length) { openOrder(v.data('oid')); return; } // الضغط على صف الأمر يفتح الصندوق، وفتح صفحة الأوامر من داخله
@@ -237,7 +253,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210t'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210u'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });

@@ -1,0 +1,45 @@
+<?php
+// php tests/cs_presence_test.php — فحص CS_Presence على SQLite
+require __DIR__ . '/../inc/Classes/CS_Presence.php';
+$db = new PDO('sqlite::memory:'); $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec("CREATE TABLE users(USER_ID INTEGER, FORENAME TEXT, LASTNAME TEXT); INSERT INTO users VALUES (10,'سارة','أ'),(11,'مشرف','ب');
+CREATE TABLE orders(ORDER_ID INTEGER, STO_ID INTEGER); INSERT INTO orders VALUES (1,5),(2,9);
+CREATE TABLE crm_order_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, ORDER_ID INTEGER, EMPLOYEE_ID INTEGER, employee_type TEXT, ACTION_TYPE TEXT, RESULT TEXT, call_duration_sec INTEGER, NEXT_FOLLOW_UP TEXT, NOTES TEXT, CREATED_AT TEXT);
+CREATE TABLE system_flags(flag_key TEXT PRIMARY KEY, flag_value TEXT, updated_by INTEGER, updated_at TEXT); INSERT INTO system_flags(flag_key,flag_value) VALUES ('CS_ABSENCE_MINUTES','15');");
+$ok = true; function check($c, $m) { global $ok; echo ($c ? 'PASS ' : 'FAIL ') . $m . "\n"; if (!$c) $ok = false; }
+$csAdm  = array('orderlist_ex1' => array('View_order_list' => 'true'));
+$supAdm = array('CSAbsence' => array('view' => 'true', 'manage' => 'true'));
+$cs = new CS_Presence($db, 10, $csAdm, 5); $sup = new CS_Presence($db, 11, $supAdm, 5); $viewOnly = new CS_Presence($db, 12, array('CSAbsence' => array('view' => 'true')), 5);
+check($cs->tracked() && !$sup->tracked(), 'المراقَب = من عنده قائمة تأكيد فقط');
+check($cs->report(1000) === null, 'الجدول غير موجود: لا تسجيل ولا خطأ');
+check($sup->alertItem() === null, 'الجدول غير موجود: لا بند تنبيه');
+$db->exec("CREATE TABLE cs_absence_log(id INTEGER PRIMARY KEY AUTOINCREMENT, USER_ID INTEGER, STARTED_AT TEXT, ENDED_AT TEXT, DURATION_SEC INTEGER, ACK_BY INTEGER, ACK_AT TEXT);");
+check($cs->report(600) === null, 'أقل من 15 دقيقة: لا تسجيل');
+$id = $cs->report(1200); check($id > 0, 'غياب 20 دقيقة يُسجَّل');
+check($cs->report(1200) === null, 'تكرار خلال دقيقة لا يُسجَّل');
+check($sup->report(5000) === null, 'غير المراقَب لا يُسجَّل له غياب');
+$it = $sup->alertItem(); check($it && $it['count'] === 1 && $it['canAck'] === true && strpos($it['rows'][0]['a'], 'سارة') === 0, 'بند التنبيه للمشرف مع الاسم');
+check($cs->alertItem() === null, 'الموظف نفسه لا يرى بند الغياب');
+check($viewOnly->alertItem()['canAck'] === false, 'view فقط: بلا زر مراجعة');
+$threw = false; try { $cs->ack(array($id)); } catch (Exception $e) { $threw = true; } check($threw, 'الموظف لا يستطيع إخفاء غيابه');
+$threw = false; try { $viewOnly->ack(array($id)); } catch (Exception $e) { $threw = true; } check($threw, 'view فقط لا يستطيع الإخفاء');
+check($sup->ack(array($id, '1 OR 1=1')) === 1 && $sup->alertItem()['count'] === 0, 'المشرف يُخفي ويُحتسب فقط المعرّف الصحيح');
+check($sup->setMinutes(30) === 30 && $sup->minutes() === 30 && $cs->report(1200) === null, 'تغيير المدة إلى 30 يُطبَّق');
+$threw = false; try { $cs->setMinutes(5); } catch (Exception $e) { $threw = true; } check($threw, 'الموظف لا يغيّر المدة');
+$sup->setMinutes(0); check($cs->report(99999) === null && $cs->config()['track'] === false, 'المدة 0 = إيقاف');
+$sup->setMinutes(15);
+$r = $cs->logCall(1, 'confirmed', 42, 'تحويل إلى قيد التجهيز', false);
+$row = $db->query("SELECT * FROM crm_order_logs ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+check($r['next'] === null && $row['employee_type'] === 'admin' && $row['ACTION_TYPE'] === 'call' && $row['RESULT'] === 'confirmed' && (int)$row['call_duration_sec'] === 42, 'تسجيل مكالمة بنتيجة');
+$r = $cs->logCall(1, 'confirmed', 99999, '', true);
+$row = $db->query("SELECT * FROM crm_order_logs ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+check($row['RESULT'] === 'call_later' && $r['next'] !== null && (int)$row['call_duration_sec'] === 3600, 'إعادة المحاولة: call_later + موعد، والمدة مقصوصة');
+$sn = $db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::snoozeWhere())->fetchAll(PDO::FETCH_COLUMN);
+check($sn == array(2), 'الأمر المؤجّل يختفي من القائمة ويبقى غيره');
+$db->exec("UPDATE crm_order_logs SET NEXT_FOLLOW_UP = '2000-01-01 00:00:00'");
+check(count($db->query("SELECT ORDER_ID FROM orders WHERE " . CS_Presence::snoozeWhere())->fetchAll()) === 2, 'بعد انتهاء الموعد يعود الأمر');
+$threw = false; try { $cs->logCall(2, 'confirmed', 1, '', false); } catch (Exception $e) { $threw = true; } check($threw, 'أمر من مخزن/فرع آخر مرفوض');
+$threw = false; try { $cs->logCall(1, 'hack', 1, '', false); } catch (Exception $e) { $threw = true; } check($threw, 'نتيجة غير معروفة مرفوضة');
+$cs->logCall(1, '', 0, '<b>لم يتم الاتصال</b>', false);
+check($db->query("SELECT NOTES FROM crm_order_logs ORDER BY id DESC LIMIT 1")->fetchColumn() === 'لم يتم الاتصال', 'الملاحظة تُنظَّف من HTML');
+echo $ok ? "ALL PASS\n" : "SOME FAILED\n"; exit($ok ? 0 : 1);

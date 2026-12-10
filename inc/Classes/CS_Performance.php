@@ -139,6 +139,8 @@ class CS_Performance {
         foreach ($lastPrep as $oid => $v) { $o = $v[1]; if ($o === 'good') $U[$v[0]]['qg']++; elseif ($o === 'bad') $U[$v[0]]['qb']++; }
         if ($total && $unknown / $total > 0.2) $this->warn[] = 'جزء من حركات التحويل لم يُطابق اسم حالة معروفة (' . $unknown . ' من ' . $total . ') وصُنّف "أخرى".';
 
+        $X = $this->extras($f, $end);
+        foreach ($X as $uid => $x) { if (!isset($U[$uid])) $get($uid); }
         $names = $this->userNames(array_keys($U));
         $list = array(); $allFirst = array(); $sum = array('total' => 0, 'prep' => 0, 'courier' => 0, 'cancel' => 0, 'qg' => 0, 'qb' => 0);
         foreach ($U as $uid => $u) {
@@ -146,7 +148,9 @@ class CS_Performance {
             $list[] = array('uid' => $uid, 'name' => isset($names[$uid]) ? $names[$uid] : ('مستخدم #' . $uid), 'total' => $u['total'], 'orders' => count($u['orders']),
                 'prep' => $u['prep'], 'courier' => $u['courier'], 'hold' => $u['hold'], 'cancel' => $u['cancel'], 'other' => $u['other'],
                 'firstN' => count($u['first']), 'firstMed' => ($m = self::median($u['first'])) === null ? null : (int)round($m), 'firstAvg' => ($a = self::avg($u['first'])) === null ? null : (int)round($a),
-                'qDecided' => $dec, 'qGood' => $u['qg'], 'qBad' => $u['qb'], 'qPct' => self::pct($u['qg'], $dec), 'qSmall' => $dec < self::MIN_SAMPLE);
+                'qDecided' => $dec, 'qGood' => $u['qg'], 'qBad' => $u['qb'], 'qPct' => self::pct($u['qg'], $dec), 'qSmall' => $dec < self::MIN_SAMPLE,
+                'calls' => isset($X[$uid]) ? $X[$uid]['calls'] : 0, 'retries' => isset($X[$uid]) ? $X[$uid]['retries'] : 0, 'skipped' => isset($X[$uid]) ? $X[$uid]['skipped'] : 0,
+                'absN' => isset($X[$uid]) ? $X[$uid]['absN'] : 0, 'absSec' => isset($X[$uid]) ? $X[$uid]['absSec'] : 0);
             $allFirst = array_merge($allFirst, $u['first']);
             foreach (array('total', 'prep', 'courier', 'cancel', 'qg', 'qb') as $k) $sum[$k] += $u[$k];
         }
@@ -154,6 +158,28 @@ class CS_Performance {
         $dec = $sum['qg'] + $sum['qb'];
         return array('kpi' => array('actions' => $sum['total'], 'staff' => count($list), 'prep' => $sum['prep'], 'courier' => $sum['courier'], 'cancel' => $sum['cancel'],
             'firstMed' => ($m = self::median($allFirst)) === null ? null : (int)round($m), 'qPct' => self::pct($sum['qg'], $dec), 'qDecided' => $dec), 'rows' => $list);
+    }
+
+    /** مكالمات موظفي خدمة العملاء (crm_order_logs/admin) وغيابهم (cs_absence_log إن وُجد): [uid => [...]] */
+    private function extras($f, $end) {
+        $X = array(); $z = function () { return array('calls' => 0, 'retries' => 0, 'skipped' => 0, 'absN' => 0, 'absSec' => 0); };
+        try {
+            $st = $this->conn->prepare("SELECT c.EMPLOYEE_ID, c.RESULT, c.NOTES FROM crm_order_logs c JOIN orders o ON o.ORDER_ID = c.ORDER_ID
+                WHERE c.employee_type = 'admin' AND c.ACTION_TYPE = 'call' AND c.CREATED_AT >= ? AND c.CREATED_AT < ? AND o.STO_ID = ?");
+            $st->execute(array($f . ' 00:00:00', $end . ' 00:00:00', $this->storeId));
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $u = (int)$r['EMPLOYEE_ID']; if (!isset($X[$u])) $X[$u] = $z();
+                $X[$u]['calls']++;
+                if ($r['RESULT'] === 'call_later') $X[$u]['retries']++;
+                if (($r['RESULT'] === null || $r['RESULT'] === '') && strpos((string)$r['NOTES'], 'لم يتم الاتصال') !== false) $X[$u]['skipped']++;
+            }
+        } catch (Throwable $e) { error_log('CS_Performance extras calls: ' . $e->getMessage()); }
+        try {
+            $st = $this->conn->prepare("SELECT USER_ID, COUNT(*) AS N, SUM(DURATION_SEC) AS S FROM cs_absence_log WHERE ENDED_AT >= ? AND ENDED_AT < ? GROUP BY USER_ID");
+            $st->execute(array($f . ' 00:00:00', $end . ' 00:00:00'));
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $u = (int)$r['USER_ID']; if (!isset($X[$u])) $X[$u] = $z(); $X[$u]['absN'] = (int)$r['N']; $X[$u]['absSec'] = (int)$r['S']; }
+        } catch (Throwable $e) { /* الجدول غير موجود بعد: لا غياب */ }
+        return $X;
     }
 
     private function couriers($f, $end) {

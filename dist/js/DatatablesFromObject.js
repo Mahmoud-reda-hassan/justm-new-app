@@ -1355,7 +1355,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'],'',row['oid'] || row['ORDER_ID'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
@@ -1858,7 +1858,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'],'',row['oid'] || row['ORDER_ID'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
