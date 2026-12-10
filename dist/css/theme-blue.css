@@ -533,6 +533,8 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
   .jm-ui .control-panel-card .row > div{ flex:1 1 auto; min-width:0; max-width:none; width:auto; padding:0; margin:0 !important; }
   .jm-ui .control-panel-card .row > div:last-child{ flex:0 0 auto; }
   .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:nowrap !important; overflow-x:auto; gap:8px !important; scrollbar-width:none; }
+  /* الفوتر الثابت (حقوق النشر) كان يغطي شريط الأزرار على الموبايل: يُخفى أثناء عرض أمر فقط */
+  .jm-ui:has(.control-panel-card) .main-footer{ display:none !important; }
 }
 
 /* ===== أزرار لوحة التحكم (موبايل وديسكتوب) ===== */
