@@ -49,9 +49,12 @@
 		(document.head || document.documentElement).appendChild(st);
 	})();
 
+	var baseSt = null;
+	function injectBase() { if (baseSt) return; baseSt = document.createElement('style'); baseSt.id = 'jm-base-css'; baseSt.textContent = css + '.swal2-popup:has(.spinner-border),.swal2-popup:has(.fa-spin){opacity:0!important}'; (document.head || document.documentElement).appendChild(baseSt); }
+	injectBase();
+
 	function build() {
 		if (root) return;
-		var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 		root = document.createElement('div'); root.id = 'jm3d';
 		root.innerHTML = '<div class="jmst"></div><div class="jmtx"></div><div class="jmcap"></div><div class="jmbar"><span></span></div>';
 		document.body.appendChild(root);
@@ -133,7 +136,7 @@
 		var was = false, patched = false, tm = null, swl = false, tbl = false;
 		function patchBusy() {
 			if (patched || !window.AppBusy) return; patched = true;
-			var os = AppBusy.show, oh = AppBusy.hide;
+			var os = AppBusy.show, oh = AppBusy.hide; if (AppBusy.count() > 0) api.show('جاري المعالجة...', 'busy');
 			AppBusy.show = function () { os.apply(this, arguments); if (!tm && !keys.busy) { tm = setTimeout(function () { tm = null; if (AppBusy.count() > 0) api.show('جاري المعالجة...', 'busy'); }, 250); } };
 			AppBusy.hide = function () { oh.apply(this, arguments); if (AppBusy.count() === 0) { if (tm) { clearTimeout(tm); tm = null; } api.hide('busy'); } };
 		}
@@ -154,6 +157,6 @@
 			for (var i = 0; i < els.length; i++) { if (els[i].getClientRects().length > 0) { vis = true; break; } }
 			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…', 'ov'); }
 			else if (!vis && was) { was = false; api.hide('ov'); }
-		}, 250);
+		}, 150);
 	});
 })();
