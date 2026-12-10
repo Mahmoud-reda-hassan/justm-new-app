@@ -669,3 +669,5 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
   .jm-ui .control-panel-card button.btn:not(.text-danger):not(.btn-back){ flex:1 1 auto; }
   .jm-ui .modern-order-container{ padding-bottom:130px; }
 }
+/* شريط الأزرار السفلي تحت القائمة الجانبية (1038) وطبقة تعتيمها (1037) */
+@media (max-width: 991.98px){ .jm-ui .control-panel-card{ z-index:1030 !important; } }
