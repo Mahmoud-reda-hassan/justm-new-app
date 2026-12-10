@@ -34,13 +34,20 @@
 
 	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
 	   حجمها يتبع حجم المؤشر الأصلي (em)، ولا يُحذف أي عنصر ولا تتغير أي دالة. */
-	var small = '@keyframes jmflip{0%{transform:perspective(170px) rotateY(0)}100%{transform:perspective(170px) rotateY(360deg)}}' +
-		'.fa-spin,.fa-pulse{display:inline-block;animation:jmflip 1.1s linear infinite!important}' +
-		'.fa-spin::before,.fa-pulse::before{content:""!important;display:inline-block;width:.85em;height:.85em;vertical-align:-.1em;border-radius:28%;background:linear-gradient(135deg,#6366f1,#7c3aed);box-shadow:0 0 8px rgba(99,102,241,.55)}' +
-		'.spinner-border,.spinner-grow{border:0!important;border-radius:28%!important;background:linear-gradient(135deg,#6366f1,#7c3aed)!important;opacity:1!important;box-shadow:0 0 10px rgba(99,102,241,.5);animation:jmflip 1.1s linear infinite!important}' +
-		'.swal2-loader{width:2.2em!important;height:2.2em!important;border:0!important;border-radius:28%!important;background:linear-gradient(135deg,#6366f1,#7c3aed)!important;box-shadow:0 0 14px rgba(99,102,241,.6);animation:jmflip 1.1s linear infinite!important}' +
+	var small = '@keyframes jmswing{0%,100%{transform:perspective(220px) rotateY(-34deg)}50%{transform:perspective(220px) rotateY(34deg)}}' +
+		'.fa-spin,.fa-pulse{display:inline-block;animation:jmswing 1.6s ease-in-out infinite!important;font-family:system-ui,"Segoe UI",Tahoma,sans-serif!important;font-weight:800!important;font-style:normal;line-height:1;white-space:nowrap}' +
+		'.fa-spin::before,.fa-pulse::before,.spinner-border::before,.spinner-grow::before{content:var(--jm-co,"M")!important;display:inline-block;font-family:inherit;font-weight:800;letter-spacing:.5px;background:linear-gradient(180deg,#c7d2fe 0%,#6366f1 55%,#4338ca 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #3730a3) drop-shadow(0 2px 0 #312e81) drop-shadow(0 3px 3px rgba(0,0,0,.28))}' +
+		'.fa-spin::before,.fa-pulse::before{font-size:.8em}' +
+		'.spinner-border,.spinner-grow{display:inline-block;width:auto!important;height:auto!important;border:0!important;background:none!important;box-shadow:none!important;opacity:1!important;font:800 1.15rem/1 system-ui,"Segoe UI",Tahoma,sans-serif;animation:jmswing 1.6s ease-in-out infinite!important;white-space:nowrap}' +
+		'.spinner-border-sm,.spinner-grow-sm{font-size:.8rem}' +
+		'.swal2-loader{width:2.2em!important;height:2.2em!important;border:0!important;border-radius:28%!important;background:linear-gradient(135deg,#6366f1,#7c3aed)!important;animation:jmswing 1.6s ease-in-out infinite!important}' +
 		'@media (prefers-reduced-motion:reduce){.fa-spin,.fa-pulse,.spinner-border,.spinner-grow,.swal2-loader{animation:none!important}}';
-	(function () { var st = document.createElement('style'); st.id = 'jm-spin-css'; st.textContent = small; (document.head || document.documentElement).appendChild(st); })();
+	(function () {
+		var sh = CO.length > 12 ? CO.split(/\s+/)[0] : CO;
+		var st = document.createElement('style'); st.id = 'jm-spin-css';
+		st.textContent = ':root{--jm-co:' + JSON.stringify(sh) + '}' + small;
+		(document.head || document.documentElement).appendChild(st);
+	})();
 
 	function build() {
 		if (root) return;
