@@ -96,6 +96,9 @@ const retryCount = 3;
 function updateDataTable(newData) {
     let table = $("#tbl").DataTable();
 	newData.sort((a, b) => Number(a.oid) - Number(b.oid));
+	// أوامر "أعد المحاولة": تُخفى على هذا المتصفح حتى موعدها ثم تظهر بلون مميز (انظر csSnz في custom.js)
+	let snzChanged = {};
+	if (window.csSnz && ptype == 1 && [1, 2, 3, 4, 13].indexOf(Number(Exists)) > -1) { let sr = csSnz.apply(newData); newData = sr.rows; snzChanged = sr.changed; csSnz.schedule(); }
     let existingData = table.rows().data().toArray();
     let newDataMap = new Map(newData.map(row => [row.oid, row]));
     let page = table.page(); // حفظ رقم الصفحة الحالية
@@ -110,6 +113,7 @@ function updateDataTable(newData) {
         return !existingRow || JSON.stringify(existingRow) !== JSON.stringify(newRow);
     });
 
+    if (Object.keys(snzChanged).length) { table.rows(function (i, d) { return snzChanged[Number(d.oid)]; }).invalidate(); } // إعادة رسم الصفوف التي تغيّر لونها
     if (filteredData.length > 0) {
         table.rows.add(filteredData).draw(false);
         table.page(page).draw(false); // العودة لنفس الصفحة بعد التحديث

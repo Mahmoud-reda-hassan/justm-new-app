@@ -155,15 +155,8 @@ class CS_Presence {
         return $p . "ORDER_ID NOT IN (SELECT ORDER_ID FROM crm_order_logs WHERE employee_type = 'admin' AND RESULT = 'call_later' AND NEXT_FOLLOW_UP > '" . date('Y-m-d H:i:s') . "')";
     }
 
-    /** عمود SQL: 1 لو الأمر رجع بعد انتهاء "أعد المحاولة" ولم يُتخذ فيه إجراء بعدها (آخر سجل له هو الإخفاء المنتهي) */
+    /** عمود SQL: 1 لو آخر سجل للأمر هو "أعد المحاولة" (لم يُتخذ فيه قرار بعدها). المتصفح هو من يقرر الإخفاء/اللون حسب الموعد المحلي */
     public static function backCol($alias = 'A') {
-        $now = date('Y-m-d H:i:s');
-        return "(SELECT 1 FROM crm_order_logs SB WHERE SB.ORDER_ID = $alias.ORDER_ID AND SB.employee_type = 'admin' AND SB.RESULT = 'call_later' AND SB.NEXT_FOLLOW_UP <= '$now' AND SB.id = (SELECT MAX(SB2.id) FROM crm_order_logs SB2 WHERE SB2.ORDER_ID = $alias.ORDER_ID) LIMIT 1)";
-    }
-
-    /** شرط يضمن وصول الأمر العائد من الإخفاء في التحديث السريع للقائمة رغم أنه لم يتغيّر */
-    public static function backSince($since) {
-        $now = date('Y-m-d H:i:s'); $since = str_replace("'", '', (string)$since);
-        return "ORDER_ID IN (SELECT ORDER_ID FROM crm_order_logs WHERE employee_type = 'admin' AND RESULT = 'call_later' AND NEXT_FOLLOW_UP > '$since' AND NEXT_FOLLOW_UP <= '$now')";
+        return "(SELECT 1 FROM crm_order_logs SB WHERE SB.ORDER_ID = $alias.ORDER_ID AND SB.employee_type = 'admin' AND SB.RESULT = 'call_later' AND SB.id = (SELECT MAX(SB2.id) FROM crm_order_logs SB2 WHERE SB2.ORDER_ID = $alias.ORDER_ID) LIMIT 1)";
     }
 }

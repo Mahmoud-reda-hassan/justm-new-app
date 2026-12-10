@@ -5,6 +5,58 @@
 document.addEventListener('DOMContentLoaded', function () {
       
 });
+/*==========================================
+*	إخفاء الأمر مؤقتًا ("أعد المحاولة بعد ..") على متصفح الموظف
+*	- التخزين في localStorage: { oid: {until, at} } ، ويُحذف بعد 24 ساعة من موعد الرجوع
+*	- قبل الموعد: الأمر لا يظهر في الجدول. بعد الموعد: يظهر بلون سماوي حتى يُتخذ فيه قرار
+*	- الخادم يسجّل الإخفاء فقط (crm_order_logs)، وعلامة SNOOZE_BACK = آخر سجل للأمر هو "إعادة محاولة"
+* ==========================================*/
+window.csSnz = (function () {
+	var KEY = 'csSnooze_v1', DAY = 86400000, timer = null;
+	function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+	function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+	function prune(o) { var n = Date.now(), ch = false; Object.keys(o).forEach(function (k) { if (!o[k] || !(o[k].until + DAY > n)) { delete o[k]; ch = true; } }); return ch; }
+	var api = {
+		add: function (oid, mins) { oid = Number(oid); if (!(oid > 0)) return; var o = load(); prune(o); var n = Date.now(); o[oid] = { until: n + Math.max(1, Number(mins) || 15) * 60000, at: n }; save(o);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) r.SNOOZE_SRV = 1; }); } catch (e) {} // الخادم سجّل الإخفاء الآن
+			api.schedule(); },
+		/** اتُّخذ قرار في الأمر: تُمسح علامته محليًا (وتُصفَّر في ذاكرة القائمة حتى لا تعود من قيمة الخادم القديمة) */
+		clear: function (oid) {
+			api.remove(oid); oid = Number(oid);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) { r.SNOOZE_SRV = 0; r.SNOOZE_BACK = 0; } }); } catch (e) {}
+			try { if ($.fn.dataTable.isDataTable('#tbl')) { var t = $('#tbl').DataTable(); t.rows(function (i, d) { return Number(d.oid) === oid; }).invalidate().draw(false); } } catch (e) {}
+		},
+		remove: function (oid) { var o = load(); if (o[Number(oid)]) { delete o[Number(oid)]; save(o); } },
+		count: function () { var o = load(); return Object.keys(o).length; },
+		/** يُطبَّق على كل بيانات القائمة: يحذف المخفي مؤقتًا، ويضع SNOOZE_BACK على العائد. يعيد {rows, changed} */
+		apply: function (rows) {
+			var o = load(), n = Date.now(), dirty = prune(o), changed = {}, out = [];
+			rows.forEach(function (r) {
+				var id = Number(r.oid), e = o[id];
+				if (r.SNOOZE_SRV === undefined) r.SNOOZE_SRV = r.SNOOZE_BACK ? 1 : 0; // قيمة الخادم الأصلية
+				var was = r.SNOOZE_BACK ? 1 : 0, now = 0;
+				if (e && e.until > n) return; // مخفي مؤقتًا
+				if (e) { if (r.SNOOZE_SRV) now = 1; else { delete o[id]; dirty = true; } } // عاد: ملوّن ما دام آخر سجل هو الإخفاء، وإلا اتخذ أحد فيه قرارًا فتُحذف العلامة
+				else if (r.SNOOZE_SRV) { o[id] = { until: n, at: n }; dirty = true; now = 1; } // ظهر على جهاز آخر وعليه إخفاء مسجَّل: نسجّله هنا ونلوّنه
+				r.SNOOZE_BACK = now; if (was !== now) changed[id] = 1;
+				out.push(r);
+			});
+			if (dirty) save(o);
+			return { rows: out, changed: changed };
+		},
+		/** مؤقت: عند حلول أقرب موعد يُعاد رسم الجدول فيظهر الأمر بلونه */
+		schedule: function () {
+			clearTimeout(timer); timer = null;
+			var o = load(), n = Date.now(), next = null;
+			Object.keys(o).forEach(function (k) { if (o[k].until > n && (next === null || o[k].until < next)) next = o[k].until; });
+			if (next === null) return;
+			timer = setTimeout(function () { api.refresh(); api.schedule(); }, Math.max(1000, Math.min(next - n + 500, 2147000000)));
+		},
+		refresh: function () { try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
+	};
+	document.addEventListener('visibilitychange', function () { if (!document.hidden) { api.refresh(); api.schedule(); } });
+	return api;
+})();
 // رقم التواصل الإضافي للأمر: يرجع HTML صغير (شارة "إضافي" + رابط اتصال) أو نص فارغ لو مفيش رقم
 window.telExtra = function (t2) {
 	t2 = String(t2 == null ? '' : t2).replace(/[^0-9+]/g, '');

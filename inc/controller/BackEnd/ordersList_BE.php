@@ -760,12 +760,7 @@ class ordersList_BE {
         $where = '';
         
         if(isset($request["last_update"])){
-            $snzDelta = '';
-            if (($request["CONTROL"] ?? '') === 'Orderlist' && in_array((int)($request["ex"] ?? 0), array(1,2,3,4,13), true)) {
-                require_once(__DIR__ . '/../../Classes/CS_Presence.php');
-                $snzDelta = ' OR ' . CS_Presence::backSince($request["last_update"]);
-            }
-            $globalwhere[] = "(LAST_UPDATE > '".$request["last_update"]."'" . $snzDelta . ")";
+            $globalwhere[] = "LAST_UPDATE > '".$request["last_update"]."'";
             $wq1[] = "LAST_UPDATE > '".$request["last_update"]."'";
             $wq2[] = "(A.LAST_UPDATE > '".$request['last_update']."' OR B.LAST_UPDATE > '".$request["last_update"]."')";
         }
@@ -786,11 +781,7 @@ class ordersList_BE {
                     } else if(isset($request["ex"]) && $request["ex"] > 0){
                         $globalwhere[] = 'ORDER_SUCCESS <=0';
                         $globalwhere[] = 'EXISTS_ID = '. $request["ex"] ;
-                        // أوامر "أعد المحاولة بعد 15 دقيقة" تختفي من قوائم التأكيد حتى موعدها
-                        if(in_array((int)$request["ex"], array(1,2,3,4,13), true)){
-                            require_once(__DIR__ . '/../../Classes/CS_Presence.php');
-                            $globalwhere[] = CS_Presence::snoozeWhere();
-                        }
+                        // الإخفاء المؤقت يتم على متصفح الموظف (localStorage)، والخادم يرسل علامة SNOOZE_BACK فقط
                         $globalhaving[] = '(CASE WHEN CUST_STAT = "FREEZE" THEN 1 ELSE 0 END) = 0';
                         $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. $request["ex"] ;
                         if(isset($request["sto_available"]) && $request["sto_available"]){

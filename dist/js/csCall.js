@@ -70,15 +70,15 @@
 	function finish(p, result, note, snooze, sec, mins) {
 		return post('CSCallLog', { oid: p.oid, result: result || '', sec: sec, note: note || '', snooze: snooze ? 1 : '', mins: mins || '' }).then(function (r) {
 			ls.d(PEND); ls.s(SEEN, String(Date.now()));
+			if (!snooze) { try { if (window.csSnz) csSnz.clear(p.oid); } catch (e) {} } // اتُّخذ قرار: تُمسح علامة الإخفاء/اللون من هذا المتصفح
 			if (!r || r[0] !== 's') { if (window.Swal) Swal.fire({ icon: 'error', text: (r && r[1]) || 'تعذّر تسجيل المكالمة', confirmButtonText: 'حسنًا' }); return false; }
 			return true;
 		});
 	}
 	function closeOrderView() { try { if ($('.DOV').is(':visible')) $('#btnback').trigger('click'); } catch (e) {} } // بعد التحويل/الإخفاء: الرجوع للقائمة لو شاشة عرض الأمر مفتوحة
 	function afterSnooze(oid, mins) {
-		try { if (typeof removeOrderFromTable === 'function') removeOrderFromTable(oid); if (typeof removeOrderFromMemory === 'function') removeOrderFromMemory(oid); } catch (e) {}
-		clearTimeout(window.__csSnoozeT);
-		window.__csSnoozeT = setTimeout(function () { try { if (typeof fetchOrders === 'function' && typeof Exists !== 'undefined') fetchOrders(); } catch (e) {} }, ((mins > 0 ? mins : (cfg && cfg.snooze) || 15)) * 60000 + 5000);
+		// الإخفاء على هذا المتصفح (localStorage) حتى الموعد، ثم يظهر الأمر بلون مميز — انظر csSnz في custom.js
+		try { if (window.csSnz) { csSnz.add(oid, mins); csSnz.refresh(); } } catch (e) {}
 	}
 	function transfer(p, t) {
 		var o = odata[p.oid], ord = {}; ord[p.oid] = { olup: o.olup, OExists: o.OExists };
