@@ -149,8 +149,8 @@ window.AdminAlerts = (function () {
 			list.forEach(function (x) {
 				var rows = (x.rows || []).map(function (r) {
 					var lk = link(r);
-					return '<div class="al-r' + (lk ? ' lk' : '') + '"' + (lk ? ' data-lk="' + esc(lk) + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'افتح الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
-						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (canView(r) ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
+					var cv = canView(r); return '<div class="al-r' + (lk || cv ? ' lk' : '') + '"' + (lk || cv ? ' data-lk="' + esc(lk || '') + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'عرض الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
+						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (cv ? '<button type="button" class="al-v" data-oid="' + (r.oid | 0) + '" data-so="' + esc(r.so) + '">عرض</button>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
 				}).join('');
 				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
 				h += '<div class="al-it ' + x.sev + '" data-k="' + esc(x.key) + '"><div class="al-top"><div class="al-ico"><i class="fas ' + (ICON[x.key] || 'fa-bell') + '"></i></div>' +
@@ -170,7 +170,8 @@ window.AdminAlerts = (function () {
 		$r.on('click.al', '.al-b.rf', function () { open(true); });
 		$r.on('click.al', '.al-v', function (e) { e.stopPropagation(); openOrder($(this).data('oid')); });
 		$r.on('click.al', '.al-r.lk', function () {
-			var lk = $(this).data('lk');
+			var lk = $(this).data('lk'), v = $(this).find('.al-v');
+			if (v.length) { openOrder(v.data('oid')); return; } // الضغط على صف الأمر يفتح الصندوق، وفتح صفحة الأوامر من داخله
 			Swal.close();
 			if (lk === 'inbox') { if (typeof loadSupportChat === 'function') loadSupportChat().then(function () { window.SupportChat && SupportChat.openInbox(); }); }
 			else { window.location.href = lk; }
@@ -195,7 +196,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210m'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210n'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });

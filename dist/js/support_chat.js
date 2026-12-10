@@ -222,7 +222,7 @@ window.SupportChat = (function () {
         tourP = tourP || new Promise(res => {
             if (window.scTour) return res(true);
             const sc = document.createElement('script');
-            sc.src = '/dist/js/supportTour.js?v=20261210m'; sc.onload = () => res(true); sc.onerror = () => res(false);
+            sc.src = '/dist/js/supportTour.js?v=20261210n'; sc.onload = () => res(true); sc.onerror = () => res(false);
             document.head.appendChild(sc);
         });
         tourP.then(ok => { if (ok && window.scTour) window.scTour(name, host); });
