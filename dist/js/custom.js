@@ -54,17 +54,18 @@ window.csSnz = (function () {
 		},
 		/** حالة صف واحد: مخفي مؤقتًا؟ (يُستخدم في الجدول بوضع "من الخادم" حيث لا يمكن حذف الصف من البيانات) */
 		hidden: function (oid) { var e = load()[Number(oid)]; return !!(e && e.until > Date.now()); },
-		/** وضع الخادم: يخفي/يُظهر صفوف الصفحة الحالية دون إعادة طلب */
+		/** بعد كل رسم للجدول (أي وضع): يدوّر على صفوف الصفحة ويخفي المؤقت إخفاؤه ويلوّن العائد */
 		sweep: function () {
 			try {
 				if (!$.fn.dataTable.isDataTable('#tbl')) return;
-				var t = $('#tbl').DataTable(); if (!t.settings()[0].oFeatures.bServerSide) return;
+				if (typeof Exists === 'undefined' || [1, 2, 3, 4, 13].indexOf(Number(Exists)) < 0) return; var t = $('#tbl').DataTable();
 				t.rows().every(function () { var d = this.data(), n = this.node(); if (!n || !d) return; var e = load()[Number(d.oid)]; $(n).toggle(!api.hidden(d.oid)).toggleClass('jm-snz-back', !!(d.SNOOZE_BACK || (e && e.until <= Date.now()))); });
 			} catch (e) {}
 		},
 		refresh: function () { api.sweep(); try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
 	};
 	document.addEventListener('visibilitychange', function () { if (!document.hidden) { api.refresh(); api.schedule(); } });
+	$(document).on('draw.dt', '#tbl', function () { api.sweep(); }); // بعد عرض الجدول للبيانات
 	return api;
 })();
 // رقم التواصل الإضافي للأمر: يرجع HTML صغير (شارة "إضافي" + رابط اتصال) أو نص فارغ لو مفيش رقم
