@@ -8,6 +8,10 @@
 class Admin_Alerts {
     private $conn;
     private $now;
+    private $exists = null;      // null = كل الحالات (صلاحية ex0)، وإلا قائمة EXISTS_ID المسموحة
+    private $storeId = null;     // مخزن بيع الفرع (نفس تقييد قوائم الأوامر)؛ null = لا بنود أوامر
+    private $canStock = false;   // صلاحية تقرير الأصناف الحرجة
+    private $canSupport = true;  // كصندوق التذاكر (للإدارة)
 
     // حدود زمنية (قابلة للتعديل من هنا فقط)
     const CONFIRM_HOURS  = 24;  // أمر قيد التأكيد أقدم من
@@ -17,7 +21,51 @@ class Admin_Alerts {
     const SUPPORT_LATE_M = 30;  // انتظار تذكرة الدعم بالدقائق
     const SAMPLE         = 5;   // عدد الأسطر المعروضة لكل بند
 
-    public function __construct($db) { $this->conn = $db; }
+    public function __construct($db, array $scope = array()) {
+        $this->conn = $db;
+        if (array_key_exists('exists', $scope))  $this->exists = $scope['exists'] === null ? null : array_values(array_map('intval', $scope['exists']));
+        if (array_key_exists('storeId', $scope)) $this->storeId = $scope['storeId'] === null ? null : (int)$scope['storeId'];
+        if (isset($scope['stock']))   $this->canStock = (bool)$scope['stock'];
+        if (isset($scope['support'])) $this->canSupport = (bool)$scope['support'];
+    }
+
+    /** يبني النطاق من جلسة المستخدم: صلاحيات القوائم + فرعه + صلاحية الأصناف الحرجة (نفس قواعد قوائم الأوامر) */
+    public static function fromSession($db) {
+        $us = (isset($_SESSION['USER_SCRIPT']) && is_string($_SESSION['USER_SCRIPT'])) ? @unserialize($_SESSION['USER_SCRIPT'], array('allowed_classes' => false)) : null;
+        $adm = (is_array($us) && isset($us['Admin']) && is_array($us['Admin'])) ? $us['Admin'] : array();
+        $yes = function ($key, $act) use ($adm) { return isset($adm[$key][$act]) && ($adm[$key][$act] === true || $adm[$key][$act] === 'true' || $adm[$key][$act] === 1 || $adm[$key][$act] === '1'); };
+        // ex0 = قائمة كل الأوامر (بدون تقييد حالة)
+        $exists = null;
+        if (!$yes('orderlist_ex0', 'View_order_list')) {
+            $exists = array();
+            foreach ($adm as $k => $v) {
+                if (preg_match('/^orderlist_ex(\d+)$/', $k, $m) && (int)$m[1] > 0 && $yes($k, 'View_order_list')) {
+                    $exists[] = (int)$m[1];
+                    if ((int)$m[1] === 6) $exists[] = 13; // قائمة 6 تعرض الحالتين 6 و13
+                } elseif (preg_match('/^orderlist_os(\d+)$/', $k, $m) && $yes($k, 'View_order_list')) {
+                    $exists[] = -(int)$m[1];
+                }
+            }
+        }
+        $storeId = null;
+        try {
+            $st = $db->prepare("SELECT STO_ID FROM stores WHERE STTY_ID = 2 AND BRANCH_ID = ? LIMIT 1");
+            $st->execute(array((int)($_SESSION['BRANCH_ID'] ?? 0)));
+            $v = $st->fetchColumn();
+            $storeId = $v === false ? null : (int)$v;
+        } catch (Throwable $e) { $storeId = null; }
+        return new self($db, array('exists' => $exists, 'storeId' => $storeId, 'stock' => $yes('CriticalItemsReport', 'view'), 'support' => true));
+    }
+
+    /** هل يُسمح بأي بند أوامر؟ (فرع المستخدم له مخزن بيع، وعنده صلاحية قائمة واحدة على الأقل) */
+    private function ordersAllowed() { return $this->storeId !== null && ($this->exists === null || count($this->exists) > 0); }
+
+    /** تقييد الأوامر بالفرع وبالحالات المسموحة: [SQL, معاملات] */
+    private function scope() {
+        $sql = ' AND o.STO_ID = ?'; $p = array($this->storeId);
+        if ($this->exists !== null) $sql .= ' AND o.EXISTS_ID IN (' . implode(',', $this->exists) . ')';
+        return array($sql, $p);
+    }
 
     private function dbNow() {
         foreach (array("SELECT NOW()", "SELECT datetime('now')") as $q) {
@@ -37,6 +85,9 @@ class Admin_Alerts {
 
     /** بند مبني على جدول الأوامر */
     private function ordersItem($key, $group, $sev, $title, $where, $params, $orderBy, $ageExpr, $hint = '') {
+        if (!$this->ordersAllowed()) return null;
+        list($sc, $sp) = $this->scope();
+        $where .= $sc; $params = array_merge($params, $sp);
         $st = $this->conn->prepare("SELECT COUNT(*) FROM orders o WHERE $where");
         $st->execute($params);
         $count = (int)$st->fetchColumn();
@@ -66,6 +117,7 @@ class Admin_Alerts {
 
         // ---- تذاكر الدعم ----
         $this->run($items, function () {
+            if (!$this->canSupport) return null;
             $cs = new Order_Service_Case($this->conn);
             $rows = $cs->inbox()['rows'];
             $late = 0; $unread = 0; $sample = array();
@@ -102,10 +154,11 @@ class Admin_Alerts {
             $age = 'COALESCE(o.ATTEMPT_STARTED_AT, o.SHIPPING_DATE, o.LAST_UPDATE)';
             $it = $this->ordersItem('slowship', 'urgent', 'mid', 'شحن متأخر (أكثر من ' . self::SHIP_DAYS . ' أيام)',
                 "o.ORDER_STATUS = 2 AND $open AND o.DELIVERY_ID > 0 AND $age < ?", array($cut), "$age ASC", $age);
-            if ($it['count'] > 0) { // أكثر المناديب تأخرًا
+            if ($it && $it['count'] > 0) { // أكثر المناديب تأخرًا
+                list($sc, $sp) = $this->scope();
                 $st = $this->conn->prepare("SELECT u.FORENAME, u.LASTNAME, COUNT(*) AS C FROM orders o LEFT JOIN users u ON u.USER_ID = o.DELIVERY_ID
-                    WHERE o.ORDER_STATUS = 2 AND $open AND o.DELIVERY_ID > 0 AND $age < ? GROUP BY o.DELIVERY_ID, u.FORENAME, u.LASTNAME ORDER BY C DESC LIMIT 3");
-                $st->execute(array($cut));
+                    WHERE o.ORDER_STATUS = 2 AND $open AND o.DELIVERY_ID > 0 AND $age < ?$sc GROUP BY o.DELIVERY_ID, u.FORENAME, u.LASTNAME ORDER BY C DESC LIMIT 3");
+                $st->execute(array_merge(array($cut), $sp));
                 $p = array();
                 foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $p[] = $this->txt(trim($r['FORENAME'] . ' ' . $r['LASTNAME']), 30) . ' (' . (int)$r['C'] . ')';
                 $it['hint'] = $p ? 'أكثرهم: ' . implode(' · ', $p) : '';
@@ -115,8 +168,9 @@ class Admin_Alerts {
 
         // ---- نفاد المخزون / أقل من الحد الأدنى (للمخازن التي تُصرف منها أوامر البيع) ----
         $this->run($items, function () {
+            if (!$this->canStock || $this->storeId === null) return null;
             $base = "FROM stores_product sp JOIN product_codes pc ON pc.PRO_CODE = sp.PRO_CODE JOIN products p ON p.PRO_ID = pc.PRODUCT_ID
-                     JOIN stores s ON s.STO_ID = sp.STO_ID WHERE sp.STO_ID IN (SELECT DISTINCT STO_ID FROM orders)";
+                     JOIN stores s ON s.STO_ID = sp.STO_ID WHERE sp.STO_ID = " . (int)$this->storeId;
             $res = array();
             foreach (array('out' => "AND sp.STO_QTY <= 0", 'low' => "AND sp.STO_QTY > 0 AND pc.CODE_MIN_STOCK > 0 AND sp.STO_QTY <= pc.CODE_MIN_STOCK") as $k => $cond) {
                 $st = $this->conn->prepare("SELECT COUNT(*) $base $cond"); $st->execute(); $c = (int)$st->fetchColumn();
@@ -139,16 +193,18 @@ class Admin_Alerts {
 
         // ---- نقص يعطّل أوامر قيد التأكيد ----
         $this->run($items, function () use ($open) {
+            if (!$this->canStock || !$this->ordersAllowed()) return null;
+            list($sc, $sp) = $this->scope();
             $st = $this->conn->prepare("SELECT x.PRO_CODE, x.D, COALESCE(sp.STO_QTY, 0) AS Q, p.PRO_NAME, s.STO_NAME, x.N
                 FROM (SELECT o.STO_ID, op.PRO_CODE, SUM(op.QTY) AS D, COUNT(DISTINCT o.ORDER_ID) AS N
                       FROM orders o JOIN order_product op ON op.ORDER_ID = o.ORDER_ID
-                      WHERE o.ORDER_STATUS = 0 AND $open GROUP BY o.STO_ID, op.PRO_CODE) x
+                      WHERE o.ORDER_STATUS = 0 AND $open$sc GROUP BY o.STO_ID, op.PRO_CODE) x
                 LEFT JOIN stores_product sp ON sp.STO_ID = x.STO_ID AND sp.PRO_CODE = x.PRO_CODE
                 LEFT JOIN product_codes pc ON pc.PRO_CODE = x.PRO_CODE
                 LEFT JOIN products p ON p.PRO_ID = pc.PRODUCT_ID
                 LEFT JOIN stores s ON s.STO_ID = x.STO_ID
                 WHERE x.D > COALESCE(sp.STO_QTY, 0) ORDER BY (x.D - COALESCE(sp.STO_QTY, 0)) DESC LIMIT 200");
-            $st->execute();
+            $st->execute($sp);
             $all = $st->fetchAll(PDO::FETCH_ASSOC);
             $rows = array();
             foreach (array_slice($all, 0, self::SAMPLE) as $r) {
@@ -181,9 +237,10 @@ class Admin_Alerts {
             $w = "o.ORDER_STATUS IN (5,6,7) AND o.LAST_UPDATE >= ?";
             $p = array($this->ago(self::EVENT_HOURS * 3600));
             $it = $this->ordersItem('events', 'events', 'info', 'مرفوض أو مرتجع خلال آخر ' . self::EVENT_HOURS . ' ساعة', $w, $p, 'o.LAST_UPDATE DESC', 'o.LAST_UPDATE');
-            if ($it['count'] > 0) {
-                $st = $this->conn->prepare("SELECT o.ORDER_STATUS, COUNT(*) AS C FROM orders o WHERE $w GROUP BY o.ORDER_STATUS");
-                $st->execute($p);
+            if ($it && $it['count'] > 0) {
+                list($sc, $sp) = $this->scope();
+                $st = $this->conn->prepare("SELECT o.ORDER_STATUS, COUNT(*) AS C FROM orders o WHERE $w$sc GROUP BY o.ORDER_STATUS");
+                $st->execute(array_merge($p, $sp));
                 $nm = array(5 => 'مرفوض', 6 => 'مرتجع', 7 => 'مرتجع جزئي'); $h = array();
                 foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $h[] = $nm[(int)$r['ORDER_STATUS']] . ' ' . (int)$r['C'];
                 $it['hint'] = implode(' · ', $h);

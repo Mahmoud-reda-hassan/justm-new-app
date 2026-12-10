@@ -1635,7 +1635,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		}
 		// ---- مركز تنبيهات الإدارة (زر الجرس): قراءة فقط ----
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlerts') {
-			$al = new Admin_Alerts($db);
+			$al = Admin_Alerts::fromSession($db);
 			ResponseData(['s', $al->summary()]);
 			exit;
 		}
