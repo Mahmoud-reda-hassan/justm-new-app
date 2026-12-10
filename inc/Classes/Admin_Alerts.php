@@ -96,7 +96,7 @@ class Admin_Alerts {
             $st = $this->conn->prepare("SELECT o.SUB_ORDER_ID, o.EXISTS_ID, $ageExpr AS T FROM orders o WHERE $where ORDER BY $orderBy LIMIT " . self::SAMPLE);
             $st->execute($params);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
+                $rows[] = array('a' => 'أمر #' . $this->txt($r['SUB_ORDER_ID'], 30), 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'm' => $this->minsSince($r['T']), 'ex' => (int)$r['EXISTS_ID']);
             }
         }
         return array('key' => $key, 'group' => $group, 'sev' => $sev, 'title' => $title, 'count' => $count, 'hint' => $hint, 'rows' => $rows);

@@ -376,12 +376,36 @@
 		openSheet('فلتر المنتج', $('<div class="oj-empty"></div>').text('فلتر المنتج متاح في الشاشات اللي بتحمّل الأوامر بالصفحات (البحث من السيرفر)، وغير متاح في هذه الشاشة حاليًا.'));
 	}
 
+	/* ---------- فتح أمر محدد من رابط (?open=رقم_الأمر) — مثلًا من مركز التنبيهات ----------
+	   يبحث برقم الأمر ثم يضغط زر "عرض" الموجود أصلًا في الصف، فتُطبَّق نفس صلاحيات العرض المعتادة. لا يغيّر أي بيانات. */
+	function autoOpen() {
+		var m = /[?&]open=([0-9A-Za-z\-]{3,30})(?:&|$)/.exec(location.search);
+		if (!m) return;
+		var no = m[1];
+		try { history.replaceState(null, '', location.href.replace(/([?&])open=[^&]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) {}
+		state.type = 'order'; state.text = no;
+		$('#oj-q').val(no); refreshSearchBox(); applySearch();
+		var n = 0, t = setInterval(function () {
+			n++;
+			if ($('.table-overlay1').is(':visible')) return;
+			var $row = $('#tbl tbody tr').filter(function () { return $(this).text().indexOf(no) > -1; }).first();
+			var $b = $row.find('[id="btnOview"]').first();
+			if ($b.length) {
+				clearInterval(t);
+				$b.trigger('click');
+			} else if (n > 40) {
+				clearInterval(t);
+				try { Toast_fire(['w', 'لم أجد الأمر #' + no + ' في هذه القائمة (ربما تغيّرت حالته)']); } catch (e) {}
+			}
+		}, 300);
+	}
+
 	// الداتا تيبل بتتهيّأ بعد تحميل الصفحة؛ ننتظر لحد ما تجهز
 	var tries = 0, iv = setInterval(function () {
 		tries++;
 		try {
 			if ($.fn.dataTable && $.fn.dataTable.isDataTable('#tbl') && $('#tbl').closest('.dt-container').length) {
-				if (build()) clearInterval(iv);
+				if (build()) { clearInterval(iv); autoOpen(); }
 			}
 		} catch (e) { /* نكمل المحاولة */ }
 		if (tries > 100) clearInterval(iv);

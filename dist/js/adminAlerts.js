@@ -47,13 +47,18 @@ window.AdminAlerts = (function () {
 	'@media (max-width:640px){.al-popup{width:calc(100vw - 20px)!important}}';
 
 	function fmt(m) { if (m == null) return ''; return m < 1 ? 'الآن' : m < 60 ? 'منذ ' + m + ' د' : m < 1440 ? 'منذ ' + Math.floor(m / 60) + ' س' : 'منذ ' + Math.floor(m / 1440) + ' يوم'; }
-	function canView(ex) {
-		try { return userlogin_data.uScript.Admin['orderlist_ex' + ex].View_order_list === 'true'; } catch (e) { return false; }
+	function perm(ex, act) {
+		try { return userlogin_data.uScript.Admin['orderlist_ex' + ex][act] === 'true'; } catch (e) { return false; }
 	}
+	// رابط فتح الأمر نفسه: يلزم صلاحية عرض القائمة وعرض الأمر؛ وإلا نجرّب قائمة كل الأوامر (ex0) لو مسموحة. وإلا بلا رابط.
 	function link(r) {
 		if (r.act === 'inbox') return 'inbox';
-		if (r.ex != null && TY[r.ex] != null && canView(r.ex)) return '?Go=Orderlist&ty=' + TY[r.ex] + '&ex=' + r.ex;
-		return null;
+		if (r.so == null || r.so === '') return null;
+		var ex = null;
+		if (TY[r.ex] != null && perm(r.ex, 'View_order_list') && perm(r.ex, 'View_order')) ex = r.ex;
+		else if (perm(0, 'View_order_list') && perm(0, 'View_order')) ex = 0;
+		if (ex === null) return null;
+		return '?Go=Orderlist&ty=' + TY[ex] + '&ex=' + ex + '&open=' + encodeURIComponent(r.so);
 	}
 
 	function fetchSummary() {
@@ -75,7 +80,7 @@ window.AdminAlerts = (function () {
 			list.forEach(function (x) {
 				var rows = (x.rows || []).map(function (r) {
 					var lk = link(r);
-					return '<div class="al-r' + (lk ? ' lk' : '') + '"' + (lk ? ' data-lk="' + esc(lk) + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
+					return '<div class="al-r' + (lk ? ' lk' : '') + '"' + (lk ? ' data-lk="' + esc(lk) + '" title="' + (lk === 'inbox' ? 'افتح صندوق التذاكر' : 'افتح الأمر') + '"' : '') + '><b>' + esc(r.a) + (r.b ? '<small>' + esc(r.b) + '</small>' : '') + '</b>' +
 						(r.m != null ? '<em>' + fmt(r.m) + '</em>' : '') + (lk ? '<i class="fas fa-chevron-left"></i>' : '') + '</div>';
 				}).join('');
 				var more = x.count > (x.rows || []).length ? '<div class="al-more">يعرض أول ' + x.rows.length + ' من ' + x.count + '</div>' : '';
@@ -120,7 +125,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210j'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210k'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
