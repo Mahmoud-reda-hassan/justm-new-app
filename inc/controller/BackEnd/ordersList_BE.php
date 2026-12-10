@@ -1473,6 +1473,7 @@ class ordersList_BE {
                 'EXISTS_NAME' => $record['EXISTS_NAME'],
                 'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
                 'COLOR_CLASS' => $record["COLOR_CLASS"],
+                'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
                 'STA_NAME' => $record['STA_NAME'],
                 'SUCCESS_STAT' => $record['SUCCESS_STAT'],
                 'CLIENT_NAME' => $record['CLIENT_NAME'],
