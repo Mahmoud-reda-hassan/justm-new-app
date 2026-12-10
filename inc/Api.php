@@ -1642,7 +1642,8 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		// ---- نافذة "عرض" الأمر من لوحة التنبيهات (قراءة فقط) ----
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlertOrder') {
 			$al = Admin_Alerts::fromSession($db);
-			$d  = $al->orderDetail($_GET['oid'] ?? 0);
+			try { $d = $al->orderDetail($_GET['oid'] ?? 0); }
+			catch (Throwable $e) { error_log('AdminAlertOrder: ' . $e->getMessage()); ResponseData(['e', 'تعذّر تحميل بيانات الأمر']); exit; }
 			ResponseData($d ? ['s', $d] : ['e', 'الأمر غير متاح لك أو لم يعد في نطاقك']);
 			exit;
 		}

@@ -136,8 +136,12 @@ class Admin_Alerts {
         $oid = (int)$oid;
         if ($oid <= 0 || !$this->ordersAllowed()) return null;
         list($sc, $sp) = $this->scope();
-        $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.ORDER_STATUS, o.EXISTS_ID, o.ORDER_SUCCESS, o.PRINT, o.DATE_CREATED, o.DELIVERY_DATE,
-                o.SHIPPING_DATE, o.DELIVERED_DATE, o.SHIPPING_VAL, o.ADDRESS, o.TELEPHONE, o.TELEPHONE2, o.COMMENT, o.LAST_UPDATE,
+        // TELEPHONE2 عمود من ترقية (PHASE1K) قد لا تكون مطبّقة بعد على كل قواعد البيانات: نجرّب به ثم بدونه
+        $o = false; $ok2 = false;
+        foreach (array('o.TELEPHONE2', 'NULL') as $t2) {
+          try {
+            $st = $this->conn->prepare("SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.ORDER_STATUS, o.EXISTS_ID, o.ORDER_SUCCESS, o.PRINT, o.DATE_CREATED, o.DELIVERY_DATE,
+                o.SHIPPING_DATE, o.DELIVERED_DATE, o.SHIPPING_VAL, o.ADDRESS, o.TELEPHONE, $t2 AS TELEPHONE2, o.COMMENT, o.LAST_UPDATE,
                 s.STA_NAME, e.EXISTS_NAME, c.CLIENT_NAME, ci.CI_NAME, cu.FORENAME AS CF, cu.LASTNAME AS CL, bu.FORENAME AS BF, bu.LASTNAME AS BL
             FROM orders o
             LEFT JOIN order_statuse s ON s.STA_ID = o.ORDER_STATUS
@@ -149,7 +153,10 @@ class Admin_Alerts {
             LEFT JOIN users bu ON bu.USER_ID = o.ORDER_BY
             WHERE o.ORDER_ID = ?$sc LIMIT 1");
         $st->execute(array_merge(array($oid), $sp));
-        $o = $st->fetch(PDO::FETCH_ASSOC);
+            $o = $st->fetch(PDO::FETCH_ASSOC); $ok2 = true; break;
+          } catch (Throwable $e) { if ($t2 === 'NULL') throw $e; }
+        }
+
         if (!$o || !$this->canViewOrder($o['EXISTS_ID'])) return null;
 
         // المنتجات (بدون أي أسعار تكلفة)
