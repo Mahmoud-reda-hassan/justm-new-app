@@ -50,7 +50,7 @@
 	})();
 
 	var baseSt = null;
-	function injectBase() { if (baseSt) return; baseSt = document.createElement('style'); baseSt.id = 'jm-base-css'; baseSt.textContent = css + '.swal2-popup:has(.spinner-border),.swal2-popup:has(.fa-spin){opacity:0!important}'; (document.head || document.documentElement).appendChild(baseSt); }
+	function injectBase() { if (baseSt) return; baseSt = document.createElement('style'); baseSt.id = 'jm-base-css'; baseSt.textContent = css; (document.head || document.documentElement).appendChild(baseSt); }
 	injectBase();
 
 	function build() {
@@ -153,7 +153,11 @@
 			patchBusy();
 			var nowT = Date.now(); for (var kk in keys) { if (kk !== 'prev' && nowT - keys[kk] > 45000) { delete keys[kk]; } } if (root && shown && !nk()) { shown = false; root.style.display = 'none'; }
 			/* نوافذ SweetAlert في حالة تحميل (showLoading أو مؤشر دوران داخلها): تُخفى ويظهر jmLoader بنص النافذة */
-			var pop = document.querySelector('.swal2-popup'), ld = !!(pop && (pop.classList.contains('swal2-loading') || pop.querySelector('.spinner-border, .fa-spin')) && getComputedStyle(pop.parentNode).display !== 'none');
+			var pop = document.querySelector('.swal2-popup'), ld = false;
+			if (pop && getComputedStyle(pop.parentNode).display !== 'none') {
+				ld = pop.classList.contains('swal2-loading');
+				if (!ld) { var sp = pop.querySelectorAll('.spinner-border, .spinner-grow, .fa-spin'); for (var z = 0; z < sp.length; z++) { if (!sp[z].closest('button, .btn, a, td, th, li, input, label, .swal2-actions') && !/-sm\b/.test(sp[z].className)) { ld = true; break; } } }
+			}
 			if (ld) {
 				pop.classList.add('jm-ld');
 				var h = pop.querySelector('.swal2-html-container'), tt = pop.querySelector('.swal2-title');
