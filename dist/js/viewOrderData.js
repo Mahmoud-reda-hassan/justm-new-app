@@ -51,6 +51,19 @@ function displayOrderWithAnimation(html, statusId) {
     $('.DOV').html(html).hide().fadeIn(500);
     $('.DOL, .DCU').hide();
     if (window.ovTourInit) window.ovTourInit(); // جولة شرح الشاشة أول مرة + زر ؟
+    // تشخيص مؤقت: لو شريط الأزرار السفلي غير ظاهر يُعرض سبب ذلك (لا يظهر إن كان الشريط سليمًا)
+    setTimeout(function () {
+        try {
+            var el = document.querySelector('.control-panel-card'), msg = '';
+            if (!el) msg = 'الشريط غير موجود في الصفحة (0)';
+            else {
+                var cs = getComputedStyle(el), r = el.getBoundingClientRect(), bad = '', n = el.parentElement;
+                while (n && n !== document.documentElement) { var c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || c.transform !== 'none' || c.filter !== 'none') bad += ' [' + (n.id || n.className || n.tagName).toString().slice(0, 25) + ' d:' + c.display + ' o:' + c.opacity + ' t:' + (c.transform !== 'none' ? 'Y' : 'N') + ']'; n = n.parentElement; }
+                if (cs.display === 'none' || cs.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight + 2 || r.height < 5 || bad) msg = 'الشريط موجود لكن مخفي: pos=' + cs.position + ' top=' + Math.round(r.top) + ' h=' + Math.round(r.height) + ' vh=' + innerHeight + ' jm=' + document.body.classList.contains('jm-ui') + bad;
+            }
+            if (msg) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:8px;font:12px/1.5 sans-serif;direction:rtl'; d.textContent = 'تشخيص: ' + msg; d.onclick = function () { d.remove(); }; document.body.appendChild(d); }
+        } catch (e) {}
+    }, 1200);
     
     if (parseInt(statusId) < 3) {
         $('.hidecol').hide();
