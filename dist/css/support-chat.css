@@ -137,3 +137,10 @@
 }
 .sc-popup.sc-inbox-popup{background:transparent!important;box-shadow:none}
 .sc-inbox-popup .sc-inbox{border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(30,27,75,.35)}
+/* موضع زر الإغلاق: داخل الهيدر على نفس سطر العنوان */
+.sc-inbox-popup .swal2-close{top:14px!important;inset-inline-end:14px!important;inset-inline-start:auto!important;width:30px;height:30px;font-size:20px;line-height:28px;margin:0}
+.sc-inbox-popup .sc-ihd1{padding-inline-end:0;padding-inline-start:0;min-height:30px}
+.sc-inbox-popup .swal2-close{display:none!important}
+.sc-ihd1{position:relative}
+.sc-ihd1 .sc-x{margin-inline-start:auto;width:30px;height:30px;border:0;border-radius:50%;background:#fff;color:#4338ca;font-size:22px;line-height:28px;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.25);flex:none}
+.sc-ihd1 .sc-x:hover{color:#dc2626}
