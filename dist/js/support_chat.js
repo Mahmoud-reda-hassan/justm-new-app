@@ -77,6 +77,7 @@ window.SupportChat = (function () {
         const contact = Object.values(res.contact || {}).find(c => String(c.OS_ID) === String(osid)) || {};
         const closed = Number(first.OS_STATUSE != null ? first.OS_STATUSE : contact.OS_STATUSE) === 1;
         $root.find('.sc-title').text(`الدعم الفني — تذكرة #${osid}`);
+        if (!$root.find('.sc-r1 .sc-x').length) $root.find('.sc-r1').append('<button type="button" class="sc-x" aria-label="إغلاق" onclick="Swal.close()">&times;</button>');
         $root.find('.sc-chips').html(
             (first.SUB_ORDER_ID ? `<span class="sc-chip">أمر #${esc(first.SUB_ORDER_ID)}</span>` : '') +
             ((first.OST_TYPE || contact.OST_TYPE) ? `<span class="sc-chip">${esc(first.OST_TYPE || contact.OST_TYPE)}</span>` : '') +

@@ -144,3 +144,58 @@
 .sc-ihd1{position:relative}
 .sc-ihd1 .sc-x{margin-inline-start:auto;width:30px;height:30px;border:0;border-radius:50%;background:#fff;color:#4338ca;font-size:22px;line-height:28px;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.25);flex:none}
 .sc-ihd1 .sc-x:hover{color:#dc2626}
+
+/* ===== نافذة المحادثة — التصميم الجديد (نيلي/بنفسجي) ===== */
+.sc-wrap{background:#f1f5f9}
+.sc-wrap .sc-hd{background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:14px 14px 12px}
+.sc-title{font-size:16px;font-weight:800}
+.sc-r1{gap:8px}
+.sc-hbtn{background:rgba(255,255,255,.2)!important;border-radius:12px!important;padding:5px 11px!important}
+.sc-hbtn .badge{background:#fff;color:#4338ca}
+.sc-chips{margin-top:10px}
+.sc-chip{background:rgba(255,255,255,.2);color:#fff;font-weight:600;padding:4px 11px}
+.sc-chip.open{background:#fff;color:#b45309}.sc-chip.closed{background:#dcfce7;color:#15803d}
+.sc-r1 .sc-x{width:30px;height:30px;border:0;border-radius:50%;background:#fff;color:#4338ca;font-size:22px;line-height:28px;padding:0;cursor:pointer;flex:none;box-shadow:0 2px 8px rgba(15,23,42,.25)}
+.sc-r1 .sc-x:hover{color:#dc2626}
+.sc-popup:not(.sc-inbox-popup) .swal2-close{display:none!important}
+.sc-wrap .sc-body{background:#f1f5f9;padding:14px 12px;gap:8px}
+.sc-day span{background:#e0e7ff;color:#4338ca;font-weight:600;padding:3px 14px}
+.sc-msg{border-radius:18px;padding:8px 13px 5px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.sc-row.me .sc-msg{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-bottom-right-radius:5px}
+.sc-row.ot .sc-msg{background:#fff;color:#1e293b;border:1px solid #e8edf5;border-bottom-left-radius:5px}
+.sc-who{color:#4f46e5}.sc-tick.rd{color:#bbf7d0}
+.sc-int{background:#fffbeb;border:1px dashed #f59e0b;border-radius:16px;color:#78350f}
+.sc-card{border:1px solid #e8edf5;border-radius:18px;box-shadow:0 3px 10px rgba(79,70,229,.1)}
+.sc-ch{background:#eef2ff;border-bottom:1px solid #e0e7ff;color:#3730a3;padding:9px 12px}
+.sc-ch small{color:#6366f1}
+.sc-kv b{color:#64748b}
+.sc-dot{background:#6366f1}.sc-dot.g{background:#22c55e}
+.sc-dec .sc-dh{padding:10px 12px}
+.sc-wrap .sc-ft{background:#fff;border-top:0;box-shadow:0 -6px 18px rgba(15,23,42,.06);padding:10px 12px 12px}
+.sc-seg{background:#eef2ff;border-radius:14px}
+.sc-seg span{color:#6366f1;font-weight:600;border-radius:11px}
+.sc-seg span.on{background:#fff;color:#4338ca;box-shadow:0 2px 6px rgba(79,70,229,.2)}
+.sc-seg span[data-mode=note].on{background:#fef3c7;color:#b45309}
+.sc-qk span{border-radius:12px;border-color:#e0e7ff;background:#f5f7ff;color:#4338ca;font-weight:600;padding:6px 12px}
+.sc-qk span:nth-child(1){border-color:#bbf7d0;background:#f0fdf4;color:#15803d}.sc-qk .r{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+.sc-confirm{background:#eef2ff;border-color:#c7d2fe;border-radius:14px}
+.sc-confirm .ok{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px}.sc-confirm .no{background:#e2e8f0;border-radius:10px}
+.sc-compose .inmsgtext{border:1.5px solid #e0e7ff;border-radius:16px;background:#f8faff;height:44px}
+.sc-compose .inmsgtext:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15);outline:0}
+.sc-compose.note .inmsgtext{background:#fffbeb;border-color:#f59e0b}
+.sc-send,.sc-plus{width:44px;height:44px;border-radius:14px}
+.sc-send{background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 4px 10px rgba(22,163,74,.3)}
+.sc-plus{background:#eef2ff;color:#4f46e5}
+.sc-closedbar{background:#eef2ff;color:#4338ca;border-radius:14px}
+.sc-sheet{border-radius:22px 22px 0 0}
+.sc-sh-g .sc-opt{border-radius:14px;background:#f5f7ff;border-color:#e0e7ff;color:#3730a3;font-weight:600}
+.sc-sh-h .sc-x{background:#eef2ff;color:#4338ca}
+.sc-send-sel,.sc-send-tab{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;border-radius:14px!important}
+.sc-send-sel:disabled,.sc-send-tab:disabled{background:#cbd5e1!important}
+/* لوحة ملف الحالة */
+.sc-sh1{background:#eef2ff;color:#3730a3}
+.sc-casebtn .sc-take{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:10px}
+.sc-tabs .on{color:#4f46e5!important;border-bottom-color:#4f46e5!important}
+.sc-casenote{background:#fffbeb}
+.sc-compose .inmsgtext{border-radius:16px!important}
+.sc-wrap .btn-scroll-new-msg{width:38px;height:38px;border-radius:14px;border:0;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.35)}
