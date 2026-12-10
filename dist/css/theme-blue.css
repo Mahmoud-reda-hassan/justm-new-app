@@ -533,8 +533,6 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
   .jm-ui .control-panel-card .row > div{ flex:1 1 auto; min-width:0; max-width:none; width:auto; padding:0; margin:0 !important; }
   .jm-ui .control-panel-card .row > div:last-child{ flex:0 0 auto; }
   .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:nowrap !important; overflow-x:auto; gap:8px !important; scrollbar-width:none; }
-  /* الفوتر الثابت (حقوق النشر) كان يغطي شريط الأزرار على الموبايل: يُخفى أثناء عرض أمر فقط */
-  .jm-ui:has(.control-panel-card) .main-footer{ display:none !important; }
 }
 
 /* ===== أزرار لوحة التحكم (موبايل وديسكتوب) ===== */
@@ -672,7 +670,7 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
   .jm-ui .modern-order-container{ padding-bottom:130px; }
 }
 /* شريط الأزرار السفلي تحت القائمة الجانبية (1038) وطبقة تعتيمها (1037) */
-@media (max-width: 991.98px){ .jm-ui .control-panel-card{ z-index:1030 !important; } }
+@media (max-width: 991.98px){ .jm-ui .control-panel-card{ z-index:1035 !important; } } /* فوق الفوتر الثابت (1032) وتحت القائمة (1037/1038) */
 .jm-ui .os-lbls span{ flex:1; text-align:center; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
 .jm-ui .os-lbls span b{ font-weight:inherit; }
 .jm-ui .os-lbls span em{ font-style:normal; font-size:10px; font-weight:500; color:#94a3b8; line-height:1.25; direction:ltr; white-space:normal; word-break:break-word; }
