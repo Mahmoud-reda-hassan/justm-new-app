@@ -20,6 +20,12 @@ window.csSnz = (function () {
 		add: function (oid, mins) { oid = Number(oid); if (!(oid > 0)) return; var o = load(); prune(o); var n = Date.now(); o[oid] = { until: n + Math.max(1, Number(mins) || 15) * 60000, at: n }; save(o);
 			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) r.SNOOZE_SRV = 1; }); } catch (e) {} // الخادم سجّل الإخفاء الآن
 			api.schedule(); },
+		/** محاولة اتصال جديدة سُجّلت: يزيد عدّاد المحاولات في ذاكرة القائمة ويعيد رسم الصف */
+		bump: function (oid) {
+			oid = Number(oid);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) r.CALL_ATTEMPTS = (Number(r.CALL_ATTEMPTS) || 0) + 1; }); } catch (e) {}
+			try { if ($.fn.dataTable.isDataTable('#tbl')) { var t = $('#tbl').DataTable(); t.rows(function (i, d) { return Number(d.oid) === oid; }).invalidate().draw(false); } } catch (e) {}
+		},
 		/** اتُّخذ قرار في الأمر: تُمسح علامته محليًا (وتُصفَّر في ذاكرة القائمة حتى لا تعود من قيمة الخادم القديمة) */
 		clear: function (oid) {
 			api.remove(oid); oid = Number(oid);

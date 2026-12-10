@@ -440,10 +440,10 @@ class ordersList_BE {
         $sqlwex     = self::listOrders_Where($this->rq_parm, $fi, false);
     
         // علامة "الأمر رجع بعد الإخفاء" (قوائم التأكيد فقط)
-        $snz = 'NULL';
+        $snz = 'NULL'; $att = '0';
         if (($this->rq_parm['CONTROL'] ?? '') === 'Orderlist' && in_array((int)($this->rq_parm['ex'] ?? 0), array(1,2,3,4,13), true)) {
             require_once(__DIR__ . '/../../Classes/CS_Presence.php');
-            $snz = CS_Presence::backCol('A');
+            $snz = CS_Presence::backCol('A'); $att = CS_Presence::attemptsCol('A');
         }
         // الاستعلام الأساسي
         $sqlSELECT = "
@@ -461,6 +461,7 @@ class ordersList_BE {
                     X.ORDER_STATUS,
                     A.DATE_CREATED,
                     {$snz} AS SNOOZE_BACK,
+                    {$att} AS CALL_ATTEMPTS,
                     A.DELIVERY_DATE,
                     A.SHIPPING_DATE,
                     A.DELIVERED_DATE,
@@ -1311,6 +1312,7 @@ class ordersList_BE {
 	                'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
 	                'COLOR_CLASS' => $record["COLOR_CLASS"],
 	                'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
+                'CALL_ATTEMPTS' => (int)($record['CALL_ATTEMPTS'] ?? 0),
 	                'STA_NAME' => $record['STA_NAME'],
 	                'SUCCESS_STAT' => $record['SUCCESS_STAT'],
 	                'CLIENT_NAME' => $record['CLIENT_NAME'],
@@ -1465,6 +1467,7 @@ class ordersList_BE {
                 'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
                 'COLOR_CLASS' => $record["COLOR_CLASS"],
                 'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
+                'CALL_ATTEMPTS' => (int)($record['CALL_ATTEMPTS'] ?? 0),
                 'STA_NAME' => $record['STA_NAME'],
                 'SUCCESS_STAT' => $record['SUCCESS_STAT'],
                 'CLIENT_NAME' => $record['CLIENT_NAME'],

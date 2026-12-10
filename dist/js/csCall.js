@@ -70,6 +70,7 @@
 	function finish(p, result, note, snooze, sec, mins) {
 		return post('CSCallLog', { oid: p.oid, result: result || '', sec: sec, note: note || '', snooze: snooze ? 1 : '', mins: mins || '' }).then(function (r) {
 			ls.d(PEND); ls.s(SEEN, String(Date.now()));
+			try { if (window.csSnz) csSnz.bump(p.oid); } catch (e) {} // عدّاد المحاولات في كارت الأمر
 			if (!snooze) { try { if (window.csSnz) csSnz.clear(p.oid); } catch (e) {} } // اتُّخذ قرار: تُمسح علامة الإخفاء/اللون من هذا المتصفح
 			if (!r || r[0] !== 's') { if (window.Swal) Swal.fire({ icon: 'error', text: (r && r[1]) || 'تعذّر تسجيل المكالمة', confirmButtonText: 'حسنًا' }); return false; }
 			return true;

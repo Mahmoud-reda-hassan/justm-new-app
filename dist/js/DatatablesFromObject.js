@@ -1345,6 +1345,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
 		                    	</div>
+		                    	${row['CALL_ATTEMPTS'] > 0 ? `<hr class="mb-1 mt-1"><div class="d-flex justify-content-between m-2" style ="position: relative;"><div class="badge badge-light w-100 call-attempts"><i class="fa-solid fa-phone"></i> المحاولات: ${row['CALL_ATTEMPTS']}</div></div>` : ''}
 		                    </div>`;
 		                }
 		            },
@@ -1849,6 +1850,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
 		                    	</div>
+		                    	${row['CALL_ATTEMPTS'] > 0 ? `<hr class="mb-1 mt-1"><div class="d-flex justify-content-between m-2" style ="position: relative;"><div class="badge badge-light w-100 call-attempts"><i class="fa-solid fa-phone"></i> المحاولات: ${row['CALL_ATTEMPTS']}</div></div>` : ''}
 		                    </div>`;
 		                }
 		            },

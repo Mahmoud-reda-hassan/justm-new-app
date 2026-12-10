@@ -166,4 +166,9 @@ class CS_Presence {
     public static function backCol($alias = 'A') {
         return "(SELECT 1 FROM crm_order_logs SB WHERE SB.ORDER_ID = $alias.ORDER_ID AND SB.employee_type = 'admin' AND SB.RESULT = 'call_later' AND SB.id = (SELECT MAX(SB2.id) FROM crm_order_logs SB2 WHERE SB2.ORDER_ID = $alias.ORDER_ID) LIMIT 1)";
     }
+
+    /** عمود SQL: عدد محاولات الاتصال المسجّلة من خدمة العملاء على الأمر (كل النتائج، ومنها التأجيل) */
+    public static function attemptsCol($alias = 'A') {
+        return "(SELECT COUNT(*) FROM crm_order_logs AT1 WHERE AT1.ORDER_ID = $alias.ORDER_ID AND AT1.employee_type = 'admin' AND AT1.ACTION_TYPE = 'call')";
+    }
 }
