@@ -50,6 +50,7 @@ function showLoadingState() {
 function displayOrderWithAnimation(html, statusId) {
     $('.DOV').html(html).hide().fadeIn(500);
     $('.DOL, .DCU').hide();
+    if (window.ovTourInit) window.ovTourInit(); // جولة شرح الشاشة أول مرة + زر ؟
     
     if (parseInt(statusId) < 3) {
         $('.hidecol').hide();
