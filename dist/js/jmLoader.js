@@ -29,7 +29,7 @@
 		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
 		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}' +
 		'#appBusy{background:transparent!important}#appBusy .ab-box{display:none!important}' +
-		'#ovarlay{background:transparent!important}#ovarlay>*{visibility:hidden}#overlay2{background:transparent!important}#overlay2 .spinner{display:none!important}.table-overlay1{background:transparent!important}.table-overlay1>*{visibility:hidden}' +
+		'div.dt-processing,div.dataTables_processing{background:transparent!important;border:0!important;box-shadow:none!important;opacity:0!important;pointer-events:none!important}#ovarlay{background:transparent!important}#ovarlay>*{visibility:hidden}#overlay2{background:transparent!important}#overlay2 .spinner{display:none!important}.table-overlay1{background:transparent!important}.table-overlay1>*{visibility:hidden}' +
 		'.swal2-popup.swal2-loading,.swal2-popup.jm-ld{opacity:0!important}';
 
 	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
@@ -142,7 +142,7 @@
 	function ready(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
 	ready(function () {
 		if (/[?&]jmload=1/.test(location.search)) api.preview(8000);
-		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false;
+		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
 			if (patched || !window.AppBusy) return; patched = true;
 			var os = AppBusy.show, oh = AppBusy.hide; if (AppBusy.count() > 0) api.show('جاري المعالجة...', 'busy');
@@ -169,6 +169,9 @@
 			if (o1 && o1.getClientRects().length > 0 && getComputedStyle(o1).display !== 'none') pv = true;
 			if (o2 && getComputedStyle(o2).display !== 'none' && o2.getClientRects().length > 0) pv = true;
 			if (pv && !pgl) { pgl = true; api.show('جارى عرض البيانات…', 'page'); } else if (!pv && pgl) { pgl = false; api.hide('page'); }
+			var dpr = document.querySelectorAll('div.dt-processing, div.dataTables_processing'), dv = false;
+			for (var d = 0; d < dpr.length; d++) { if (dpr[d].style.display !== 'none' && dpr[d].getClientRects().length > 0) { dv = true; break; } }
+			if (dv && !dtp) { dtp = true; api.show('جارى تحميل البيانات…', 'dtp'); } else if (!dv && dtp) { dtp = false; api.hide('dtp'); }
 			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
 			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
 			if (tv && !tbl) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
