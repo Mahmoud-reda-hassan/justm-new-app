@@ -448,3 +448,28 @@ body.jm-no #addClientform label{ color:#3730a3; font-weight:700; }
 body.jm-no .alertanma{ background:#fffbeb; border:1px solid #fcd34d; color:#92400e; border-radius:10px; }
 body.jm-no #tblClintOrders thead th{ background:#eef2ff; color:#3730a3; border-color:#c7d2fe; }
 body.jm-no .invoice thead.bg-primary th{ background:transparent !important; color:#fff !important; border-color:rgba(255,255,255,.3) !important; }
+
+/* ============ عرض أمر البيع (viewOrderData.js): ألوان فقط ============ */
+.jm-ui .order-header-card0{ border:1px solid #c7d2fe !important; border-radius:14px !important; box-shadow:0 1px 3px rgba(15,23,42,.08) !important; }
+.jm-ui .order-header-card0 > div:first-child{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; }
+.jm-ui .order-header-card0 > div:first-child h4, .jm-ui .order-header-card0 > div:first-child .text-muted{ color:#fff !important; }
+.jm-ui .order-header-card0 > div:first-child .text-muted{ opacity:.88; }
+.jm-ui [style*="#ebf3f2"]{ background-color:#eef2ff !important; }
+.jm-ui .order-header-card0 .text-muted{ color:#64748b; }
+.jm-ui [style*="color:#28a745"]{ color:#15803d !important; }
+.jm-ui .order-header-card0 .bg-light{ background:#fff !important; border:1px solid #c7d2fe; border-inline-start:4px solid #4f46e5; }
+.jm-ui .order-header-card0 .text-primary, .jm-ui .order-header-card0 .phone-link, .jm-ui .order-header-card0 .email-link{ color:#4f46e5 !important; font-weight:700; }
+.jm-ui .products-table-card{ border:1px solid #c7d2fe !important; border-radius:14px !important; background:#fff !important; }
+.jm-ui .products-table-card .card-header{ background:#eef2ff; border-bottom:1px solid #c7d2fe; }
+.jm-ui .products-table-card .card-header h5{ color:#3730a3; font-weight:800; }
+.jm-ui .products-count .badge, .jm-ui .badge.bg-primary{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; }
+.jm-ui .table thead th{ background:#eef2ff; color:#3730a3; border-bottom:2px solid #c7d2fe; }
+.jm-ui .product-number{ background:#4f46e5; }
+.jm-ui .product-row:hover{ background-color:rgba(79,70,229,.05) !important; }
+.jm-ui .return-badge{ background:#eef2ff; color:#3730a3; }
+.jm-ui .progress-bar.success{ background:#16a34a; }
+.jm-ui .products-table-card .card-footer{ background:#f5f7ff; border-top:1px solid #c7d2fe; }
+.jm-ui .card-header[style*="#f8f9fa"]{ background:#eef2ff !important; border-bottom:1px solid #c7d2fe !important; }
+.jm-ui div.bg-primary[style*="#007bff"]{ background:#4f46e5 !important; }
+.jm-ui .text-primary[style*="#007bff"]{ color:#4f46e5 !important; }
+.jm-ui #btnhead .btn-primary{ background:#fff; color:#4f46e5; border:1px solid #c7d2fe; }
