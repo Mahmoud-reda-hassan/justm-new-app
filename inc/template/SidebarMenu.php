@@ -89,7 +89,8 @@ if ($loginType === 1 && $pageType > 0) {
 				<!-- خدمات المتابعة والدعم -->
                 <?php if((isset($usm["orderlist_ex12"]["View_order_list"]) && $usm["orderlist_ex12"]["View_order_list"]  == "true") ||
 	                     (isset($usm["SupportAfterSales"]["View_order_list"]) && $usm["SupportAfterSales"]["View_order_list"] == "true") ||
-	                     (isset($usm["SupportOrders"]["View_order_list"]) && $usm["SupportOrders"]["View_order_list"] == "true")){?>
+	                     (isset($usm["SupportOrders"]["View_order_list"]) && $usm["SupportOrders"]["View_order_list"] == "true") ||
+	                     (isset($usm["CSPerformance"]["view"]) && $usm["CSPerformance"]["view"] == "true")){?>
                 <li class="nav-item has-treeview">
 		        	<a href="#" class="nav-link">
 			            <i class="fas fa-headset nav-icon"></i>
@@ -124,8 +125,18 @@ if ($loginType === 1 && $pageType > 0) {
                         </li>
                 		<?php } ?>
 						
+						<!-- أداء خدمة العملاء والمناديب -->
+                        <?php if(isset($usm["CSPerformance"]["view"]) && $usm["CSPerformance"]["view"] == "true"){ ?>
+                        <li class="nav-item">
+                            <a href="?Go=CSPerformance" class="nav-link">
+                                <i class="fa fa-ellipsis-v nav-icon "></i>
+                                <p>أداء خدمة العملاء والمناديب</p>
+                            </a>
+                        </li>
+                        <?php } ?>
+
 						<!-- تتبع تأكيد الشحنه من المندوبين-->
-                        <?php if($usm["orderlist_ex12"]["View_order_list"]  == "true"){ ?>
+                        <?php if(isset($usm["orderlist_ex12"]["View_order_list"]) && $usm["orderlist_ex12"]["View_order_list"]  == "true"){ ?>
                         <li class="nav-item">
                             <a href="?Go=Orderlist&ty=1&ex=12" class="nav-link">
                                 <i class="fa fa-ellipsis-v nav-icon "></i>

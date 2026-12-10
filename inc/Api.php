@@ -1639,6 +1639,14 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			ResponseData(['s', $al->summary()]);
 			exit;
 		}
+		// ---- لوحة أداء خدمة العملاء والمناديب (قراءة فقط، بصلاحية CSPerformance.view) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'CSPerformance') {
+			$cp = CS_Performance::fromSession($db);
+			if($cp === null) { ResponseData(['e', 'لا تملك صلاحية عرض هذه الشاشة']); exit; }
+			try { ResponseData(['s', $cp->run($_GET['from'] ?? '', $_GET['to'] ?? '')]); }
+			catch (Throwable $e) { error_log('CSPerformance: ' . $e->getMessage()); ResponseData(['e', 'تعذّر حساب الأداء الآن']); }
+			exit;
+		}
 		// ---- البحث الموحد في القائمة الرئيسية (قراءة فقط، بنفس صلاحيات ونطاق المستخدم) ----
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminSearch') {
 			try {

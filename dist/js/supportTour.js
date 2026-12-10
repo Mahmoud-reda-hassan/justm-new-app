@@ -6,7 +6,7 @@
 	var isMobile = function () { return window.matchMedia('(max-width: 991.98px)').matches; };
 	var vis = function (el) { return el && el.getClientRects().length > 0; };
 	var q = function (s) { return document.querySelector('.swal2-popup ' + s) || document.querySelector(s); };
-	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1', bell: 'scTourBell_v1', alerts: 'scTourAlerts_v1' };
+	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1', bell: 'scTourBell_v1', alerts: 'scTourAlerts_v1', csperf: 'scTourCsPerf_v1' };
 	var done = function (n) { try { return !!localStorage.getItem(KEYS[n]); } catch (e) { return false; } };
 	var setDone = function (n) { try { localStorage.setItem(KEYS[n], '1'); } catch (e) {} };
 
@@ -47,6 +47,15 @@
 					enter: function () { var it = q('.al-it'); if (it) setTimeout(function () { it.classList.add('open'); }, 700); },
 					leave: function () { var it = q('.al-it'); if (it) it.classList.remove('open'); } },
 				{ sel: '.al-b.rf', icon: 'fa-rotate', t: 'تحديث', b: 'يجلب الأرقام الآن. الجرس نفسه يتحدّث تلقائيًا كل 5 دقائق. ولا شيء هنا يغيّر بيانات الأوامر أو المخزون أو الحسابات — عرض فقط.' }
+			];
+		},
+		csperf: function () {
+			return [
+				{ sel: '#cpBar', icon: 'fa-calendar-days', t: 'اختر الفترة', b: 'اليوم أو آخر 7 أو 30 يومًا أو <b>فترة محددة</b> (حتى 92 يومًا). الأرقام تتغير فورًا حسب الفترة.' },
+				{ sel: '#cpTabs', icon: 'fa-people-group', t: 'خدمة العملاء / المناديب', b: 'تبويب <b>خدمة العملاء</b> يعتمد على <b>تحويلات الأوامر</b> (من سجل الأمر)، وتبويب <b>المناديب</b> يعتمد على سجل اتصالات وتأكيدات المندوب.' },
+				{ sel: '.cp-kpi', icon: 'fa-chart-simple', t: 'الأرقام الإجمالية', b: 'ملخص الفترة كلها. <b>وسيط زمن أول إجراء</b> = المدة بين إنشاء الأمر وأول تحويل عليه (الوسيط أدق من المتوسط).' },
+				{ sel: '.cp-c, .cp-e', icon: 'fa-id-card', t: 'كارت الموظف', b: 'الشارة بجانب الاسم = <b>جودة التأكيد</b>: نسبة الأوامر التي وصلت تسليم من الأوامر المحسومة. <b style="color:#15803d">أخضر</b> 70%+ · <b style="color:#b45309">أصفر</b> 50-69% · <b style="color:#b91c1c">أحمر</b> أقل. لو <b>عينة صغيرة</b> لا تحكم بها.' },
+				{ sel: '.cp-note', icon: 'fa-circle-info', t: 'قبل ما تحكم', b: 'هذه <b>مؤشرات للمتابعة</b> فقط. الشاشة للعرض ولا تغيّر أي بيانات.' }
 			];
 		},
 		search: function () {

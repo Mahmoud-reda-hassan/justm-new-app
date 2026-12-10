@@ -51,7 +51,7 @@ $(document).ready(function () {
         {t:'الطلبات والدعم', i:'fa-headset', g:[
             {h:'', s:[['orderlist_ex0','تتبع طلبات العملاء']]},
             {h:'المراجعة والتأكيد (حالات الطلب)', s:[['orderlist_ex1'],['orderlist_ex2'],['orderlist_ex3'],['orderlist_ex4'],['orderlist_ex13'],['orderlist_ex5'],['orderlist_ex6']]},
-            {h:'خدمات الدعم', s:[['SupportAfterSales','خدمة ما بعد البيع'],['SupportOrders','طلبات المنسقين والعملاء'],['orderlist_ex12','طلبات اتصال المندوبين'],['orderlist_os2']]}]},
+            {h:'خدمات الدعم', s:[['SupportAfterSales','خدمة ما بعد البيع'],['SupportOrders','طلبات المنسقين والعملاء'],['orderlist_ex12','طلبات اتصال المندوبين'],['orderlist_os2'],['CSPerformance','أداء خدمة العملاء والمناديب']]}]},
         {t:'المبيعات', i:'fa-cart-shopping', g:[{h:'بيع مباشر', s:[['NewOrder','إنشاء أمر بيع'],['selseReport','تقرير حركة المبيعات والتسليمات']]}]},
         {t:'المنتجات', i:'fa-box-open', g:[{h:'', s:[['Product-Categories','الأقسام'],['ProductOption','خيارات المنتجات'],['Products','عرض المنتجات']]}]},
         {t:'المخازن', i:'fa-warehouse', g:[

@@ -459,6 +459,11 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "تحديث قاعدة البيانات";
 	            				$this->Pagelink = "DatabaseUpdate";
 	            				array_push($this->js_footer,"DatabaseUpdate.js");
+	            		} else if (isset($usc['Admin']['CSPerformance']['view']) &&
+	            				$usc['Admin']['CSPerformance']['view'] == "true" && $_GET["Go"] === "CSPerformance"){
+	            				$this->title 	= "أداء خدمة العملاء والمناديب";
+	            				$this->Pagelink = "CSPerformance";
+	            				array_push($this->js_footer,"csPerformance.js");
 	            		} else if (isset($usc['Admin']['CriticalItemsReport']['view']) && 
 	            				$usc['Admin']['CriticalItemsReport']['view'] == "true" && $_GET["Go"] === "stockShortageReport"){
 	            				$this->title 	= "تقرير الاصناف الحرجه";
