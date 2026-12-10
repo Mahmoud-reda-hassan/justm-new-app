@@ -645,33 +645,47 @@ function createProductsTableSection(products,order_stat,orderId) {
  // ============ Status Stepper (للموبايل) ============
 function createStatusStepper(orderData) {
     const st = parseInt(orderData.order_status);
-    const labels = ['إنشاء', 'تأكيد', 'تجهيز', 'شحن', 'تسليم'];
-    // المرحلة الحالية (الإنشاء دائمًا تمت)
-    const cur = st === 0 ? 1 : st === 1 ? 2 : st === 2 ? 3 : (st === 3 || st === 4) ? 4 : -1;
-    // التواريخ: فقط من بيانات مسجلة فعلًا
-    const dates = [null, null, null, null, null];
-    if (orderData.orderDate) dates[0] = String(orderData.orderDate).trim();
-    try {
-        const mh = orderData.movement_history ? JSON.parse(orderData.movement_history) : [];
-        const find = (names) => {
-            for (let i = 0; i < mh.length; i++) {
-                const p = String(mh[i]).split('|').map(x => x.trim());
-                if (names.some(n => p[0].indexOf(n) !== -1)) return (p[1] || '') + (p[2] ? ' ' + p[2] : '');
-            }
-            return null;
-        };
-        dates[3] = find(['بدء الشحن']);
-        dates[4] = find(['تم التسليم', 'تسليم جزئ']) || (st === 3 || st === 4 ? (orderData.DELIVERED_DATE || null) : null);
-    } catch (e) {}
+    let mh = [];
+    try { mh = orderData.movement_history ? JSON.parse(orderData.movement_history) : []; } catch (e) { mh = []; }
+    // تاريخ حركة مسجلة فعلًا (بدون تخمين)
+    const find = (names) => {
+        for (let i = 0; i < mh.length; i++) {
+            const p = String(mh[i]).split('|').map(x => x.trim());
+            if (names.some(n => p[0].indexOf(n) !== -1)) return (p[1] || '') + (p[2] ? ' ' + p[2] : '');
+        }
+        return null;
+    };
+    // المرحلة النهائية = حالة الأمر: تسليم / تسليم جزئي / مرفوض
+    let finalLbl = 'تسليم', finalBad = false, finalDate = null;
+    if (st === 4 || (st >= 6 && find(['تسليم جزئ']))) { finalLbl = 'تسليم جزئي'; finalDate = find(['تسليم جزئ']); }
+    else if (st === 5) { finalLbl = 'مرفوض'; finalBad = true; finalDate = find(['مرفوض']); }
+    else { finalDate = find(['تم التسليم']); }
+    if (!finalDate && (st === 3 || st === 4 || st >= 6) && orderData.DELIVERED_DATE) finalDate = orderData.DELIVERED_DATE;
+
+    const stages = [
+        { l: 'إنشاء', d: orderData.orderDate ? String(orderData.orderDate).trim() : null },
+        { l: 'تأكيد', d: null },
+        { l: 'تجهيز', d: null },
+        { l: 'شحن', d: find(['بدء الشحن']) },
+        { l: finalLbl, d: finalDate, bad: finalBad }
+    ];
+    // بعد المرحلة النهائية: مرتجع / مرتجع جزئي (تظهر فقط إذا حدثت)
+    if (st === 6 || st === 7) stages.push({ l: st === 6 ? 'مرتجع' : 'مرتجع جزئي', d: find(['مرتجع بعد البيع']), bad: true });
+
+    // آخر مرحلة وصل لها الأمر
+    let cur;
+    if (st === 0) cur = 1; else if (st === 1) cur = 2; else if (st === 2) cur = 3;
+    else if (st >= 3 && st <= 5) cur = 4; else cur = stages.length - 1;
+
     let dots = '', lbls = '';
-    labels.forEach((l, i) => {
-        const cls = cur === -1 ? (i === 0 ? 'done' : '') : (i < cur ? 'done' : (i === cur ? 'on' : ''));
+    stages.forEach((x, i) => {
+        const cls = i < cur ? 'done' : (i === cur ? 'on' : '');
         const reached = cls !== '';
-        const d = reached ? (dates[i] || '—') : '';
-        dots += (i ? '<span class="os-l ' + (reached ? 'done' : '') + '"></span>' : '') + '<span class="os-d ' + cls + '"></span>';
-        lbls += '<span class="' + cls + '"><b>' + l + '</b><em>' + d + '</em></span>';
+        const bad = reached && x.bad ? ' bad' : '';
+        dots += (i ? '<span class="os-l ' + (reached ? 'done' : '') + bad + '"></span>' : '') + '<span class="os-d ' + cls + bad + '"></span>';
+        lbls += '<span class="' + cls + bad + '"><b>' + x.l + '</b><em>' + (reached ? (x.d ? (stages.length > 5 ? x.d.split(' ')[0].replace(/^\d{4}-/, '') : x.d.split(' ')[0]) + '<i>' + x.d.split(' ').slice(1).join(' ') + '</i>' : '—') : '') + '</em></span>';
     });
-    return `<div class="os-stepper"><div class="os-hd">مسار الأمر${cur === -1 ? ' <small>· ' + (orderData.status_name || '') + '</small>' : ''}</div><div class="os-dots">${dots}</div><div class="os-lbls">${lbls}</div></div>`;
+    return `<div class="os-stepper"><div class="os-hd">مسار الأمر</div><div class="os-dots">${dots}</div><div class="os-lbls">${lbls}</div></div>`;
 }
 
 // ============ Status Timeline ============

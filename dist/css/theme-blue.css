@@ -675,3 +675,7 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-ui .os-lbls span b{ font-weight:inherit; }
 .jm-ui .os-lbls span em{ font-style:normal; font-size:10px; font-weight:500; color:#94a3b8; line-height:1.25; direction:ltr; white-space:normal; word-break:break-word; }
 .jm-ui .os-lbls span.done em,.jm-ui .os-lbls span.on em{ color:#475569; }
+.jm-ui .os-d.bad{ background:#dc2626; } .jm-ui .os-d.on.bad{ box-shadow:0 0 0 4px #fee2e2; } .jm-ui .os-l.bad{ background:#dc2626; }
+.jm-ui .os-lbls span.bad b{ color:#b91c1c; }
+.jm-ui .os-lbls span em{ white-space:nowrap; unicode-bidi:isolate; font-size:9.5px; }
+.jm-ui .os-lbls span em i{ display:block; font-style:normal; }
