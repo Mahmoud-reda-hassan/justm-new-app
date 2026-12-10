@@ -174,8 +174,15 @@ function createModernOrderDesign(order, btnapp) {
                 <!-- Right Column -->
                 <div class="col-lg-4">
                     <div class="sidebar-sticky">
-                        ${createStatusTimeline(orderData)}
-                        ${createRecentActionsSection(actions)}
+                        ${createStatusStepper(orderData)}
+                        <div class="os-fold">
+                            <div class="os-fold-hd"><span><i class="fas fa-route"></i> تفاصيل مراحل الشحن والتسليم</span><span class="os-chev"><i class="fas fa-chevron-down"></i></span></div>
+                            <div class="os-fold-bd">${createStatusTimeline(orderData)}</div>
+                        </div>
+                        <div class="os-fold">
+                            <div class="os-fold-hd"><span><i class="fas fa-clock-rotate-left"></i> آخر الإجراءات${Object.keys(actions).length ? ' (' + Object.keys(actions).length + ')' : ''}</span><span class="os-chev"><i class="fas fa-chevron-down"></i></span></div>
+                            <div class="os-fold-bd">${createRecentActionsSection(actions)}</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -333,8 +340,7 @@ function createOrderHeader(orderData, total) {
                 </div>
                 ${orderData.umail ? `<div class="ohc-ln"><i class="fas fa-envelope"></i><a href="mailto:${orderData.umail}" class="email-link">${orderData.umail}</a></div>` : ''}
                 <div class="ohc-ln"><i class="fas fa-location-dot"></i><span>${orderData.addstr}</span></div>
-                <div class="ohc-ln"><i class="fas fa-truck-fast"></i><span>تاريخ الشحن: ${orderData.shipDate}</span></div>
-                <div class="ohc-ln"><i class="fas fa-clock"></i><span>${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</span></div>
+                <div class="ohc-ln"><i class="fas fa-truck-fast"></i><span>الشحن: ${orderData.shipDate} · ${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</span></div>
             </div>
             ${orderData.cliComment ? `
             <div class="comment-section mt-3">
@@ -444,6 +450,7 @@ function createProductsTableSection(products,order_stat,orderId) {
     const productCount = Object.keys(products).length;
     let tableRows = '';
     let rowNumber = 1;
+    let outCount = 0;
     const proStatuse ={
     	'waiting'       : 'قيد الانتظار',
     	'complete'      : 'مستلم بالكامل',
@@ -505,7 +512,8 @@ function createProductsTableSection(products,order_stat,orderId) {
         const deliveryPercent = qty > 0 ? Math.round((deliveredQty / qty) * 100) : 0;
         const deliveryClass = deliveryPercent === 100 ? 'success' : 
                              deliveryPercent >= 50 ? 'warning' : 'danger';
-        const storetext     = order_stat < 2 ? `<span class="stock-badge ${stockClass}">المخزون : ${stockText}</span>`:'';
+        const storetext     = order_stat < 2 ? `<span class="stock-badge ${stockClass}">${hasStock ? 'متوفر · ' + stockText : 'غير متوفر'}</span>`:'';
+        if (order_stat < 2 && !hasStock) outCount++;
         
         tableRows += `
             <tr class="product-row text-nowrap">
@@ -528,8 +536,10 @@ function createProductsTableSection(products,order_stat,orderId) {
                                     <small class="text-muted">${optionText}</small>
                                 </div>
                             ` : ''}
+                            <div class="prm-line">${qty} × ${formatSafePrice(price)}</div>
                         </div>
                     </div>
+                    <button type="button" class="prm" aria-label="المزيد"><i class="fas fa-ellipsis"></i></button>
                 </td>
                 <td class="text-center">
                     <span class="quantity-badge">${qty}</span>
@@ -582,7 +592,7 @@ function createProductsTableSection(products,order_stat,orderId) {
                         المنتجات
                     </h5>
                     <div class="products-count">
-                        <span class="badge">${productCount} منتج</span>
+                        <span class="badge">${productCount} منتج${outCount ? ' · ' + outCount + ' غير متوفر' : ''}</span>
                     </div>
                 </div>
             </div>
@@ -631,7 +641,21 @@ function createProductsTableSection(products,order_stat,orderId) {
     `;
 }
  
- // ============ Status Timeline ============
+ // ============ Status Stepper (للموبايل) ============
+function createStatusStepper(orderData) {
+    const st = parseInt(orderData.order_status);
+    const labels = ['تأكيد', 'تجهيز', 'شحن', 'تسليم'];
+    const cur = st === 0 ? 0 : st === 1 ? 1 : st === 2 ? 2 : (st === 3 || st === 4) ? 3 : -1;
+    let dots = '', lbls = '';
+    labels.forEach((l, i) => {
+        const cls = cur === -1 ? '' : (i < cur ? 'done' : (i === cur ? 'on' : ''));
+        dots += (i ? '<span class="os-l ' + (cur !== -1 && i <= cur ? 'done' : '') + '"></span>' : '') + '<span class="os-d ' + cls + '"></span>';
+        lbls += '<span class="' + cls + '">' + l + '</span>';
+    });
+    return `<div class="os-stepper"><div class="os-hd">مسار الأمر${cur === -1 ? ' <small>· ' + (orderData.status_name || '') + '</small>' : ''}</div><div class="os-dots">${dots}</div><div class="os-lbls">${lbls}</div></div>`;
+}
+
+// ============ Status Timeline ============
 function createStatusTimeline(orderData){
 	
     let movements = [];
@@ -1094,3 +1118,12 @@ $(document).ready(function() {
 });
  
  
+
+
+// طي/فرد التفاصيل في الموبايل (بدون أي تأثير على الإجراءات)
+$(document).off('click.osui').on('click.osui', '.prm', function (e) {
+    e.preventDefault();
+    $(this).closest('tr.product-row').toggleClass('open');
+}).on('click.osui', '.os-fold-hd', function () {
+    $(this).closest('.os-fold').toggleClass('open');
+});

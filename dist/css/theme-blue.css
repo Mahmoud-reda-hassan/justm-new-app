@@ -571,3 +571,82 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-ui .control-panel-card .row > div .btn-back{ vertical-align:middle; }
 .jm-ui .products-table-card .btn-primary{ background:#4f46e5; border-color:#4f46e5; }
 .jm-ui .products-table-card .btn-outline-primary{ color:#4f46e5; border-color:#4f46e5; }
+
+/* ===== مطابقة التصور المعتمد (proto_m2) ===== */
+.jm-ui .prm, .jm-ui .prm-line, .jm-ui .os-stepper, .jm-ui .os-fold-hd{ display:none; }
+/* شارة الحالة: داكنة شفافة + نقطة بلون الحالة */
+.jm-ui .ohc-status{ background:rgba(15,23,42,.38) !important; color:#fff !important; box-shadow:none !important; }
+.jm-ui .ohc-status .fa-circle{ color:#fff; }
+.jm-ui .ohc-status.bg-success .fa-circle{ color:#4ade80; } .jm-ui .ohc-status.bg-danger .fa-circle{ color:#f87171; }
+.jm-ui .ohc-status.bg-warning .fa-circle{ color:#fbbf24; } .jm-ui .ohc-status.bg-info .fa-circle{ color:#22d3ee; }
+.jm-ui .ohc-status.bg-primary .fa-circle{ color:#93c5fd; }
+/* الهاتف: بطاقة فيها زر الاتصال ملتصق */
+.jm-ui .ohc-client .phone-link, .jm-ui .ohc-client a.tel-pick{ padding:0 12px 0 0; gap:0; overflow:hidden; border-radius:12px; }
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ width:42px; height:38px; border-radius:0; margin-inline-end:10px; order:2; }
+/* الملاحظة: صندوق أصفر هادئ بدون عنوان */
+.jm-ui .ohc-body .comment-section{ background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:10px 12px; display:flex; gap:8px; align-items:flex-start; color:#92400e; }
+.jm-ui .ohc-body .comment-header{ margin:0; padding:0; color:#92400e; font-size:0; }
+.jm-ui .ohc-body .comment-header i{ font-size:15px; margin:3px 0 0 0 !important; }
+.jm-ui .ohc-body .comment-text{ color:#92400e; padding:0; margin:0; background:none; }
+
+@media (max-width: 991.98px){
+  /* المنتجات: صف مضغوط + زر المزيد */
+  .jm-ui .modern-order-container .products-table-card tr.product-row{ grid-template-columns:repeat(12,1fr); gap:8px 6px; padding:12px 54px 12px 12px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(1){ grid-column:1 / span 8; grid-row:1 / span 2; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5){ grid-column:9 / span 4; grid-row:1; text-align:end !important; font-size:15px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5)::before{ content:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6){ grid-column:9 / span 4; grid-row:2; text-align:end !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6)::before{ content:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(2),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(3),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(4),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(7),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(8),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(9){ display:none !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(2), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(3), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(4), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(8){ display:block !important; grid-column:span 4; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(7){ display:block !important; grid-column:span 8; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(9){ display:block !important; grid-column:1 / -1; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) > td:nth-child(6) small.stock-badge.product-options{ display:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) .product-details small.d-block{ display:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6) .product-options{ margin:0 !important; }
+  .jm-ui .prm{ display:grid; place-items:center; position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:0; border-radius:10px; background:#f1f5f9; color:#64748b; }
+  .jm-ui .products-table-card tr.product-row.open .prm{ background:#eef2ff; color:#4f46e5; }
+  .jm-ui .prm-line{ display:block; color:#64748b; font-size:12px; margin-top:2px; }
+  .jm-ui .products-table-card .product-image{ width:42px; height:42px; flex:none; }
+  .jm-ui .products-table-card .product-image img, .jm-ui .products-table-card .image-placeholder{ width:42px; height:42px; border-radius:12px; }
+  /* الملخص ملتصق بكارت المنتجات */
+  .jm-ui .modern-order-container .products-table-card{ margin-bottom:0; border-bottom:0 !important; border-radius:14px 14px 0 0 !important; }
+  .jm-ui .modern-order-container .order-summary-card{ margin-top:0; border-top:0 !important; border-radius:0 0 14px 14px !important; margin-bottom:12px; }
+  .jm-ui .order-summary-card .card-header, .jm-ui .order-summary-card .payment-info, .jm-ui .order-summary-card .summary-list .summary-item:nth-child(n+3), .jm-ui .order-summary-card .summary-divider{ display:none; }
+  .jm-ui .order-summary-card .summary-list{ margin:0; }
+  .jm-ui .order-summary-card .summary-item:last-child{ border-bottom:0; }
+  .jm-ui .order-summary-card .summary-total{ border-top:1.5px solid #4f46e5; margin-top:2px; }
+  .jm-ui .order-summary-card .total-label{ font-size:1rem; }
+  .jm-ui .order-summary-card .total-amount{ font-size:1.25rem; }
+  /* المسار + الطيّ */
+  .jm-ui .sidebar-sticky{ background:#fff; border:1px solid #c7d2fe; border-radius:14px; overflow:hidden; position:static; }
+  .jm-ui .os-stepper{ display:block; padding:12px 14px; }
+  .jm-ui .os-hd{ font-weight:800; color:#3730a3; margin-bottom:10px; } .jm-ui .os-hd small{ font-weight:600; color:#b91c1c; }
+  .jm-ui .os-dots{ display:flex; align-items:center; }
+  .jm-ui .os-d{ width:16px; height:16px; border-radius:50%; background:#c7d2fe; flex:none; }
+  .jm-ui .os-d.done{ background:#4f46e5; } .jm-ui .os-d.on{ background:#4f46e5; box-shadow:0 0 0 4px #e0e7ff; }
+  .jm-ui .os-l{ flex:1; height:3px; background:#c7d2fe; } .jm-ui .os-l.done{ background:#4f46e5; }
+  .jm-ui .os-lbls{ display:flex; justify-content:space-between; margin-top:6px; color:#64748b; font-size:12px; } .jm-ui .os-lbls .on{ color:#3730a3; font-weight:800; }
+  .jm-ui .os-fold{ border-top:1px solid #eef2ff; }
+  .jm-ui .os-fold-hd{ display:flex; justify-content:space-between; align-items:center; padding:10px 14px; color:#3730a3; font-weight:800; cursor:pointer; }
+  .jm-ui .os-fold-hd i:first-child{ margin-inline-end:8px; color:#6366f1; }
+  .jm-ui .os-chev{ width:34px; height:34px; border-radius:10px; background:#f1f5f9; color:#64748b; display:grid; place-items:center; }
+  .jm-ui .os-fold.open .os-chev{ background:#eef2ff; color:#4f46e5; } .jm-ui .os-fold.open .os-chev i{ transform:rotate(180deg); }
+  .jm-ui .os-fold-bd{ display:none; padding:0 8px 10px; } .jm-ui .os-fold.open .os-fold-bd{ display:block; }
+  .jm-ui .os-fold-bd .status-timeline-card{ height:auto !important; max-height:70vh; }
+  /* زر التحويل: أيقونة داخل مربع ملوّن */
+  .jm-ui .control-panel-card .btn.text-warning{ padding-inline-start:6px !important; }
+  .jm-ui .control-panel-card .btn.text-warning i{ width:32px; height:32px; border-radius:10px; background:#fde68a; display:grid; place-items:center; font-size:13px; }
+}
+@media (min-width: 992px){ .jm-ui .os-fold-bd{ display:block !important; } }
+@media (max-width: 991.98px){
+  .jm-ui .modern-order-container .products-table-card tr.product-row{ padding:12px 12px 12px 54px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) .product-details small.d-block{ display:none !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5){ font-weight:800; }
+}
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ margin-inline-end:0; margin-inline-start:10px; }
