@@ -112,7 +112,18 @@ window.AdminAlerts = (function () {
 			Swal.update({ html: render(d) });
 			bind(Swal.getHtmlContainer());
 			setBadge(d);
+			tour();
 		}).catch(function () { Swal.update({ html: '<div class="al"><div class="al-empty">تعذّر تحميل التنبيهات</div></div>' }); });
+	}
+
+	var tourP = null;
+	function tour() {
+		tourP = tourP || new Promise(function (res) {
+			if (window.scTour) return res(true);
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210i'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			document.head.appendChild(sc);
+		});
+		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
 	}
 
 	function setBadge(d) {

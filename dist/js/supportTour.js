@@ -6,7 +6,7 @@
 	var isMobile = function () { return window.matchMedia('(max-width: 991.98px)').matches; };
 	var vis = function (el) { return el && el.getClientRects().length > 0; };
 	var q = function (s) { return document.querySelector('.swal2-popup ' + s) || document.querySelector(s); };
-	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1', bell: 'scTourBell_v1' };
+	var KEYS = { inbox: 'scTourInbox_v1', chat: 'scTourChat_v1', nav: 'scTourNav_v1', bell: 'scTourBell_v1', alerts: 'scTourAlerts_v1' };
 	var done = function (n) { try { return !!localStorage.getItem(KEYS[n]); } catch (e) { return false; } };
 	var setDone = function (n) { try { localStorage.setItem(KEYS[n], '1'); } catch (e) {} };
 
@@ -38,6 +38,17 @@
 
 	/* ---------- محتوى الجولتين (كله مطابق لما تفعله الشاشة فعلًا) ---------- */
 	var TOURS = {
+		alerts: function () {
+			return [
+				{ sel: '.al-kpi', icon: 'fa-chart-simple', t: 'الأرقام في الأعلى', b: '<b>بنود تحتاج متابعة</b> = عدد أنواع التنبيهات اللي فيها شيء الآن · <b>عاجلة</b> = اللي لونها أحمر ويفضّل التصرف فيها أولًا · <b>سليمة</b> = أنواع تم فحصها ولا مشكلة فيها.' },
+				{ sel: '.al-gt', icon: 'fa-layer-group', t: 'المجموعات', b: 'التنبيهات مرتبة في أقسام: <b>عاجل</b>، <b>المخزون</b>، <b>متابعة العمل</b>، <b>أحداث جديدة</b>. القسم الفاضي لا يظهر.' },
+				{ sel: '.al-it', icon: 'fa-square-poll-horizontal', t: 'كارت التنبيه', b: 'الشريط الجانبي: <b style="color:#dc2626">أحمر</b> = عاجل، <b style="color:#d97706">برتقالي</b> = متابعة، <b style="color:#4f46e5">نيلي</b> = معلومة. الرقم الكبير = العدد، وتحت العنوان سطر يوضح التفاصيل.' },
+				{ sel: '.al-it', hand: '.al-it .al-top', icon: 'fa-hand-pointer', t: 'افتح البند', b: 'اضغط على أي بند لعرض <b>أول 5 أسطر</b> منه (الأمر أو الصنف ومدة الانتظار). لو ظهر سهم ‹ في السطر تضغط عليه لفتح القائمة المناسبة (حسب صلاحيتك). الجولة هنا عرض فقط.',
+					enter: function () { var it = q('.al-it'); if (it) setTimeout(function () { it.classList.add('open'); }, 700); },
+					leave: function () { var it = q('.al-it'); if (it) it.classList.remove('open'); } },
+				{ sel: '.al-b.rf', icon: 'fa-rotate', t: 'تحديث', b: 'يجلب الأرقام الآن. الجرس نفسه يتحدّث تلقائيًا كل 5 دقائق. ولا شيء هنا يغيّر بيانات الأوامر أو المخزون أو الحسابات — عرض فقط.' }
+			];
+		},
 		bell: function () {
 			return [
 				{ sel: '#navAlerts', hand: '#navAlerts', icon: 'fa-bell', t: 'مركز التنبيهات الجديد',
@@ -105,6 +116,7 @@
 			if (h && vis(h)) { var hr = h.getBoundingClientRect(); hand.style.display = 'block'; hand.style.top = (hr.top + hr.height / 2) + 'px'; hand.style.left = (hr.left + hr.width / 2 - 8) + 'px'; } else { hand.style.display = 'none'; }
 		}
 		function show(n) {
+			var pv = list[i]; if (pv && pv.leave && n !== i) pv.leave();
 			i = n; var s = list[i], el = q(s.sel);
 			el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 			var last = i === list.length - 1, dots = '';
@@ -113,9 +125,11 @@
 				'<div class="sct-ft"><div class="sct-dots">' + dots + '</div><div class="sct-btns">' +
 				(last ? '' : '<button type="button" class="sct-skip">تخطي</button>') + (i > 0 ? '<button type="button" class="sct-prev">السابق</button>' : '') +
 				'<button type="button" class="sct-next' + (last ? ' fin' : '') + '">' + (last ? '<i class="fas fa-check"></i> تمام، فهمت' : 'التالي') + '</button></div></div>';
-			clearTimeout(timer); setTimeout(place, 60); timer = setTimeout(place, 520); setTimeout(place, 1100);
+			clearTimeout(timer); setTimeout(place, 60); timer = setTimeout(place, 520); setTimeout(place, 1100); setTimeout(place, 1500);
+			if (s.enter) s.enter();
 		}
 		function close() {
+			var cs = list[i]; if (cs && cs.leave) cs.leave();
 			setDone(name); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey, true);
 			root.style.transition = 'opacity .25s'; root.style.opacity = 0; setTimeout(function () { root.remove(); }, 260);
 		}
@@ -139,8 +153,8 @@
 				if (!document.getElementById('sct-css')) { var st = document.createElement('style'); st.id = 'sct-css'; st.textContent = css; document.head.appendChild(st); }
 				var b = document.createElement('button'); b.type = 'button'; b.className = 'sct-help'; b.title = 'شرح الشاشة'; b.textContent = '؟';
 				b.addEventListener('click', function () { start(name); });
-				var x = host.querySelector('.sc-x'); x ? host.insertBefore(b, x) : host.appendChild(b);
-				if (x) b.style.marginInlineStart = 'auto', x.style.marginInlineStart = '8px';
+				var x = host.querySelector('.sc-x, .al-b.x'); x ? host.insertBefore(b, x) : host.appendChild(b);
+				if (x && x.classList.contains('sc-x')) b.style.marginInlineStart = 'auto', x.style.marginInlineStart = '8px';
 			}
 			if (!done(name)) start(name);
 		}, 700);
