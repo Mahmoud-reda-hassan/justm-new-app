@@ -2021,6 +2021,13 @@ $(document).on("click","#btnSave_order",function (){
 		    	rqd = ['e','لايوجد اى تغييرات على امر البيع لحفظها'];
 		    } else {
 	    		rqd =  sendRequest(urlControl,params,false);
+	    		// الطلب سقط قبل وصول رد (غالبًا جدار حماية الاستضافة يرفض نص JSON): إعادة إرسال مرة واحدة بالطريقة القديمة (حقول نموذج)
+	    		// للتعديل فقط (آمن: قفل LAST_UPDATE يرفض أي تكرار) وللأوامر الصغيرة فقط (PHP يقطع ما بعد ~50 سطر)
+	    		if(!Array.isArray(rqd) && Go === 'EditOrder' && window.lastReqError && (window.lastReqError.status === 0 || window.lastReqError.status === 403) && Object.keys(item).length <= 40){
+	    			const p2 = {CONTROL:params.CONTROL, order:order, item:item, olog:olog, sttye:ordertype, ptype:pt};
+	    			rqd = sendRequest(urlControl,p2,false);
+	    			if(Array.isArray(rqd)) console.log('retry-form-ok');
+	    		}
 	    		// الخادم ردّ 200 لكن بنص فيه تحذير/ناتج زائد قبل الـJSON: نستخرج الـJSON بدل اعتباره فشلًا (قد يكون الحفظ تم)
 	    		if(!Array.isArray(rqd) && !window.lastReqError && typeof window.lastReqRaw === 'string'){
 	    			try{ const mm = window.lastReqRaw.match(/\[\s*"[a-z]+"[\s\S]*\]\s*$/); if(mm){ const pj = JSON.parse(mm[0]); if(Array.isArray(pj)) rqd = pj; } }catch(e){}
