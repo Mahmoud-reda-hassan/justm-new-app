@@ -72,6 +72,9 @@
 					row('أول مكالمة / آخر مكالمة', (u.firstCall || '—') + ' / ' + (u.lastCall || '—')) + row('أول حركة / آخر حركة', u.firstAct + ' / ' + u.lastAct)) +
 				sec('fa-hourglass-half', 'ساعات العمل', 'التواجد ناقص الوقت الضايع.',
 					row('ساعات التواجد', hrs(u.spanSec)) + row('الوقت الضايع', '<span style="color:' + (u.wastedSec ? '#b91c1c' : 'inherit') + '">' + hrs(u.wastedSec) + '</span>' + (u.longCalls ? ' <small>(' + u.longCalls + ' مكالمة طويلة)</small>' : '')) + row('صافي ساعات العمل', hrs(u.netSec)) + row('مكالمات مسجّلة / تحويلات', u.calls + ' / ' + u.moves)) +
+				((u.noresp || []).length ? sec('fa-phone-slash', 'عدم الرد والإلغاء', 'كام أمر حوّله للحالة دي، وكام محاولة اتصال اتسجّلت على الأمر قبل التحويل.',
+					'<table class="cp-t"><thead><tr><th>الحالة</th><th>أوامر</th><th>محاولات</th><th>المتوسط</th><th>بلا محاولة</th></tr></thead><tbody>' +
+					u.noresp.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.orders + '</td><td>' + x.attempts + '</td><td>' + x.avg + '</td><td' + (x.zero ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + x.zero + '</td></tr>'; }).join('') + '</tbody></table><div class="cp-nd">المحاولات = مكالمات اتسجّلت من التطبيق على الأمر (أي موظف) قبل لحظة التحويل. "بلا محاولة" = اتحوّل من غير ولا مكالمة مسجّلة (ممكن اتصل من موبايله).</div>') : '') +
 				sec('fa-right-left', 'الحالات', 'دخل = كام أمر حوّلهم للحالة دي. خرج = كام أمر خرجوا منها بتحويله.',
 					stt ? '<table class="cp-t"><thead><tr><th>الحالة</th><th>دخل</th><th>خرج</th></tr></thead><tbody>' + stt + '</tbody></table>' : '<div class="cp-nd">ما حوّلش أوامر.</div>') + '</div>';
 		});

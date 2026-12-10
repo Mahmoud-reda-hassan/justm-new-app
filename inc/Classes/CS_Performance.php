@@ -177,7 +177,7 @@ class CS_Performance {
         if ($this->storeId === null) { $out['warn'][] = 'فرع المستخدم بلا مخزن بيع، لا بيانات.'; return $out; }
         $this->loadExists();
         $U = array();
-        $get = function ($uid) use (&$U) { if (!isset($U[$uid])) $U[$uid] = array('calls' => array(), 'acts' => array(), 'wasted' => 0, 'long' => 0, 'in' => array(), 'out' => array(), 'moves' => 0); };
+        $get = function ($uid) use (&$U) { if (!isset($U[$uid])) $U[$uid] = array('calls' => array(), 'acts' => array(), 'wasted' => 0, 'long' => 0, 'in' => array(), 'out' => array(), 'moves' => 0, 'nr' => array()); };
         // المكالمات
         try {
             $st = $this->conn->prepare("SELECT c.EMPLOYEE_ID, c.CREATED_AT, c.call_duration_sec FROM crm_order_logs c JOIN orders o ON o.ORDER_ID = c.ORDER_ID
@@ -214,10 +214,23 @@ class CS_Performance {
                 if ($uid <= 0) continue; $get($uid);
                 $ts = strtotime($r['DATE_ACTION']); if ($ts) $U[$uid]['acts'][] = $ts;
                 $U[$uid]['moves']++;
+                $tid = ($tn !== null && isset($this->nameEx[$tn])) ? $this->nameEx[$tn] : 0;
+                if (in_array($tid, array(4, 5, 13), true) && $ts) $U[$uid]['nr'][] = array($tid, $oid, $ts);
                 if ($tn !== null) $U[$uid]['in'][$tn] = (isset($U[$uid]['in'][$tn]) ? $U[$uid]['in'][$tn] : 0) + 1;
                 $U[$uid]['out'][$src] = (isset($U[$uid]['out'][$src]) ? $U[$uid]['out'][$src] : 0) + 1;
             }
         } catch (Throwable $e) { error_log('CS_Performance day moves: ' . $e->getMessage()); $out['warn'][] = 'تعذّر قراءة التحويلات.'; }
+        // محاولات الاتصال المسجّلة على كل أمر قبل تحويله إلى "لا يستجيب" / "إلغاء" / "إلغاء لعدم الرد"
+        $nrOids = array(); foreach ($U as $u) foreach ($u['nr'] as $x) $nrOids[$x[1]] = true;
+        $calls = array();
+        try {
+            foreach (array_chunk(array_keys($nrOids), 500) as $chunk) {
+                $ph = implode(',', array_fill(0, count($chunk), '?'));
+                $q = $this->conn->prepare("SELECT ORDER_ID, CREATED_AT FROM crm_order_logs WHERE employee_type = 'admin' AND ACTION_TYPE = 'call' AND ORDER_ID IN ($ph) AND CREATED_AT < ?");
+                $q->execute(array_merge($chunk, array($b)));
+                foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { $ts = strtotime($r['CREATED_AT']); if ($ts) $calls[(int)$r['ORDER_ID']][] = $ts; }
+            }
+        } catch (Throwable $e) { error_log('CS_Performance day attempts: ' . $e->getMessage()); }
         $names = $this->userNames(array_keys($U));
         $hm = function ($ts) { return $ts ? date('H:i', $ts) : null; };
         foreach ($U as $uid => $u) {
@@ -228,10 +241,26 @@ class CS_Performance {
             $out['rows'][] = array('uid' => $uid, 'name' => isset($names[$uid]) ? $names[$uid] : ('مستخدم #' . $uid),
                 'firstCall' => $u['calls'] ? $hm(min($u['calls'])) : null, 'lastCall' => $u['calls'] ? $hm(max($u['calls'])) : null,
                 'firstAct' => $hm($first), 'lastAct' => $hm($lastT), 'spanSec' => $span, 'wastedSec' => $w, 'netSec' => max(0, $span - $w),
-                'calls' => count($u['calls']), 'longCalls' => $u['long'], 'moves' => $u['moves'], 'statuses' => $st);
+                'calls' => count($u['calls']), 'longCalls' => $u['long'], 'moves' => $u['moves'], 'statuses' => $st, 'noresp' => $this->noResp($u['nr'], $calls));
         }
         usort($out['rows'], function ($x, $y) { return $y['spanSec'] - $x['spanSec']; });
         return $out;
+    }
+
+    /** لكل حالة (4 لا يستجيب، 5 إلغاء، 13 إلغاء لعدم الرد): عدد الأوامر، ومجموع محاولات الاتصال المسجّلة قبل التحويل، وعدد الأوامر التي حُوّلت بلا أي محاولة مسجّلة */
+    private function noResp(array $nr, array $calls) {
+        $lab = array(4 => 'العميل لا يستجيب', 5 => 'إلغاء أمر البيع', 13 => 'إلغاء لعدم الرد'); $o = array();
+        foreach ($lab as $id => $name) {
+            $n = 0; $att = 0; $zero = 0; $seen = array();
+            foreach ($nr as $x) {
+                if ($x[0] !== $id) continue;
+                $n++; $c = 0;
+                if (isset($calls[$x[1]])) foreach ($calls[$x[1]] as $ct) if ($ct <= $x[2]) $c++;
+                $att += $c; if ($c === 0) $zero++;
+            }
+            if ($n > 0) $o[] = array('id' => $id, 'name' => $name, 'orders' => $n, 'attempts' => $att, 'zero' => $zero, 'avg' => round($att / $n, 1));
+        }
+        return $o;
     }
 
     /** مكالمات موظفي خدمة العملاء (crm_order_logs/admin) وغيابهم (cs_absence_log إن وُجد): [uid => [...]] */
