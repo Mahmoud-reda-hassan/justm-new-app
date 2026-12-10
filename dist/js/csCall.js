@@ -117,7 +117,9 @@
 	}
 	function onTelClick() {
 		if (!cfg || !cfg.cs) return;
-		var oid = parseInt($(this).attr('data-oid'), 10); if (!(oid > 0)) return;
+		var oid = parseInt($(this).attr('data-oid'), 10);
+		if (!(oid > 0)) { var m = /^row-(\d+)$/.exec($(this).closest('tr[id^="row-"]').attr('id') || ''); oid = m ? parseInt(m[1], 10) : 0; } // احتياطي: رقم الأمر من صف القائمة
+		if (!(oid > 0)) return;
 		var so = ''; try { if (typeof odata !== 'undefined' && odata[oid]) so = odata[oid].subOid || ''; } catch (e) {}
 		ls.s(PEND, JSON.stringify({ oid: oid, so: so, t: Date.now() }));
 		removeWidget(); hidden = false; clearTimeout(fallbackT);
