@@ -237,7 +237,7 @@ window.SupportChat = (function () {
                     <div class="sc-it2">${esc(x.last)}</div>
                     <div class="sc-it3">${late(x) ? '<span class="late">⏱ ينتظر الرد</span>' : x.waiting === null ? '<span class="ok">✓ تم الرد</span>' : ''}<span>${esc(x.type)}</span>${x.priority === 2 ? '<span class="hi">عالية</span>' : ''}${x.assignedName ? `<span class="me">👤 ${esc(x.assignedName)}</span>` : (d.meta ? '<span>بدون مسؤول</span>' : '')}</div></div></div>`).join('') || '<div class="sc-empty">لا توجد تذاكر</div>');
             };
-            Swal.update({ html: `<div class="sc-inbox" style="direction:rtl">${kpi}<div class="sc-fl">${filters.map(f => `<span data-f="${f[0]}" class="${f[0] === 'all' ? 'on' : ''}">${f[1]}</span>`).join('')}</div><div id="sc-inbox-list"></div></div>` });
+            Swal.update({ html: `<div class="sc-inbox" style="direction:rtl"><div class="sc-ihd"><div class="sc-ihd1"><i class="fas fa-headset"></i><span>تذاكر الدعم</span></div>${kpi}</div><div class="sc-fl">${filters.map(f => `<span data-f="${f[0]}" class="${f[0] === 'all' ? 'on' : ''}">${f[1]}</span>`).join('')}</div><div id="sc-inbox-list"></div></div>` });
             draw();
             $('.sc-fl span').on('click', function () { cur = $(this).data('f'); $('.sc-fl span').removeClass('on'); $(this).addClass('on'); draw(); });
             $('#sc-inbox-list').on('click', '.sc-it', function () {

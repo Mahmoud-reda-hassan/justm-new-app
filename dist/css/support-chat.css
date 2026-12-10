@@ -100,3 +100,28 @@
 .sc-it2{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .sc-it3{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.sc-it3 span{font-size:10px;padding:1px 8px;border-radius:99px;background:#eef2f7;color:#445}
 .sc-it3 .late{background:#fee2e2;color:#991b1b;font-weight:700}.sc-it3 .ok{background:#dcfce7;color:#166534}.sc-it3 .hi{background:#fef3c7;color:#92400e;font-weight:700}.sc-it3 .me{background:#e0e7ff;color:#3730a3}
+
+/* ===== صندوق التذاكر — التصميم الجديد (نيلي/بنفسجي) ===== */
+.sc-inbox{background:#f1f5f9;max-height:86vh}
+.sc-ihd{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:14px 14px 12px}
+.sc-ihd1{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin-bottom:10px;padding-inline-end:28px}
+.sc-ihd1 i{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.sc-ihd .sc-kpi{background:transparent;padding:0;gap:6px;flex-wrap:nowrap}
+.sc-ihd .sc-kpi>div{background:rgba(255,255,255,.16);border:0;border-radius:12px;padding:7px 8px;min-width:0;text-align:center}
+.sc-ihd .sc-kpi b{font-size:18px;color:#fff}.sc-ihd .sc-kpi b.bad{color:#fecaca}
+.sc-ihd .sc-kpi span{font-size:10px;color:#e0e7ff;line-height:1.2;display:block}
+.sc-fl{background:#f1f5f9;border:0;padding:10px 12px 6px;gap:6px}
+.sc-fl span{background:#fff;color:#475569;border:1px solid #e2e8f0;font-weight:600;padding:6px 14px}
+.sc-fl .on{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 4px 10px rgba(79,70,229,.25)}
+#sc-inbox-list{padding:6px 12px 14px;max-height:58vh}
+.sc-it{position:relative;background:#fff;border:1px solid #e8edf5;border-radius:16px;margin-top:8px;padding:11px 12px;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow:hidden}
+.sc-it::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:#22c55e}
+.sc-it:has(.late)::before{background:#ef4444}.sc-it:has(.sc-it1 em):not(:has(.late))::before{background:#6366f1}
+.sc-it:hover{background:#fff;box-shadow:0 6px 16px rgba(79,70,229,.14)}
+.sc-av{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff}
+.sc-it1 b{color:#1e1b4b;font-size:13.5px}.sc-it1 em{background:#4f46e5;min-width:20px;text-align:center}
+.sc-it2{color:#64748b;font-size:12.5px}
+.sc-it3 span{background:#eef2ff;color:#4338ca;font-weight:600}
+.sc-it3 .late{background:#fee2e2;color:#b91c1c}.sc-it3 .ok{background:#dcfce7;color:#15803d}.sc-it3 .hi{background:#fef3c7;color:#b45309}.sc-it3 .me{background:#ede9fe;color:#6d28d9}
+.sc-inbox .sc-empty{text-align:center;color:#94a3b8;padding:28px}
+.sc-it1 small{white-space:nowrap}.sc-it1 b{overflow:hidden;text-overflow:ellipsis}
