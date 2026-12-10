@@ -990,6 +990,8 @@ function createRecentActionsSection(actions) {
 
 // ============ Control Panel Section ============
 function createControlPanelSection(btnapp) {
+    // زر "عرض" لا معنى له داخل شاشة العرض نفسها
+    if (btnapp) { const $tmp = $('<div></div>').html(btnapp); $tmp.find('.btnOview, #btnOview').remove(); btnapp = $tmp.html(); }
 	
     return `
         <div class="control-panel-card" style="border: 1px solid #ddd; border-radius: 10px;  background-color: #ebf3f2;e;">
