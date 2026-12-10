@@ -1,0 +1,120 @@
+/*==========================================
+*	علامة التحميل الموحّدة ثلاثية الأبعاد (Just-M)
+*	- jmLoader.show('نص') / jmLoader.hide() / jmLoader.preview()
+*	- اسم الشركة من window.JM_CO (يضعه navbar.php من الجلسة)
+*	- WebGL (three.js يُحمَّل عند أول استخدام) وإن تعذّر أو كان الجهاز ضعيفًا: بطاقة CSS خفيفة
+*	- معاينة: أضف ?jmload=1 لأي رابط (تظهر 8 ثوانٍ، والنقر يغلقها)
+*	- تربط نفسها تلقائيًا بطبقة "جارى حفظ امر البيع" (.orderOv)
+* ==========================================*/
+(function () {
+	if (window.jmLoader) return;
+	var CO = String(window.JM_CO || 'Just-M');
+	var NAME3D = /^[\x20-\x7E]+$/.test(CO) ? CO : 'Just-M';
+	var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+	var forceCss = /[?&]jmcss=1/.test(location.search);
+	var root = null, host = null, txt = null, cap = null, shown = false, state = 'idle', G = null, raf = 0;
+
+	var css = '#jm3d{position:fixed;inset:0;z-index:10050;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(46,16,101,.96),rgba(10,8,30,.97) 70%);direction:rtl;-webkit-tap-highlight-color:transparent}' +
+		'#jm3d .jmst{position:relative;width:min(340px,92vw);height:240px}' +
+		'#jm3d canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important}' +
+		'#jm3d .jmtx{margin-top:6px;color:#e0e7ff;font:600 15px/1.5 system-ui,sans-serif;text-align:center;padding:0 16px}' +
+		'#jm3d .jmcap{color:#a5b4fc;font:13px system-ui,sans-serif;margin-top:2px}' +
+		'#jm3d .jmbar{width:120px;height:4px;border-radius:2px;background:rgba(165,180,252,.25);overflow:hidden;margin-top:12px}' +
+		'#jm3d .jmbar span{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,#6366f1,#22d3ee);animation:jmbm 1.3s ease-in-out infinite}' +
+		'@keyframes jmbm{from{transform:translateX(-100%)}to{transform:translateX(260%)}}' +
+		'#jm3d .jmcard{position:absolute;left:50%;top:50%;width:230px;height:92px;margin:-46px -115px;border-radius:20px;overflow:hidden;padding:2px;box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 30px rgba(99,102,241,.4);animation:jmtl 5s ease-in-out infinite;perspective:600px}' +
+		'#jm3d .jmcard::before{content:"";position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px;background:conic-gradient(from 0deg,transparent 0 55%,#22d3ee 70%,#a78bfa 85%,#6366f1 95%,transparent 100%);animation:jmsp 2.2s linear infinite}' +
+		'#jm3d .jmin{position:relative;height:100%;border-radius:18px;background:linear-gradient(145deg,#1e1b4b,#0f172a);display:flex;align-items:center;justify-content:center;overflow:hidden}' +
+		'#jm3d .jmin b{font:800 28px/1 system-ui,sans-serif;direction:ltr;letter-spacing:1px;background:linear-gradient(135deg,#c7d2fe,#fff 45%,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}' +
+		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
+		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}';
+
+	function build() {
+		if (root) return;
+		var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+		root = document.createElement('div'); root.id = 'jm3d';
+		root.innerHTML = '<div class="jmst"></div><div class="jmtx"></div><div class="jmcap"></div><div class="jmbar"><span></span></div>';
+		document.body.appendChild(root);
+		host = root.querySelector('.jmst'); txt = root.querySelector('.jmtx'); cap = root.querySelector('.jmcap');
+		if (NAME3D !== CO) cap.textContent = CO;
+		root.addEventListener('click', function () { if (root.getAttribute('data-prev')) api.hide(); });
+	}
+
+	function cssFallback() {
+		if (state === 'css' || state === 'gl') return;
+		state = 'css';
+		host.innerHTML = '<div class="jmcard"><div class="jmin"><b></b></div></div>';
+		host.querySelector('b').textContent = NAME3D;
+	}
+
+	function loadScript(src, ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }
+
+	function startGL() {
+		if (state !== 'idle') return;
+		state = 'loading'; cssFallback(); state = 'loading';
+		if (weak || forceCss) { state = 'css'; return; }
+		var go = function () {
+			try {
+				var T = window.THREE, W = host.clientWidth || 320, H = 240;
+				var r = new T.WebGLRenderer({ antialias: true, alpha: true });
+				r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setSize(W, H, false);
+				r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; r.outputEncoding = T.sRGBEncoding;
+				var cam = new T.PerspectiveCamera(40, W / H, .1, 100); cam.position.set(0, .2, W < 420 ? 10.2 : 8.4);
+				var es = new T.Scene(); es.background = new T.Color(0x1a1650);
+				var pan = function (c, x, y, z, w, h, ry, rx) { var m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry || 0; m.rotation.x = rx || 0; es.add(m); };
+				pan(0xffffff, 0, 6, 0, 10, 10, 0, Math.PI / 2); pan(0x22d3ee, -6, 1, 2, 6, 5, Math.PI / 2); pan(0xa78bfa, 6, 1, -2, 6, 5, Math.PI / 2); pan(0xc7d2fe, 0, 0, -6, 12, 6, 0); pan(0x6366f1, 0, -6, 0, 12, 12, 0, Math.PI / 2); pan(0xffffff, 0, 2, 6, 6, 3, 0);
+				var sc = new T.Scene(); sc.environment = new T.PMREMGenerator(r).fromScene(es, 0.02).texture;
+				var l1 = new T.PointLight(0x22d3ee, 2.2, 30), l2 = new T.PointLight(0xa78bfa, 2.2, 30); sc.add(l1, l2);
+				var g = new T.Group(); sc.add(g);
+				var ring = function (R, c, o) { return new T.Mesh(new T.TorusGeometry(R, .03, 16, 200), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o || 1 })); };
+				var rA = ring(2.7, 0x22d3ee), rB = ring(2.25, 0xa78bfa), rC = ring(3.1, 0x818cf8, .6); g.add(rA, rB, rC);
+				var n = 220, p = new Float32Array(n * 3);
+				for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), d = 3.3 + Math.random() * 1.8; p[i * 3] = d * Math.sin(b) * Math.cos(a); p[i * 3 + 1] = d * Math.sin(b) * Math.sin(a) * .7; p[i * 3 + 2] = d * Math.cos(b); }
+				var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(p, 3));
+				var pts = new T.Points(pg, new T.PointsMaterial({ color: 0xc7d2fe, size: .05, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); sc.add(pts);
+				new T.FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json', function (f) {
+					try {
+						var len = NAME3D.length, size = len > 8 ? 8 / len : 1;
+						var geo = new T.TextGeometry(NAME3D, { font: f, size: size, height: .38 * size, curveSegments: 10, bevelEnabled: true, bevelThickness: .05 * size, bevelSize: .035 * size, bevelSegments: 5 }); geo.center();
+						var mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x6366f1, metalness: 1, roughness: .18, envMapIntensity: 1.4 })); g.add(mesh);
+						host.innerHTML = ''; host.appendChild(r.domElement);
+						var t0 = performance.now();
+						G = function () {
+							var t = (performance.now() - t0) / 1000;
+							l1.position.set(Math.cos(t * 1.3) * 4, Math.sin(t * .9) * 2, 3); l2.position.set(Math.cos(t * 1.1 + 3) * 4, Math.sin(t * 1.2 + 1) * 2, 3);
+							mesh.rotation.y = Math.sin(t * .8) * .55; mesh.rotation.x = Math.sin(t * .6) * .12; mesh.position.y = Math.sin(t * 1.6) * .07;
+							rA.rotation.set(1.2, t * .7, 0); rB.rotation.set(-.9, t * -1.1, t * .4); rC.rotation.set(1.45, 0, t * .3);
+							pts.rotation.y = t * .08; g.rotation.y = Math.sin(t * .3) * .15; r.render(sc, cam);
+						};
+						state = 'gl'; if (shown) tick();
+					} catch (e) { state = 'css'; }
+				}, undefined, function () { state = 'css'; });
+			} catch (e) { state = 'css'; }
+		};
+		if (window.THREE) go(); else loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', go, function () { state = 'css'; });
+	}
+
+	function tick() { if (!shown || !G) { raf = 0; return; } G(); raf = requestAnimationFrame(tick); }
+
+	var api = window.jmLoader = {
+		show: function (text) {
+			build(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
+			if (state === 'idle') startGL();
+			if (state === 'gl' && !raf) tick();
+		},
+		hide: function () { if (!root) return; shown = false; root.style.display = 'none'; root.removeAttribute('data-prev'); },
+		preview: function (ms) { build(); root.setAttribute('data-prev', '1'); api.show('هذه معاينة لعلامة التحميل — اضغط للإغلاق'); setTimeout(function () { if (root.getAttribute('data-prev')) api.hide(); }, ms || 8000); }
+	};
+
+	function ready(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
+	ready(function () {
+		if (/[?&]jmload=1/.test(location.search)) api.preview(8000);
+		var was = false;
+		setInterval(function () {
+			var els = document.querySelectorAll('.orderOv'), vis = false;
+			for (var i = 0; i < els.length; i++) { if (els[i].getClientRects().length > 0) { vis = true; break; } }
+			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…'); }
+			else if (!vis && was) { was = false; api.hide(); }
+		}, 250);
+	});
+})();
