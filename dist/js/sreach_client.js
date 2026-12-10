@@ -2021,6 +2021,13 @@ $(document).on("click","#btnSave_order",function (){
 		    	rqd = ['e','لايوجد اى تغييرات على امر البيع لحفظها'];
 		    } else {
 	    		rqd =  sendRequest(urlControl,params,false);
+	    		// الخادم ردّ 200 لكن بنص فيه تحذير/ناتج زائد قبل الـJSON: نستخرج الـJSON بدل اعتباره فشلًا (قد يكون الحفظ تم)
+	    		if(!Array.isArray(rqd) && !window.lastReqError && typeof window.lastReqRaw === 'string'){
+	    			try{ const mm = window.lastReqRaw.match(/\[\s*"[a-z]+"[\s\S]*\]\s*$/); if(mm){ const pj = JSON.parse(mm[0]); if(Array.isArray(pj)) rqd = pj; } }catch(e){}
+	    		}
+	    		if(!Array.isArray(rqd) && !window.lastReqError && typeof window.lastReqRaw === 'string'){
+	    			rqd = ['e','لم يتم التأكد من الحفظ: الخادم ردّ برد غير مفهوم. افتح الأمر وراجع هل حُفظ التعديل قبل المحاولة مرة أخرى. نص الرد: ' + $('<div>').html(window.lastReqRaw).text().replace(/\s+/g,' ').substring(0,200)];
+	    		}
 	    		if(!Array.isArray(rqd)){
 	    			// لم يصل رد صالح: غالبًا الطلب تجاوز حد حجم الطلب في الاستضافة أو انقطع الاتصال
 	    			let szk = Math.round($.param(params).length/1024), st = window.lastReqError ? window.lastReqError.status : 0;
