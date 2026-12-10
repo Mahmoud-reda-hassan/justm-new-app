@@ -209,6 +209,57 @@ class Admin_Alerts {
             'items' => $items, 'ship' => $ship, 'log' => $log);
     }
 
+    /** صلاحية عامة للاستخدام من البحث (مثل Clients.View / Products.View) */
+    public function can($key, $act) { return $this->perm($key, $act); }
+    public function storeIdValue() { return $this->storeId; }
+
+    private function orderRows($st) {
+        $rows = array();
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (!$this->canViewOrder($r['EXISTS_ID'])) continue; // قائمة بلا صلاحية عرض الأمر لا تظهر
+            $rows[] = array('oid' => (int)$r['ORDER_ID'], 'so' => preg_replace('/[^0-9A-Za-z\-]/', '', (string)$r['SUB_ORDER_ID']), 'ex' => (int)$r['EXISTS_ID'],
+                'status' => $this->txt($r['STA_NAME'], 40), 'exn' => $this->txt($r['EXISTS_NAME'], 50), 'client' => $this->txt($r['CLIENT_NAME'], 60),
+                'tel' => $this->txt($r['TELEPHONE'], 20), 'm' => $this->minsSince($r['DATE_CREATED']), 'del' => ((int)$r['ORDER_SUCCESS'] === -1));
+        }
+        return $rows;
+    }
+    private function orderSelect() {
+        return "SELECT o.ORDER_ID, o.SUB_ORDER_ID, o.EXISTS_ID, o.ORDER_SUCCESS, o.TELEPHONE, o.DATE_CREATED, s.STA_NAME, e.EXISTS_NAME, c.CLIENT_NAME
+            FROM orders o LEFT JOIN order_statuse s ON s.STA_ID = o.ORDER_STATUS LEFT JOIN order_exists e ON e.EXISTS_ID = o.EXISTS_ID
+            LEFT JOIN addresses a ON a.ADDRESS_ID = o.ADDRESS_ID LEFT JOIN client c ON c.CLIENT_ID = a.CLIENT_ID";
+    }
+    /** بحث أوامر (رقم الأمر / الهاتف / اسم العميل) بنفس نطاق الفرع والحالات المسموحة. $like جاهز ومهروب (ESCAPE '!') */
+    public function searchOrders($like, $limit = 5) {
+        if (!$this->ordersAllowed()) return array();
+        $this->now = $this->dbNow();
+        list($sc, $sp) = $this->scope();
+        $st = $this->conn->prepare($this->orderSelect() . " WHERE (o.SUB_ORDER_ID LIKE ? ESCAPE '!' OR o.TELEPHONE LIKE ? ESCAPE '!' OR c.CLIENT_NAME LIKE ? ESCAPE '!' OR a.CLIENT_ID IN (SELECT t.CLIENT_ID FROM telephones t WHERE t.TEL_NUMBER LIKE ? ESCAPE '!'))$sc ORDER BY o.ORDER_ID DESC LIMIT " . (int)$limit);
+        $st->execute(array_merge(array($like, $like, $like, $like), $sp));
+        return $this->orderRows($st);
+    }
+    /** أوامر عميل بعينه (بنفس النطاق) */
+    public function clientOrders($cid, $limit = 20) {
+        $cid = (int)$cid;
+        if ($cid <= 0 || !$this->ordersAllowed()) return array();
+        $this->now = $this->dbNow();
+        list($sc, $sp) = $this->scope();
+        $st = $this->conn->prepare($this->orderSelect() . " WHERE a.CLIENT_ID = ?$sc ORDER BY o.ORDER_ID DESC LIMIT " . (int)$limit);
+        $st->execute(array_merge(array($cid), $sp));
+        return $this->orderRows($st);
+    }
+    /** عدد أوامر كل عميل داخل النطاق: [CLIENT_ID => count] */
+    public function clientOrderCounts(array $ids) {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids || !$this->ordersAllowed()) return array();
+        list($sc, $sp) = $this->scope();
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = $this->conn->prepare("SELECT a.CLIENT_ID, COUNT(*) AS N FROM orders o JOIN addresses a ON a.ADDRESS_ID = o.ADDRESS_ID WHERE a.CLIENT_ID IN ($ph)$sc GROUP BY a.CLIENT_ID");
+        $st->execute(array_merge($ids, $sp));
+        $out = array();
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $out[(int)$r['CLIENT_ID']] = (int)$r['N'];
+        return $out;
+    }
+
     /**
      * حارس إجراء الحذف من اللوحة: الأمر داخل نطاق المستخدم، وهو فعلًا "طلب حذف" (ORDER_SUCCESS = -1)،
      * وللمستخدم Delete_order على حالته. التنفيذ نفسه يتم بدوال Order_tbl الحالية (deleteOrder / unDeleteOrder) بكل أقفالها.

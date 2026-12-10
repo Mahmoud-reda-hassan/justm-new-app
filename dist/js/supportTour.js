@@ -49,6 +49,16 @@
 				{ sel: '.al-b.rf', icon: 'fa-rotate', t: 'تحديث', b: 'يجلب الأرقام الآن. الجرس نفسه يتحدّث تلقائيًا كل 5 دقائق. ولا شيء هنا يغيّر بيانات الأوامر أو المخزون أو الحسابات — عرض فقط.' }
 			];
 		},
+		search: function () {
+			return [
+				{ sel: '.gs-in', icon: 'fa-magnifying-glass', t: 'البحث الموحد (جديد)',
+					b: 'الخانة اللي في الشريط العلوي بقت <b>بحث حقيقي</b>. اكتب <b>رقم أمر</b> أو <b>موبايل</b> أو <b>اسم عميل</b> أو <b>اسم/كود منتج</b>، والنتائج تظهر وانت بتكتب (بعد حرفين، أو 3 أرقام).' },
+				{ sel: '.gs-bd', icon: 'fa-layer-group', t: 'النتائج',
+					b: 'مقسّمة أقسام: <b>أوامر</b> و<b>عملاء</b> و<b>منتجات</b> و<b>شاشات</b>، وتظهر أزرار تصفية فوقها لو في أكتر من قسم. <b>أمر</b>: اضغط <b>عرض</b> لفتح صندوق الأمر. <b>عميل</b>: اضغط لعرض أوامره. <b>منتج</b>: السعر ورصيد مخزن فرعك (بدون أي تكلفة).' },
+				{ sel: '.gs-hd', icon: 'fa-shield-halved', t: 'حسب صلاحياتك',
+					b: 'كل قسم يظهر <b>فقط</b> لو صلاحياتك تسمح، والأوامر <b>ضمن فرعك وقوائمك</b> المسموحة. والبحث <b>للعرض فقط</b> ولا يغيّر أي بيانات.' }
+			];
+		},
 		bell: function () {
 			return [
 				{ sel: '#navAlerts', hand: '#navAlerts', icon: 'fa-bell', t: 'مركز التنبيهات الجديد',
@@ -153,7 +163,7 @@
 				if (!document.getElementById('sct-css')) { var st = document.createElement('style'); st.id = 'sct-css'; st.textContent = css; document.head.appendChild(st); }
 				var b = document.createElement('button'); b.type = 'button'; b.className = 'sct-help'; b.title = 'شرح الشاشة'; b.textContent = '؟';
 				b.addEventListener('click', function () { start(name); });
-				var x = host.querySelector('.sc-x, .al-b.x'); x ? host.insertBefore(b, x) : host.appendChild(b);
+				var x = host.querySelector('.sc-x, .al-b.x, .gs-x'); x ? host.insertBefore(b, x) : host.appendChild(b);
 				if (x && x.classList.contains('sc-x')) b.style.marginInlineStart = 'auto', x.style.marginInlineStart = '8px';
 			}
 			if (!done(name)) start(name);

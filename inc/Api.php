@@ -1639,6 +1639,15 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			ResponseData(['s', $al->summary()]);
 			exit;
 		}
+		// ---- البحث الموحد في القائمة الرئيسية (قراءة فقط، بنفس صلاحيات ونطاق المستخدم) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminSearch') {
+			try {
+				$as = Admin_Search::fromSession($db);
+				if(isset($_GET['client'])) { ResponseData(['s', ['orders' => $as->clientOrders($_GET['client'])]]); }
+				else { ResponseData(['s', $as->run($_GET['q'] ?? '')]); }
+			} catch (Throwable $e) { error_log('AdminSearch: ' . $e->getMessage()); ResponseData(['e', 'تعذّر البحث الآن']); }
+			exit;
+		}
 		// ---- نافذة "عرض" الأمر من لوحة التنبيهات (قراءة فقط) ----
 		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlertOrder') {
 			$al = Admin_Alerts::fromSession($db);

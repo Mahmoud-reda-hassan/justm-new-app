@@ -103,18 +103,21 @@ window.AdminAlerts = (function () {
 			'<div class="alv-bd"><div class="alv-p on" data-p="1">' + p1 + '</div><div class="alv-p" data-p="2">' + p2 + '</div><div class="alv-p" data-p="3">' + p3 + '</div><div class="alv-p" data-p="4">' + p4 + '</div></div>' +
 			(ft ? '<div class="alv-ft">' + ft + '</div>' : '') + '</div>';
 	}
-	function openOrder(oid) {
+	var backFn = null; // يحدد "رجوع" بعد الصندوق: افتراضيًا لوحة التنبيهات، ومن البحث: إغلاق الصندوق وتحديث النتائج
+	function goBack() { var f = backFn; if (f) { f(); } else { open(); } }
+	function openOrder(oid, back) {
+		backFn = typeof back === 'function' ? back : null;
 		Swal.fire({ html: '<div class="alv"><div class="alv-empty">جارى التحميل…</div></div>', showConfirmButton: false, showCloseButton: false, padding: 0, customClass: { popup: 'alv-popup' } });
 		fetch(urlApi + '?CONTROL=AdminAlertOrder&ptype=1&oid=' + encodeURIComponent(oid)).then(function (r) { return r.json(); }).then(function (r) {
-			if (!r || r[0] !== 's') { Swal.fire({ icon: 'warning', title: 'تعذّر عرض الأمر', text: (r && r[1]) || '', confirmButtonText: 'رجوع' }).then(function () { open(); }); return; }
+			if (!r || r[0] !== 's') { Swal.fire({ icon: 'warning', title: 'تعذّر عرض الأمر', text: (r && r[1]) || '', confirmButtonText: 'رجوع' }).then(function () { goBack(); }); return; }
 			var d = r[1]; Swal.update({ html: boxHtml(d) });
 			var $r = $(Swal.getHtmlContainer()).off('.alv');
 			$r.on('click.alv', '.alv-tabs button', function () { var t = $(this).data('t'); $r.find('.alv-tabs button').removeClass('on'); $(this).addClass('on'); $r.find('.alv-p').removeClass('on').filter('[data-p="' + t + '"]').addClass('on'); });
 			$r.on('click.alv', '.alv-hd .x', function () { Swal.close(); });
-			$r.on('click.alv', '.alv-hd .bk', function () { open(); });
+			$r.on('click.alv', '.alv-hd .bk', function () { goBack(); });
 			$r.on('click.alv', '.alv-ft [data-act="goto"]', function () { window.location.href = $(this).data('lk'); });
 			$r.on('click.alv', '.alv-ft [data-act="reject"],.alv-ft [data-act="execute"]', function () { doDelete(d.order, $(this).data('act')); });
-		}).catch(function () { Swal.fire({ icon: 'error', title: 'تعذّر الاتصال', confirmButtonText: 'رجوع' }).then(function () { open(); }); });
+		}).catch(function () { Swal.fire({ icon: 'error', title: 'تعذّر الاتصال', confirmButtonText: 'رجوع' }).then(function () { goBack(); }); });
 	}
 	function doDelete(o, mode) {
 		var ex = mode === 'execute';
@@ -127,12 +130,13 @@ window.AdminAlerts = (function () {
 			if (!res.isConfirmed) { openOrder(o.oid); return; }
 			post({ CONTROL: 'AdminAlertDelete', oid: o.oid, lup: o.lup, mode: mode }).then(function (r) {
 				return Swal.fire(r[1] || '', r[2] || '', r[0] === 'error' ? 'error' : (r[0] === 'success' || r[0] === 's' ? 'success' : r[0]));
-			}).catch(function () { Swal.fire('تعذّر الاتصال', '', 'error'); }).then(function () { open(); });
+			}).catch(function () { Swal.fire('تعذّر الاتصال', '', 'error'); }).then(function () { goBack(); });
 		});
 	}
 
 	// حذف كل طلبات الحذف المعروضة والمسموح بها: لكل أمر نجلب بياناته الحالية (lup) ثم ننفّذ عبر نفس الحارس على الخادم
 	function deleteAll(d) {
+		backFn = null;
 		var it = (d.items || []).filter(function (x) { return x.key === 'delreq'; })[0]; if (!it) return;
 		var list = (it.rows || []).filter(function (r) { return r.oid > 0 && r.xo && perm(r.ex, 'Delete_order') && canView(r); });
 		var skip = (it.rows || []).filter(function (r) { return r.oid > 0 && !r.xo; }).length;
@@ -143,13 +147,13 @@ window.AdminAlerts = (function () {
 			html: '<div style="text-align:right;direction:rtl">سيُنفَّذ حذف كل أوامر طلبات الحذف التي تملك صلاحية حذفها، ولا يمكن التراجع.' + extra + '<label style="margin-top:10px;display:block"><input type="checkbox" id="alAllOk"> أفهم أن الحذف لا رجعة فيه</label></div>',
 			didOpen: function () { var b = Swal.getConfirmButton(); b.disabled = true; document.getElementById('alAllOk').addEventListener('change', function () { b.disabled = !this.checked; }); }
 		}).then(function (res) {
-			if (!res.isConfirmed) { open(); return; }
+			if (!res.isConfirmed) { goBack(); return; }
 			var ok = 0, fail = [], i = 0;
 			Swal.fire({ title: 'جارى الحذف…', html: '<b id="alProg">0 / ' + list.length + '</b>', allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } });
 			(function next() {
 				if (i >= list.length) {
 					var msg = 'تم حذف ' + ok + ' من ' + list.length + (fail.length ? '<br><small>تعذّر: ' + fail.map(esc).join('، ') + '</small>' : '');
-					Swal.fire({ icon: fail.length ? 'warning' : 'success', title: 'انتهى الحذف', html: msg, confirmButtonText: 'حسنًا' }).then(function () { open(); });
+					Swal.fire({ icon: fail.length ? 'warning' : 'success', title: 'انتهى الحذف', html: msg, confirmButtonText: 'حسنًا' }).then(function () { goBack(); });
 					return;
 				}
 				var r = list[i++], el = document.getElementById('alProg'); if (el) el.textContent = i + ' / ' + list.length;
@@ -231,7 +235,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210r'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210s'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
@@ -244,5 +248,5 @@ window.AdminAlerts = (function () {
 		b.style.display = d.active > 0 ? '' : 'none';
 	}
 
-	return { open: open, fetchSummary: fetchSummary, setBadge: setBadge };
+	return { open: open, openOrder: openOrder, fetchSummary: fetchSummary, setBadge: setBadge };
 })();

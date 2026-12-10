@@ -21,16 +21,40 @@ if ($loginType ==1 && $pageType>0){
     </ul>
 
     <!-- SEARCH FORM -->
-    <form class="form-inline ml-3">
+    <form class="form-inline ml-3" id="navSearchForm" onsubmit="return false;">
       <div class="input-group input-group-sm">
-        <input class="form-control form-control-navbar" type="search" placeholder="Search" aria-label="Search">
+        <input class="form-control form-control-navbar" id="navSearchInput" type="search" placeholder="<?php echo ($pageType == 1) ? 'بحث' : 'Search'; ?>" aria-label="Search"<?php echo ($pageType == 1) ? ' readonly' : ''; ?>>
         <div class="input-group-append">
-          <button class="btn btn-navbar" type="submit">
+          <button class="btn btn-navbar" type="button" id="navSearchBtn">
             <i class="fas fa-search"></i>
           </button>
         </div>
       </div>
     </form>
+    <?php if ($pageType == 1) { ?>
+    <script>
+    (function(){
+      // البحث الموحد (للإدارة): يُحمَّل عند أول استخدام فقط. readonly يمنع فتح كيبورد الموبايل قبل ظهور نافذة البحث
+      var loading = null;
+      function load(){
+        if (window.GlobalSearch) return Promise.resolve();
+        return loading = loading || new Promise(function(res, rej){
+          var s = document.createElement('script'); s.src = '/dist/js/globalSearch.js?v=20261210s';
+          s.onload = res; s.onerror = function(){ loading = null; rej(); }; document.head.appendChild(s);
+        });
+      }
+      function go(){
+        if (!(window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined' && window.AdminAlerts)) { setTimeout(go, 250); return; }
+        load().then(function(){ GlobalSearch.open(); }).catch(function(){});
+      }
+      document.addEventListener('DOMContentLoaded', function(){
+        var i = document.getElementById('navSearchInput'), b = document.getElementById('navSearchBtn');
+        if (i) i.addEventListener('click', go); if (b) b.addEventListener('click', go);
+        document.addEventListener('keydown', function(e){ if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); go(); } });
+      });
+    })();
+    </script>
+    <?php } ?>
  
     <!-- Right navbar links -->
     <ul class="navbar-nav ml-auto mt-0 mr-0" style="font-size:1.2rem;">
@@ -87,7 +111,7 @@ if ($loginType ==1 && $pageType>0){
         function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
         ready(function(){
           var sc = document.createElement('script');
-          sc.src = '/dist/js/adminAlerts.js?v=20261210r';
+          sc.src = '/dist/js/adminAlerts.js?v=20261210s';
           sc.onload = function(){
             function refresh(){ if (document.hidden) return; AdminAlerts.fetchSummary().then(function(d){ AdminAlerts.setBadge(d); }).catch(function(){}); }
             refresh(); setInterval(refresh, 300000);
@@ -98,7 +122,7 @@ if ($loginType ==1 && $pageType>0){
                   tries++;
                   if (localStorage.getItem('scTourNav_v1') || tries > 60) {
                     clearInterval(t);
-                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210r';
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210s';
                     ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
                     document.head.appendChild(ts);
                   }

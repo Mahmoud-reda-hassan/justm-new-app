@@ -1,6 +1,7 @@
 <?php
 // اختبار بيانات تجريبية (SQLite في الذاكرة) لاستعلامات مركز التنبيهات — لا يلمس أي قاعدة بيانات حقيقية
 require dirname(__DIR__) . '/inc/Classes/Admin_Alerts.php';
+require dirname(__DIR__) . '/inc/Classes/Admin_Search.php';
 class Order_Service_Case { static function moveName($m){ return 'من المخزن'; } function __construct($d){} function inbox(){ return ['rows'=>[
  ['who'=>'مروان','no'=>'111','waiting'=>95,'unread'=>3],['who'=>'غادة','no'=>'222','waiting'=>5,'unread'=>0],['who'=>'علي','no'=>'333','waiting'=>null,'unread'=>1]]]; } }
 $db=new PDO('sqlite::memory:'); $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
@@ -97,4 +98,28 @@ check($adm($P)->orderDetail(7)['order']['canExec']===false,'تفاصيل: canExe
 $db->exec("UPDATE orders SET PRINT=0, ORDER_STATUS=2 WHERE ORDER_ID=7");
 check(!$adm($P)->deleteGuard(7,$cur,'execute')['ok'],'حارس: حالة >=2 لا تُحذف نهائيًا');
 $db->exec("UPDATE orders SET ORDER_STATUS=0 WHERE ORDER_ID=7");
+
+// ---- البحث الموحد ----
+$db->exec("ALTER TABLE product_codes ADD COLUMN CODE_PRICE REAL; ALTER TABLE product_codes ADD COLUMN CODE_COST_PRICE REAL;
+CREATE TABLE telephones(TEL_ID INTEGER,CLIENT_ID INTEGER,TEL_NUMBER TEXT);
+INSERT INTO telephones VALUES(1,5,'01001234567'),(2,6,'01155550000'); INSERT INTO client VALUES(6,'سارة 50% خصم');
+INSERT INTO products VALUES(900,'حذاء رياضي'); INSERT INTO product_codes(PRO_CODE,PRODUCT_ID,CODE_MIN_STOCK,CODE_PRICE,CODE_COST_PRICE) VALUES('SHOE-42',900,5,500,300);
+INSERT INTO stores_product VALUES(1,'SHOE-42',12),(2,'SHOE-42',99);");
+$S=function($perm,$store=1){ $al=new Admin_Alerts($GLOBALS['db'],['exists'=>null,'storeId'=>$store,'adm'=>$perm]); return new Admin_Search($GLOBALS['db'],$al); };
+$full=['orderlist_ex1'=>['View_order'=>'true'],'Clients'=>['View'=>'true'],'Products'=>['View'=>'true'],'orderlist_ex0'=>['View_order_list'=>'true']];
+$r=$S($full)->run('٠١٠٠١٢٣');
+check(count($r['clients'])===1 && $r['clients'][0]['n']==='عميل تجريبي','بحث: عميل بالهاتف (أرقام عربية تتحول)');
+check(count($r['orders'])>=1 && $r['orders'][0]['client']==='عميل تجريبي','بحث: أوامر العميل ضمن النطاق');
+$r=$S($full)->run('حذاء رياضي');
+check(count($r['products'])===1 && $r['products'][0]['q']==12.0 && !isset($r['products'][0]['cost']) && !array_key_exists('CODE_COST_PRICE',$r['products'][0]),'بحث: منتج برصيد مخزن الفرع فقط وبدون تكلفة');
+check($S($full)->run('SHOE')['products'][0]['code']==='SHOE-42','بحث: منتج بالكود');
+$r=$S(['orderlist_ex1'=>['View_order'=>'true']])->run('حذاء رياضي');
+check($r['products']===[] && $r['clients']===[],'بحث: بدون Products/Clients.View لا تظهر المنتجات والعملاء');
+check($S($full,2)->run('0100123')['orders']===[],'بحث: فرع/مخزن آخر لا يرى أوامر');
+check($S(['Clients'=>['View'=>'true']])->run('0100123')['orders']===[],'بحث: بدون View_order لا أوامر');
+check($S($full)->run('a')['q']==='' && $S($full)->run('12')['q']==='','بحث: نص قصير جدًا يُتجاهل');
+check(count($S($full)->run('50% ')['clients'])===1 && $S($full)->run('%%')['clients']===[],'بحث: % و _ مهروبة كحروف عادية');
+check(count($S($full)->run("x' OR '1'='1")['clients'])===0,'بحث: محاولة حقن لا ترجع شيئًا');
+check(count($S($full)->clientOrders(5))>=1 && $S($full,2)->clientOrders(5)===[],'أوامر عميل: بنطاق الفرع');
+check(count($S($full)->run('عملاء')['links'])>=1 && $S(['Clients'=>[]])->run('عملاء')['links']===[],'اختصارات الشاشات بالصلاحية');
 echo $ok?"ALL PASS\n":"FAILED\n"; exit($ok?0:1);
