@@ -29,6 +29,16 @@
 		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
 		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}';
 
+	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
+	   حجمها يتبع حجم المؤشر الأصلي (em)، ولا يُحذف أي عنصر ولا تتغير أي دالة. */
+	var small = '@keyframes jmflip{0%{transform:perspective(170px) rotateY(0)}100%{transform:perspective(170px) rotateY(360deg)}}' +
+		'.fa-spin,.fa-pulse{display:inline-block;animation:jmflip 1.1s linear infinite!important}' +
+		'.fa-spin::before,.fa-pulse::before{content:""!important;display:inline-block;width:.85em;height:.85em;vertical-align:-.1em;border-radius:28%;background:linear-gradient(135deg,#6366f1,#7c3aed);box-shadow:0 0 8px rgba(99,102,241,.55)}' +
+		'.spinner-border,.spinner-grow{border:0!important;border-radius:28%!important;background:linear-gradient(135deg,#6366f1,#7c3aed)!important;opacity:1!important;box-shadow:0 0 10px rgba(99,102,241,.5);animation:jmflip 1.1s linear infinite!important}' +
+		'.swal2-loader{width:2.2em!important;height:2.2em!important;border:0!important;border-radius:28%!important;background:linear-gradient(135deg,#6366f1,#7c3aed)!important;box-shadow:0 0 14px rgba(99,102,241,.6);animation:jmflip 1.1s linear infinite!important}' +
+		'@media (prefers-reduced-motion:reduce){.fa-spin,.fa-pulse,.spinner-border,.spinner-grow,.swal2-loader{animation:none!important}}';
+	(function () { var st = document.createElement('style'); st.id = 'jm-spin-css'; st.textContent = small; (document.head || document.documentElement).appendChild(st); })();
+
 	function build() {
 		if (root) return;
 		var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
