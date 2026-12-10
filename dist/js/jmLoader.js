@@ -14,12 +14,12 @@
 	var forceCss = /[?&]jmcss=1/.test(location.search);
 	var root = null, host = null, txt = null, cap = null, shown = false, state = 'idle', G = null, raf = 0, keys = {};
 
-	var css = '#jm3d{position:fixed;inset:0;z-index:10050;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(46,16,101,.96),rgba(10,8,30,.97) 70%);direction:rtl;-webkit-tap-highlight-color:transparent}' +
+	var css = '#jm3d{position:fixed;inset:0;z-index:10050;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(241,245,249,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);direction:rtl;-webkit-tap-highlight-color:transparent}' +
 		'#jm3d .jmst{position:relative;width:min(340px,92vw);height:240px}' +
 		'#jm3d canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important}' +
-		'#jm3d .jmtx{margin-top:6px;color:#e0e7ff;font:600 15px/1.5 system-ui,sans-serif;text-align:center;padding:0 16px}' +
-		'#jm3d .jmcap{color:#a5b4fc;font:13px system-ui,sans-serif;margin-top:2px}' +
-		'#jm3d .jmbar{width:120px;height:4px;border-radius:2px;background:rgba(165,180,252,.25);overflow:hidden;margin-top:12px}' +
+		'#jm3d .jmtx{margin-top:6px;color:#312e81;font:600 15px/1.5 system-ui,sans-serif;text-align:center;padding:0 16px}' +
+		'#jm3d .jmcap{color:#4f46e5;font:13px system-ui,sans-serif;margin-top:2px}' +
+		'#jm3d .jmbar{width:120px;height:4px;border-radius:2px;background:rgba(99,102,241,.2);overflow:hidden;margin-top:12px}' +
 		'#jm3d .jmbar span{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,#6366f1,#22d3ee);animation:jmbm 1.3s ease-in-out infinite}' +
 		'@keyframes jmbm{from{transform:translateX(-100%)}to{transform:translateX(260%)}}' +
 		'#jm3d .jmcard{position:absolute;left:50%;top:50%;width:230px;height:92px;margin:-46px -115px;border-radius:20px;overflow:hidden;padding:2px;box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 30px rgba(99,102,241,.4);animation:jmtl 5s ease-in-out infinite;perspective:600px}' +
@@ -94,7 +94,7 @@
 				var n = 220, p = new Float32Array(n * 3);
 				for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), d = 3.3 + Math.random() * 1.8; p[i * 3] = d * Math.sin(b) * Math.cos(a); p[i * 3 + 1] = d * Math.sin(b) * Math.sin(a) * .7; p[i * 3 + 2] = d * Math.cos(b); }
 				var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(p, 3));
-				var pts = new T.Points(pg, new T.PointsMaterial({ color: 0xc7d2fe, size: .05, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); sc.add(pts);
+				var pts = new T.Points(pg, new T.PointsMaterial({ color: 0x6366f1, size: .06, transparent: true, opacity: .7, depthWrite: false })); sc.add(pts);
 				new T.FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json', function (f) {
 					try {
 						var len = NAME3D.length, size = len > 8 ? 8 / len : 1;
@@ -119,10 +119,19 @@
 
 	function tick() { if (!shown || !G) { raf = 0; return; } G(); raf = requestAnimationFrame(tick); }
 
+	/* الطبقة تغطي جسم الصفحة فقط: من أسفل الشريط العلوي إلى أعلى التذييل (الشريط والقائمة الجانبية لا يُغطَّيان) */
+	function place() {
+		var t = 0, b = 0, nv = document.querySelector('nav.main-header, .main-header.navbar'), ft = document.querySelector('footer.main-footer, .main-footer');
+		try {
+			if (nv) { var r = nv.getBoundingClientRect(); if (r.height && r.height < 140) t = Math.max(0, Math.round(r.bottom)); }
+			if (ft) { var f = ft.getBoundingClientRect(); if (f.height && f.height < 140 && getComputedStyle(ft).position === 'fixed') b = Math.max(0, Math.round(window.innerHeight - f.top)); }
+		} catch (e) {}
+		root.style.top = t + 'px'; root.style.bottom = b + 'px'; root.style.left = '0'; root.style.right = '0'; root.style.inset = t + 'px 0 ' + b + 'px 0';
+	}
 	function nk() { return Object.keys(keys).length; }
 	var api = window.jmLoader = {
 		show: function (text, key) {
-			build(); keys[key || 'x'] = 1; txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
+			build(); place(); keys[key || 'x'] = Date.now(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
 			if (state === 'idle') startGL();
 			if (state === 'gl' && !raf) tick();
 		},
@@ -142,6 +151,7 @@
 		}
 		setInterval(function () {
 			patchBusy();
+			var nowT = Date.now(); for (var kk in keys) { if (kk !== 'prev' && nowT - keys[kk] > 45000) { delete keys[kk]; } } if (root && shown && !nk()) { shown = false; root.style.display = 'none'; }
 			/* نوافذ SweetAlert في حالة تحميل (showLoading أو مؤشر دوران داخلها): تُخفى ويظهر jmLoader بنص النافذة */
 			var pop = document.querySelector('.swal2-popup'), ld = !!(pop && (pop.classList.contains('swal2-loading') || pop.querySelector('.spinner-border, .fa-spin')) && getComputedStyle(pop.parentNode).display !== 'none');
 			if (ld) {
