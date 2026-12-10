@@ -87,7 +87,7 @@ window.AdminAlerts = (function () {
 	function boxHtml(d, row) {
 		var o = d.order, rows = function (a, f) { return a.length ? a.map(f).join('') : '<div class="alv-empty">لا يوجد</div>'; };
 		var p1 = (o.delReq ? '<div class="alv-warn"><i class="fas fa-trash-can"></i> هذا الأمر عليه طلب حذف بانتظار قرار الإدارة</div>' : '') +
-			'<div class="alv-c"><h6>الأمر</h6>' + kv('رقم الأمر', '#' + o.no) + kv('الحالة', o.status + (o.exists ? ' — ' + o.exists : '')) + kv('تاريخ الإنشاء', o.created) + kv('موعد التسليم', o.planned) +
+			'<div class="alv-c"><h6>الأمر</h6>' + kv('رقم الأمر', '#' + o.no) + kv('حالة الأمر', o.status) + kv('الحالة الإدارية', o.exists || ('#' + o.ex)) + kv('تاريخ الإنشاء', o.created) + kv('موعد التسليم', o.planned) +
 			kv('تاريخ الشحن', o.shipped) + kv('تاريخ التسليم', o.delivered) + kv('المندوب', o.courier) + kv('أنشأه', o.by) + kv('تمت طباعته', o.printed ? 'نعم' : 'لا') + kv('ملاحظات', o.comment) + '</div>' +
 			'<div class="alv-c"><h6>العميل</h6>' + kv('الاسم', o.client) + kv('الهاتف', o.tel) + kv('هاتف آخر', o.tel2) + kv('المدينة', o.city) + kv('العنوان', o.address) + '</div>' +
 			'<div class="alv-c"><h6>الحساب</h6>' + kv('قيمة المنتجات', money(o.sub)) + kv('الشحن', money(o.shipVal)) + kv('الإجمالي', money(o.total)) + '</div>';
@@ -196,7 +196,7 @@ window.AdminAlerts = (function () {
 	function tour() {
 		tourP = tourP || new Promise(function (res) {
 			if (window.scTour) return res(true);
-			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210n'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
+			var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210o'; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); };
 			document.head.appendChild(sc);
 		});
 		tourP.then(function (ok) { if (ok && window.scTour) window.scTour('alerts', '.al-h1 .al-sp'); });
