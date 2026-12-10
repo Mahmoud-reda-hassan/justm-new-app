@@ -122,7 +122,7 @@ if ($loginType ==1 && $pageType>0){
                   tries++;
                   if (localStorage.getItem('scTourNav_v1') || tries > 60) {
                     clearInterval(t);
-                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210u';
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210w';
                     ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
                     document.head.appendChild(ts);
                   }

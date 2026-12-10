@@ -15,14 +15,14 @@
 		'.cp-c{background:#fff;border:1px solid #e8edf5;border-inline-start:4px solid #4f46e5;border-radius:16px;padding:12px 14px}.cp-c h6{margin:0 0 8px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}' +
 		'.cp-r{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #eef2f7;font-size:13px}.cp-r span{color:#64748b}.cp-r b{font-weight:700;text-align:left}' +
 		'.cp-q{border-radius:8px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap}.cp-q.g{background:#dcfce7;color:#15803d}.cp-q.m{background:#fef3c7;color:#b45309}.cp-q.b{background:#fee2e2;color:#b91c1c}.cp-q.s{background:#f1f5f9;color:#64748b}' +
-		'.cp-e{text-align:center;color:#94a3b8;padding:36px 0}.cp-note{font-size:12px;color:#64748b;margin-top:12px;line-height:1.8;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #e8edf5}';
+		'.cp-e{text-align:center;color:#94a3b8;padding:36px 0}.cp-s{border-top:1px solid #eef2f7;padding:8px 0 2px;margin-top:8px}.cp-st{font-weight:800;font-size:13px;color:#3730a3}.cp-st i{margin-inline-end:6px;color:#6366f1}.cp-sh{font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.6}.cp-nd{font-size:12px;color:#64748b;background:#f8fafc;border-radius:8px;padding:6px 8px;margin:4px 0;line-height:1.7}.cp-note{font-size:12px;color:#64748b;margin-top:12px;line-height:1.8;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #e8edf5}';
 	var st = { tab: 'cs', range: '7', from: '', to: '', data: null, busy: false };
 	var $r;
 
 	function fmtT(s) { if (s == null) return '—'; s = Math.round(s); if (s < 60) return s + ' ث'; var m = Math.round(s / 60); if (m < 60) return m + ' د'; var h = Math.floor(m / 60); m = m % 60; if (h < 48) return h + ' س ' + (m ? m + ' د' : ''); return Math.round(h / 24) + ' يوم'; }
 	function pc(v) { return v == null ? '—' : v + '%'; }
 	function qb(p, small, dec) {
-		if (p == null) return '<span class="cp-q s">لا بيانات</span>';
+		if (p == null) return '<span class="cp-q s" title="لسه مفيش أوامر اتحسمت">لسه بدري للحكم</span>';
 		if (small) return '<span class="cp-q s" title="عدد القرارات قليل (' + dec + ')">' + p + '% · عينة صغيرة</span>';
 		return '<span class="cp-q ' + (p >= 70 ? 'g' : p >= 50 ? 'm' : 'b') + '">' + p + '%</span>';
 	}
@@ -49,43 +49,55 @@
 		var n = (u.cEarly || 0) + (u.cOk || 0) + (u.cLate || 0);
 		if (!n) return '—';
 		var p = function (x) { return Math.round(x * 100 / n) + '%'; };
-		return '<span style="color:#b45309">' + (u.cEarly || 0) + ' (' + p(u.cEarly || 0) + ')</span> / ' + (u.cOk || 0) + ' / <span style="color:#b91c1c">' + (u.cLate || 0) + ' (' + p(u.cLate || 0) + ')</span>';
+		return '<span style="color:#b45309" title="قصيرة">' + (u.cEarly || 0) + ' (' + p(u.cEarly || 0) + ')</span> / ' + (u.cOk || 0) + ' / <span style="color:#b91c1c">' + (u.cLate || 0) + ' (' + p(u.cLate || 0) + ')</span>';
+	}
+	function sec(icon, title, help, body) { return '<div class="cp-s"><div class="cp-st"><i class="fas ' + icon + '"></i>' + title + '</div>' + (help ? '<div class="cp-sh">' + help + '</div>' : '') + body + '</div>'; }
+	function qLine(u, who) {
+		if (!u.qDecided) return '<div class="cp-nd">لسه مفيش أوامر ' + who + ' اتحسمت نتيجتها (تسليم أو مرتجع). النسبة هتظهر لما الأوامر تخلص.</div>';
+		return row('اتسلّمت', u.qGood + ' من ' + u.qDecided) + row('اترفضت أو ارتجعت', u.qBad) + (u.qSmall ? '<div class="cp-nd">العدد قليل (أقل من 20)، فالنسبة غير مؤكدة.</div>' : '');
 	}
 	function csView(d) {
 		var K = d.cs.kpi || {}, rows = d.cs.rows || [];
-		var h = '<div class="cp-kpi">' + k(K.actions || 0, 'إجمالي التحويلات') + k(K.staff || 0, 'موظفون نشطون') + k(K.prep || 0, 'إلى قيد التجهيز') + k(K.courier || 0, 'إلى تأكيد المندوب') +
-			k(fmtT(K.firstMed), 'وسيط زمن أول إجراء') + k(pc(K.qPct), 'جودة التأكيد (إجمالي)') + '</div>';
-		if (!rows.length) return h + '<div class="cp-e">لا حركات تحويل في هذه الفترة</div>';
+		var h = '<div class="cp-kpi">' + k(K.staff || 0, 'موظفين اشتغلوا') + k(K.actions || 0, 'إجمالي الإجراءات') + k(K.prep || 0, 'أوامر اتأكدت وراحت للتجهيز') + k(fmtT(K.firstMed), 'متوسط السرعة في أول تحرك على الأمر') + k(pc(K.qPct), 'نسبة اللي اتأكد واتسلّم') + '</div>';
+		if (!rows.length) return h + '<div class="cp-e">مفيش حركة في الفترة دي</div>';
 		h += '<div class="cp-grid">';
 		rows.forEach(function (u) {
 			h += '<div class="cp-c"><h6><span>' + esc(u.name) + '</span>' + qb(u.qPct, u.qSmall, u.qDecided) + '</h6>' +
-				row('إجمالي التحويلات / أوامر مختلفة', u.total + ' / ' + u.orders) +
-				row('إلى قيد التجهيز', u.prep) + row('إلى تأكيد المندوب', u.courier) + row('تأجيل / غير متوفر / لا يستجيب', u.hold) + row('إلغاء', u.cancel) + (u.other ? row('أخرى', u.other) : '') +
-				row('وسيط زمن أول إجراء', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
-				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') +
-				row('مكالمات مسجّلة / إعادة محاولة / لم يتصل', (u.calls || 0) + ' / ' + (u.retries || 0) + ' / ' + (u.skipped || 0)) +
-				row('مدة المكالمة: مبكرة / طبيعية / متأخرة', callCls(u)) + (u.cDurAvg != null ? row('متوسط مدة المكالمة', fmtT(u.cDurAvg)) : '') +
-				row('مرات الغياب عن الشاشة', (u.absN || 0) + (u.absN ? ' (' + fmtT(u.absSec) + ')' : '')) + '</div>';
+				sec('fa-list-check', 'شغله في الفترة', 'كام أمر اتعامل معاه، وعمل فيهم إيه.',
+					row('أوامر اتعامل معاها', u.orders) + row('إجراءات عملها', u.total + (u.total > u.orders ? ' <small>(حوّل بعضها أكتر من مرة)</small>' : '')) +
+					row('أكّد وحوّل للتجهيز', u.prep) + row('أجّل / غير متوفر / لا يستجيب', u.hold) + row('ألغى', u.cancel) + row('حوّل لتأكيد المندوب', u.courier) + (u.other ? row('حالات أخرى', u.other) : '')) +
+				sec('fa-bolt', 'سرعته', 'الوقت من إنشاء الأمر لحد أول مرة اتحرّك فيها. (محسوب للأوامر اللي اتعملت في الفترة بس)',
+					u.firstN ? row('بيتحرك على الأمر الجديد بعد', fmtT(u.firstMed) + ' <small>(من ' + u.firstN + ' أمر)</small>') : '<div class="cp-nd">مفيش أوامر جديدة كفاية للحساب.</div>') +
+				sec('fa-circle-check', 'جودة تأكيداته', 'من الأوامر اللي حوّلها للتجهيز واتحسمت: كام واحد اتسلّم فعلًا.', qLine(u, 'أكّدها')) +
+				sec('fa-phone', 'مكالماته (من التطبيق)', 'بيتسجّل لما يضغط على رقم العميل. مكالمات موبايله العادية مش بتظهر.',
+					(u.calls ? row('مكالمات مسجّلة', u.calls) + row('مدتها: قصيرة / عادية / طويلة', callCls(u)) + (u.cDurAvg != null ? row('متوسط المدة', fmtT(u.cDurAvg)) : '') + row('طلب إعادة محاولة', u.retries || 0) + row('قال "لم يتم الاتصال"', u.skipped || 0) : '<div class="cp-nd">ما سجّلش مكالمات بعد.</div>')) +
+				sec('fa-user-clock', 'انضباطه', 'مرات غاب فيها عن الشاشة أكتر من المدة المحددة.',
+					row('مرات الغياب', (u.absN || 0) + (u.absN ? ' <small>(إجمالي ' + fmtT(u.absSec) + ')</small>' : ''))) + '</div>';
 		});
 		return h + '</div>';
 	}
 	function dlView(d) {
 		var K = d.couriers.kpi || {}, rows = d.couriers.rows || [];
-		var h = '<div class="cp-kpi">' + k(K.actions || 0, 'إجمالي الاتصالات والرسائل') + k(K.couriers || 0, 'مناديب نشطون') + k(pc(K.confPct), 'نسبة التأكيد') + k(fmtT(K.firstMed), 'وسيط زمن أول اتصال') + k(pc(K.qPct), 'جودة التأكيد (إجمالي)') + '</div>';
-		if (!rows.length) return h + '<div class="cp-e">لا اتصالات مناديب في هذه الفترة</div>';
+		var h = '<div class="cp-kpi">' + k(K.couriers || 0, 'مناديب اتصلوا') + k(K.actions || 0, 'اتصال ورسايل') + k(pc(K.confPct), 'نسبة اللي أكّدوه') + k(fmtT(K.firstMed), 'متوسط السرعة لأول اتصال') + k(pc(K.qPct), 'نسبة اللي اتأكد واتسلّم') + '</div>';
+		if (!rows.length) return h + '<div class="cp-e">مفيش اتصالات مناديب في الفترة دي</div>';
 		h += '<div class="cp-grid">';
 		rows.forEach(function (u) {
 			h += '<div class="cp-c"><h6><span>' + esc(u.name) + '</span>' + qb(u.qPct, u.qSmall, u.qDecided) + '</h6>' +
-				row('مكالمات / رسائل', u.calls + ' / ' + u.msgs) + row('أوامر تم التواصل بشأنها', u.orders) + row('محاولات لكل أمر', u.attemptsPerOrder == null ? '—' : u.attemptsPerOrder) +
-				row('تأكيد', u.conf + ' (' + pc(u.confPct) + ')') + row('لا رد / مغلق / رقم خطأ', u.nores + ' (' + pc(u.noresPct) + ')') + row('تأجيل / إعادة اتصال / إلغاء', u.post + ' / ' + u.recall + ' / ' + u.cancel) +
-				row('مدة المكالمة: مبكرة / طبيعية / متأخرة', callCls(u)) + row('متوسط مدة المكالمة', fmtT(u.durAvg) + (u.durN ? ' <small>(' + u.durN + ')</small>' : '')) + row('وسيط زمن أول اتصال', fmtT(u.firstMed) + (u.firstN ? ' <small>(' + u.firstN + ' أمر)</small>' : '')) +
-				row('قرارات محسومة (تسليم / مرتجع)', u.qDecided + ' (' + u.qGood + ' / ' + u.qBad + ')') + '</div>';
+				sec('fa-phone', 'اتصالاته', 'كام مرة اتصل وكام أمر تواصل بشأنه.',
+					row('مكالمات / رسايل', u.calls + ' / ' + u.msgs) + row('أوامر تواصل بشأنها', u.orders) + row('محاولات لكل أمر', u.attemptsPerOrder == null ? '—' : u.attemptsPerOrder)) +
+				sec('fa-clipboard-list', 'نتيجة اتصالاته', 'العميل كان رد وأكّد ولا لأ.',
+					row('أكّد', u.conf + ' (' + pc(u.confPct) + ')') + row('ما ردّش / مقفول / رقم غلط', u.nores + ' (' + pc(u.noresPct) + ')') + row('أجّل', u.post) + row('اتصل تاني بعدين', u.recall) + row('ألغى', u.cancel)) +
+				sec('fa-stopwatch', 'مدة المكالمات', 'من لحظة ما سابوا التطبيق لحد ما رجعوا.',
+					row('قصيرة / عادية / طويلة', callCls(u)) + (u.durAvg != null ? row('متوسط المدة', fmtT(u.durAvg)) : '')) +
+				sec('fa-bolt', 'سرعته', 'الوقت من وصول الأمر لتأكيد المندوب لحد أول اتصال.',
+					u.firstN ? row('أول اتصال بعد', fmtT(u.firstMed) + ' <small>(من ' + u.firstN + ' أمر)</small>') : '<div class="cp-nd">مفيش بيانات كفاية.</div>') +
+				sec('fa-circle-check', 'جودة تأكيداته', 'من الأوامر اللي أكّدها واتحسمت: كام واحد اتسلّم فعلًا.', qLine(u, 'أكّدها')) + '</div>';
 		});
 		return h + '</div>';
 	}
 	function render() {
 		var d = st.data, h = '<div class="cp"><div class="cp-hd" id="cpHd"><i class="fas fa-chart-line"></i><h5>أداء خدمة العملاء والمناديب</h5></div>';
-		if (d && d.limits) h += '<div class="cp-note" style="margin:0 0 8px">حدود مدة المكالمة: <b>مبكرة</b> أقل من ' + fmtT(d.limits.min) + ' · <b>متأخرة</b> أكثر من ' + fmtT(d.limits.max) + (d.canSet ? ' <button type="button" id="cpLim" style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:8px;padding:2px 10px;font-family:inherit;font-weight:700;cursor:pointer">تعديل</button>' : '') + '<br><small>المدة = من مغادرة التطبيق للاتصال حتى رجوعه. تُسجَّل أي نتيجة ولا يُمنع شيء؛ الحدود للتقييم فقط.</small></div>';
+		if (d && d.limits) h += '<div class="cp-note" style="margin:0 0 8px">حدود مدة المكالمة: <b>قصيرة</b> أقل من ' + fmtT(d.limits.min) + ' · <b>طويلة</b> أكثر من ' + fmtT(d.limits.max) + (d.canSet ? ' <button type="button" id="cpLim" style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:8px;padding:2px 10px;font-family:inherit;font-weight:700;cursor:pointer">تعديل</button>' : '') + '<br><small>المدة = من مغادرة التطبيق للاتصال حتى رجوعه. تُسجَّل أي نتيجة ولا يُمنع شيء؛ الحدود للتقييم فقط.</small></div>';
 		h += '<div class="cp-bar" id="cpBar">';
 		[['0', 'اليوم'], ['7', '7 أيام'], ['30', '30 يومًا'], ['c', 'فترة محددة']].forEach(function (x) { h += '<button type="button" data-r="' + x[0] + '" class="' + (st.range === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; });
 		if (st.range === 'c') h += '<input type="date" id="cpFrom" value="' + esc(st.from) + '"><input type="date" id="cpTo" value="' + esc(st.to) + '"><button type="button" class="cp-go" id="cpGo">عرض</button>';
@@ -95,7 +107,7 @@
 		else {
 			(d.warn || []).forEach(function (w) { h += '<div class="cp-w"><i class="fas fa-triangle-exclamation"></i> ' + esc(w) + '</div>'; });
 			h += '<div id="cpBody">' + (st.tab === 'cs' ? csView(d) : dlView(d)) + '</div>';
-			h += '<div class="cp-note"><b>كيف تُقرأ الأرقام:</b> مؤشرات للمتابعة وليست حكمًا نهائيًا. <b>جودة التأكيد</b> = من الأوامر التي أرسلها الموظف للتجهيز (أو أكدها المندوب) وحُسم مصيرها، كم نسبة التي وصلت تسليم. الأوامر المفتوحة لا تدخل الحساب، والنسبة بعينة صغيرة (أقل من 20 قرارًا) لا يُعتمد عليها. <b>زمن أول إجراء</b> يُحسب للأوامر التي أُنشئت داخل الفترة فقط. مدة المكالمة من عدّاد المتصفح. مكالمات موظفي خدمة العملاء من هواتفهم لا تُسجَّل هنا، فالأرقام تعبّر عن <b>التحويلات</b> فقط.</div>';
+			h += '<div class="cp-note"><b>مهم قبل ما تحكم:</b> الأرقام دي مؤشرات للمتابعة مش حكم نهائي. <b>نسبة اللي اتأكد واتسلّم</b> بتحسب الأوامر اللي خلصت بس (تسليم أو مرتجع)، والأوامر المفتوحة ما بتدخلش. لو العدد أقل من 20 النسبة غير مؤكدة. مكالمات الموظف من موبايله العادي مش بتتسجّل، الشاشة بتعرض اللي حصل <b>جوّه التطبيق</b> بس.</div>';
 		}
 		$r.html(h + '</div>');
 		if (window.scTour && d) window.scTour('csperf', '#cpHd');
@@ -119,7 +131,7 @@
 		$r.on('click', '#cpGo', function () { st.from = $('#cpFrom').val(); st.to = $('#cpTo').val(); load(); });
 		$r.on('click', '#cpTabs button', function () { st.tab = $(this).data('t'); render(); });
 		if (window.scTour) return load();
-		var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210u'; sc.onload = load; sc.onerror = load; document.head.appendChild(sc);
+		var sc = document.createElement('script'); sc.src = '/dist/js/supportTour.js?v=20261210w'; sc.onload = load; sc.onerror = load; document.head.appendChild(sc);
 	}
 	$(init);
 })();
