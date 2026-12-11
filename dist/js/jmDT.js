@@ -49,8 +49,14 @@
 
 	function cards(tbl, api, $c) {
 		var $t = $(tbl), mode = $t.attr('data-jm-mode'), ncols = api.columns().count();
-		if (mode === 'table' || (mode !== 'cards' && ncols > 8)) { $t.removeClass('jm-cards'); return; }
+		if (mode === 'table' || (mode !== 'cards' && mode !== 'rows' && ncols > 8)) { $t.removeClass('jm-cards'); return; }
 		$t.addClass('jm-cards');
+		if (mode === 'rows') {
+			// سطر واحد لكل سجل (بدون كارت): نكتفي بتحديد خلية الأكشن
+			$t.addClass('jm-rows');
+			$t.find('tbody tr').each(function () { $(this).children('td').each(function () { if ($(this).find('button,.btn').length) this.classList.add('jm-act'); }); });
+			return;
+		}
 		var heads = [], $h = $c.find('.dt-scroll-head thead th, .dataTables_scrollHead thead th');
 		if (!$h.length) $h = $t.find('thead th');
 		$h.each(function () { heads.push(txt(this).replace(/^<>$/, '')); });
