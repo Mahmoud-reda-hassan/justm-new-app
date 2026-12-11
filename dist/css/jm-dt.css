@@ -10,8 +10,8 @@ body.jm-dt{
   --jm-bg:#f1f5f9; --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
   background:var(--jm-bg); color:var(--jm-text);
 }
-.jm-dt .content-wrapper .card{ border:0; background:transparent; box-shadow:none; }
-.jm-dt .content-wrapper .card-body{ padding:0; }
+.jm-dt:not(.jm-keep) .content-wrapper .card{ border:0; background:transparent; box-shadow:none; }
+.jm-dt:not(.jm-keep) .content-wrapper .card-body{ padding:0; }
 
 /* ---------- هيدر الجدول (يبنيه jmDT.js) ---------- */
 .jm-dt .dt-container .row{ margin-left:0; margin-right:0; }
@@ -226,3 +226,6 @@ body:is(.jm-dt,.jm-ui) .swal2-popup .swal2-close{ color:#94a3b8; }
 /* التوست */
 body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast{ border-radius:14px; box-shadow:0 8px 24px rgba(15,23,42,.22); padding:10px 14px; direction:rtl; font-family:inherit; }
 body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; font-weight:700; color:#0f172a; margin:0 8px; }
+
+/* جداول بوضع "table" (أعمدة كثيرة): تمرير أفقي على الشاشات الضيقة داخل بطاقة بيضاء */
+.jm-dt .dt-container:has(table.dataTable:not(.jm-cards):not([data-jm-mode="cards"])) .dt-layout-table, .jm-dt .dt-container:has(table.dataTable:not(.jm-cards):not([data-jm-mode="cards"])) .dt-scroll{ overflow-x:auto; background:#fff; border-radius:14px; border:1px solid var(--jm-line); }

@@ -17,6 +17,7 @@
 اختيار المندوب ثم عرض الاوامر ثم اختيار الاوامر ثم فتح فاتورة بيع بإجمالى المبلغ لحساب الاوامر
 */
 ?>
+<script>document.body.classList.add("jm-dt","jm-keep");</script>
     	<div class="card card-secondary DCU zindexselect2">  
         	<div class="card-header ">
         		<div class="row ">
@@ -100,7 +101,7 @@
 					</ul>
 				</div>
 		        <div class="card-body p-4" style="display: block;">
-			    	<table id="tbl" class="table table-hover table-bordered table-striped text-nowrap w-100 col-sm-12 p-0 m-0">
+			    	<table id="tbl" data-jm-mode="table" class="table table-hover table-bordered table-striped text-nowrap w-100 col-sm-12 p-0 m-0">
 					    <thead>
 					        <tr>
 					            <th>عرض</th>
