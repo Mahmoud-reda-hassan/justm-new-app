@@ -304,3 +304,6 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"]::before{ flex:0 0 100%; max-width:100%; }
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"] br{ display:none; }
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"] .badge{ width:auto !important; font-size:12px; padding:5px 10px; border-radius:99px; white-space:nowrap; }
+
+/* في شاشة الاستلام: الفلاتر في الهيدر بدل تبويبي قيد الاستلام/تم الاستلام */
+#PurchaseList > .card-header{ display:none; }

@@ -26,8 +26,9 @@
 		var fl = null; try { fl = JSON.parse($(api.table().node()).attr('data-jm-flt') || 'null'); } catch (e) {}
 		if (fl && fl.length) {
 			var $f = $('<div class="oj-flt"></div>'), $tb = $(api.table().node());
-			[['', 'الكل']].concat(fl).forEach(function (f, i) {
-				$('<button type="button" class="oj-chip' + (i ? '' : ' on') + '"></button>').text(f[1]).on('click', function () {
+			var cur = $tb.attr('data-jm-flt-val') || '';
+			($tb.attr('data-jm-flt-noall') ? fl : [['', 'الكل']].concat(fl)).forEach(function (f, i) {
+				$('<button type="button" class="oj-chip' + (f[0] === cur ? ' on' : '') + '"></button>').text(f[1]).on('click', function () {
 					$f.children().removeClass('on'); $(this).addClass('on'); $tb.attr('data-jm-flt-val', f[0]); api.ajax.reload();
 				}).appendTo($f);
 			});

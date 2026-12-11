@@ -58,7 +58,14 @@ class PurchaseOrderDAO {
 		$globalSearch = [];
 		$params = []; // لتخزين القيم المرتبطة بالاستعلام
 		// ====================== Tab Conditions ==========================
-		if (isset($request['tab'])) {
+		$jmStatus = isset($request['jmFlt']) ? (string)$request['jmFlt'] : '';
+		if (in_array($jmStatus, array('all','under','done','partial','none'), true)) {
+			// فلاتر حالة الاستلام من رأس الجدول (بدل التبويبين)
+			if ($jmStatus === 'under')        { $globalWhere[] = $fields['SUPPLIED_STATUSE']." IN ('جزئي','قيد التوريد')"; }
+			elseif ($jmStatus === 'done')     { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'مكتمل'"; }
+			elseif ($jmStatus === 'partial')  { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'جزئي'"; }
+			elseif ($jmStatus === 'none')     { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'قيد التوريد'"; }
+		} elseif (isset($request['tab'])) {
 			switch ($request['tab']) {
 				case "OLCompleted":
 					$globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'مكتمل'";
@@ -77,13 +84,6 @@ class PurchaseOrderDAO {
 		} else {
 			$globalWhere[] = $fields['SUPPLIED_STATUSE']." IN ('جزئي','قيد التوريد')";
 		}
-
-		// ====================== فلاتر الرأس (قائمة بيضاء) ==========================
-		$jmFlt = isset($request['jmFlt']) ? (string)$request['jmFlt'] : '';
-		if ($jmFlt === 'unpaid')      { $globalWhere[] = $fields['PAYMENT_STATUSE']." <> 'مسدد'"; }
-		elseif ($jmFlt === 'paid')    { $globalWhere[] = $fields['PAYMENT_STATUSE']." = 'مسدد'"; }
-		elseif ($jmFlt === 'partial') { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'جزئي'"; }
-		elseif ($jmFlt === 'none')    { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'قيد التوريد'"; }
 
 		// ====================== Global Search ==========================
 
