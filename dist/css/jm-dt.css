@@ -138,3 +138,21 @@ body.jm-dt{
 .jm-dt .oj-flt{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
 .jm-dt .oj-flt::-webkit-scrollbar{ display:none; }
 .jm-dt .oj-chip{ flex:0 0 auto; white-space:nowrap; padding:6px 12px; font-size:12.5px; }
+
+/* زر التعديل بنفس شكل أزرار كارت الأوامر: أبيض بحدّ خفيف وأيقونة فوق النص */
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn{ flex-direction:column !important; gap:3px; background:#fff !important; color:var(--jm-primary) !important; border:1px solid var(--jm-line) !important; border-radius:10px !important; padding:8px 6px !important; font-weight:700; box-shadow:none !important; min-height:48px; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn:hover{ background:var(--jm-primary-l) !important; transform:translateY(-1px); box-shadow:0 3px 8px rgba(79,70,229,.15) !important; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn > i{ font-size:16px !important; color:var(--jm-primary) !important; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn > span{ color:#334155 !important; font-size:12px !important; font-weight:700; }
+
+/* أزرار الشريط السفلي: ألوان واضحة ومصمتة (المعطّل يبقى بلونه لكن أخف قليلًا) */
+@media (max-width:991.98px){
+  .jm-dt .btn-app-pade .btn-app-tools{ color:#fff !important; border:0 !important; box-shadow:0 3px 8px rgba(15,23,42,.18) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-success{ background:linear-gradient(135deg,#16a34a,#15803d) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-danger{ background:linear-gradient(135deg,#ef4444,#dc2626) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-info, .jm-dt .btn-app-pade .btn-app-tools.text-primary{ background:var(--jm-grad) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-warning{ background:linear-gradient(135deg,#f59e0b,#d97706) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools:not([class*="text-"]){ background:#475569 !important; }
+  .jm-dt .btn-app-pade .btn-app-tools:disabled, .jm-dt .btn-app-pade .btn-app-tools[disabled]{ opacity:.55 !important; }
+  .jm-dt .btn-app-pade .btn-app-tools i, .jm-dt .btn-app-pade .btn-app-tools span{ color:#fff !important; }
+}
