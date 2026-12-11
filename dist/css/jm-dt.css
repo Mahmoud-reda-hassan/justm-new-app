@@ -120,3 +120,10 @@ body.jm-dt{
 .jm-dt .jm-st-bad{ background:#fee2e2; color:#b91c1c; }
 .jm-dt .jm-paid{ background:#ecfdf5; color:#15803d; border-radius:99px; padding:3px 12px; font-weight:800; font-size:14px; direction:ltr; }
 .jm-dt .jm-paid.jm-cnt0{ background:#f1f5f9; color:#94a3b8; }
+
+/* إصلاحات كارت العميل الحقيقي */
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h.jm-t{ padding-bottom:12px; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h:not(.jm-t){ padding-top:0; margin-top:-8px; }
+.jm-dt table.dataTable.jm-cards td.jm-act .btn{ display:flex !important; flex-direction:row !important; align-items:center; justify-content:center; gap:8px; line-height:1.2; }
+.jm-dt table.dataTable.jm-cards td.jm-act .btn > i, .jm-dt table.dataTable.jm-cards td.jm-act .btn > .fa{ display:inline-block !important; position:static !important; font-size:16px !important; margin:0 !important; width:auto; }
+.jm-dt table.dataTable.jm-cards td.jm-act .btn > span{ display:inline !important; position:static !important; color:#fff !important; font-size:14px !important; font-weight:800; }

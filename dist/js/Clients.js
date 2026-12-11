@@ -681,7 +681,7 @@ $(document).ready(function () {
             		var $td = $('td', row), nm = String(data[1] || '').trim(), ph = String(data[4] || '').trim(), n = parseInt(data[6], 10) || 0;
             		$td.eq(1).html('<span class="jm-av">' + $('<div>').text(nm.charAt(0) || '؟').html() + '</span><span class="jm-nm">' + $('<div>').text(nm).html() + '</span>');
             		if (ph) $td.eq(4).html('<a class="jm-call" href="tel:' + $('<div>').text(ph).html() + '"><i class="fas fa-phone-alt"></i> ' + $('<div>').text(ph).html() + '</a>');
-            		$td.eq(3).html('<span class="jm-adr"><i class="fas fa-map-marker-alt"></i> ' + $('<div>').text(String(data[3] || '')).html() + '</span>');
+            		if (String(data[3] || '').trim()) $td.eq(3).html('<span class="jm-adr"><i class="fas fa-map-marker-alt"></i> ' + $('<div>').text(String(data[3])).html() + '</span>'); else $td.eq(3).empty();
             		$td.eq(5).find('button').append(' <span>تعديل</span>');
             		var st = String(data[7] || '').split(' · ').filter(Boolean), cls = {'تم التسليم':'ok','تسليم جزئي':'ok','مرفوض':'bad','مرتجع':'bad','مرتجع جزئي':'bad'};
             		$td.eq(7).html(st.length ? st.map(function (x) { var m = x.match(/^(.*) (\d+)$/) || [x, x, '']; return '<span class="jm-st jm-st-' + (cls[m[1]] || 'mid') + '">' + $('<div>').text(m[1]).html() + ' <b>' + m[2] + '</b></span>'; }).join('') : '<span class="jm-cnt0 jm-cnt">—</span>');
