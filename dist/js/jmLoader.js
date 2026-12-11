@@ -207,7 +207,7 @@
 				if (ge.getClientRects().length > 0 && getComputedStyle(ge).visibility !== 'hidden' || ge.classList.contains('jm-gen')) { ge.classList.add('jm-gen'); if (ge.getClientRects().length > 0) gv = true; }
 			}
 			if (gv && !genOn) { genOn = true; api.show('جارى تحميل البيانات…', 'gen'); } else if (!gv && genOn) { genOn = false; api.hide('gen'); }
-			if (root && root.classList.contains('jm-boot') && !keys.nav && document.readyState === 'complete') { root.classList.remove('jm-boot'); place(); }
+			if (root && root.classList.contains('jm-boot') && !keys.nav && (document.readyState === 'complete' || Date.now() - bootT > 2500)) { root.classList.remove('jm-boot'); place(); }
 			if (bootOn) {
 				var busyN = (window.AppBusy && AppBusy.count) ? AppBusy.count() : 0;
 				if (document.readyState === 'complete' && !pv && !dv && !tv && !busyN && !gv) bootTicks++; else bootTicks = 0;
