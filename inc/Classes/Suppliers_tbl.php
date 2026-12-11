@@ -268,7 +268,18 @@ class Suppliers_tbl {
 			$where = $where === '' ? ' WHERE ('.implode(' OR ', $globalSearch).')' : $where .' AND ('.implode(' OR ', $globalSearch).')';
 			
 		}
-		if(isset($_POST['order'])){
+		// فلاتر الرأس (قائمة بيضاء): الأكثر توريدًا / بدون فواتير شراء
+		$jmFlt = isset($_POST['jmFlt']) ? (string)$_POST['jmFlt'] : '';
+		$jmOrder = '';
+		if($jmFlt === 'top'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) > 0';
+			$jmOrder = ' ORDER BY IFNULL(INVO_COUNT,0) DESC, SUP_ID DESC ';
+		} elseif($jmFlt === 'noinv'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) = 0';
+		}
+		if($jmOrder !== ''){
+			$order = $jmOrder;
+		} elseif(isset($_POST['order'])){
 			$columnsArr = ['SUP_ID', 'SUP_NAME', 'ADDRESS', 'TEL_NUMBER', 'INVO_COUNT'];
             $order =  ' ORDER BY '.$columnsArr[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
         }
@@ -281,7 +292,7 @@ class Suppliers_tbl {
 		$stmt->execute();
 		$result = $stmt;
 		
-		$stmtTotal = $this->conn->prepare($sqlQuery);
+		$stmtTotal = $this->conn->prepare($sqlQuery.$where);
 		$stmtTotal->execute();
 		$allResult = $stmtTotal;
 
@@ -303,7 +314,8 @@ class Suppliers_tbl {
 		    		$record['SUP_EMAIL'],
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
-		    		$colL
+		    		$colL,
+		    		(int)$record['INVO_COUNT']
 		    	);
 		    	
 		    	$records[] = $Item;

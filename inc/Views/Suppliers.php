@@ -1,5 +1,6 @@
 <?php
 ?>
+<script>document.body.classList.add("jm-dt");</script>
 <!-- add client form -->
     <div id="addSuppliresform" style="display:none">
         <div class="card">
@@ -33,7 +34,7 @@
 
 <div id="SuppliersDataTables" class ="card-body"  style="display:none">
 <section>
-	<table id="tbl" class="table  table-hover table-striped text-center  ">
+	<table id="tbl" class="table  table-hover table-striped text-center  " data-jm-mode="cards" data-jm-head="2,3" data-jm-flt='[["top","الأكثر توريدًا"],["noinv","بدون فواتير شراء"]]'>
 	</table>
 </section>
 </div>
