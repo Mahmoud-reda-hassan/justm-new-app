@@ -133,3 +133,8 @@ body.jm-dt{
 .jm-dt .dt-container.jm-shell-on{ animation:jmDtIn .25s ease; }
 @keyframes jmDtReveal{ to{ opacity:1; } }
 @keyframes jmDtIn{ from{ opacity:0; } to{ opacity:1; } }
+
+/* الفلاتر في سطر واحد (تمرير أفقي لو ضاق العرض) */
+.jm-dt .oj-flt{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+.jm-dt .oj-flt::-webkit-scrollbar{ display:none; }
+.jm-dt .oj-chip{ flex:0 0 auto; white-space:nowrap; padding:6px 12px; font-size:12.5px; }
