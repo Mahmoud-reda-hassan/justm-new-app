@@ -104,7 +104,7 @@ body.jm-dt{
 .jm-dt .oj-chip.on{ background:#fff; color:var(--jm-primary); border-color:#fff; }
 
 /* ---------- موبايل: أزرار الصفحة (إضافة/حذف/حفظ…) ثابتة أسفل الشاشة؛ الكمبيوتر كما هو ---------- */
-@media (max-width:991.98px){
+@media (max-width:767.98px){
   .jm-dt .btn-app-pade:has(button){ position:fixed !important; left:0; right:0; bottom:0; z-index:1036; width:100% !important; max-width:none !important; flex:none !important; margin:0 !important; padding:8px 10px calc(8px + env(safe-area-inset-bottom)) !important; background:#fff; box-shadow:0 -3px 12px rgba(15,23,42,.15); display:flex; flex-wrap:nowrap; gap:8px; justify-content:center !important; overflow-x:auto; }
   .jm-dt .btn-app-pade .btn-app-tools{ flex:1 1 0; height:46px; border-radius:14px; font-size:14px; font-weight:800; min-width:0; }
   .jm-dt .btn-app-pade .btn-app-tools[style*="display: none"]{ display:none !important; }
@@ -146,13 +146,15 @@ body.jm-dt{
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn > span{ color:#334155 !important; font-size:12px !important; font-weight:700; }
 
 /* أزرار الشريط السفلي: ألوان واضحة ومصمتة (المعطّل يبقى بلونه لكن أخف قليلًا) */
-@media (max-width:991.98px){
+@media (max-width:767.98px){
   .jm-dt .btn-app-pade .btn-app-tools{ color:#fff !important; border:0 !important; box-shadow:0 3px 8px rgba(15,23,42,.18) !important; }
   .jm-dt .btn-app-pade .btn-app-tools.text-success{ background:linear-gradient(135deg,#16a34a,#15803d) !important; }
   .jm-dt .btn-app-pade .btn-app-tools.text-danger{ background:linear-gradient(135deg,#ef4444,#dc2626) !important; }
   .jm-dt .btn-app-pade .btn-app-tools.text-info, .jm-dt .btn-app-pade .btn-app-tools.text-primary{ background:var(--jm-grad) !important; }
   .jm-dt .btn-app-pade .btn-app-tools.text-warning{ background:linear-gradient(135deg,#f59e0b,#d97706) !important; }
   .jm-dt .btn-app-pade .btn-app-tools:not([class*="text-"]){ background:#475569 !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-dark, .jm-dt .btn-app-pade .btn-app-tools.text-secondary, .jm-dt .btn-app-pade .btn-app-tools.text-muted{ background:linear-gradient(135deg,#64748b,#475569) !important; }
+  .jm-dt .btn-app-pade .btn-app-tools.text-dark:disabled{ opacity:1 !important; }
   .jm-dt .btn-app-pade .btn-app-tools:disabled, .jm-dt .btn-app-pade .btn-app-tools[disabled]{ opacity:.55 !important; }
   .jm-dt .btn-app-pade .btn-app-tools i, .jm-dt .btn-app-pade .btn-app-tools span{ color:#fff !important; }
 }
@@ -339,3 +341,15 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 #dtbl.jm-cards td.jm-act .btn > i{ color:#be123c !important; font-size:14px !important; }
 #dtbl.jm-cards td.jm-act .btn::after{ content:none !important; }
 #dtbl.jm-cards > tbody > tr.jm-r-short{ border:1.5px solid #f59e0b; background:#fffbeb !important; }
+
+/* ---------- إذن الإضافة: بيانات الإذن في كارت واحد ---------- */
+#addnewstock > .container{ background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(15,23,42,.08); overflow:hidden; padding:0 0 12px; margin-bottom:12px; max-width:none; }
+#addnewstock > .container::before{ content:"بيانات الإذن"; display:block; padding:12px 16px; margin-bottom:12px; color:#fff; font-weight:800; font-size:15px; background:var(--jm-grad,linear-gradient(135deg,#4f46e5,#7c3aed)); }
+#addnewstock > .container > .row{ padding:0 12px; }
+#addnewstock > .container label{ font-weight:700; font-size:13px; color:#475569; }
+#addnewstock > .container .form-control{ border-radius:10px; border:1.5px solid #e2e8f0; }
+#addnewstock > .container textarea.form-control{ min-height:88px; }
+#addnewstock > .card{ border:0 !important; border-radius:16px; box-shadow:0 2px 10px rgba(15,23,42,.08); }
+#addnewstock > .card::before{ content:"الأصناف — اختر الصنف ثم حدد الباركودات"; display:block; padding:12px 16px; color:#fff; font-weight:800; font-size:15px; background:var(--jm-grad,linear-gradient(135deg,#4f46e5,#7c3aed)); border-radius:16px 16px 0 0; }
+#addnewstock #itemForm .select2-container .select2-selection{ min-height:46px; border-radius:12px; border:1.5px solid #c7d2fe; }
+@media (max-width:767.98px){ #addnewstock{ padding-bottom:90px; } }
