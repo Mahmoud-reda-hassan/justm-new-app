@@ -29,7 +29,7 @@
 		'@keyframes jmsp{to{transform:rotate(360deg)}}@keyframes jmtl{0%,100%{transform:rotateX(12deg) rotateY(-16deg)}50%{transform:rotateX(-8deg) rotateY(16deg)}}' +
 		'.orderOv{background:transparent!important}.orderOv>*{visibility:hidden}' +
 		'#appBusy{background:transparent!important}#appBusy .ab-box{display:none!important}' +
-		'div.dt-processing,div.dataTables_processing{background:transparent!important;border:0!important;box-shadow:none!important;opacity:0!important;pointer-events:none!important}#ovarlay{background:transparent!important}#ovarlay>*{visibility:hidden}#overlay2{background:transparent!important}#overlay2 .spinner{display:none!important}.table-overlay1{background:transparent!important}.table-overlay1>*{visibility:hidden}' +
+		'.overlay{background:transparent!important}.jm-gen{visibility:hidden!important}div.dt-processing,div.dataTables_processing{background:transparent!important;border:0!important;box-shadow:none!important;opacity:0!important;pointer-events:none!important}#ovarlay{background:transparent!important}#ovarlay>*{visibility:hidden}#overlay2{background:transparent!important}#overlay2 .spinner{display:none!important}.table-overlay1{background:transparent!important}.table-overlay1>*{visibility:hidden}' +
 		'.swal2-popup.swal2-loading,.swal2-popup.jm-ld{opacity:0!important}';
 
 	/* مؤشرات التحميل الصغيرة (fa-spin / spinner-border / spinner-grow / مؤشر SweetAlert) تتحوّل كلها إلى بلاطة متدرجة تدور بعمق ثلاثي الأبعاد.
@@ -148,6 +148,20 @@
 	function ready(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
 	ready(function () {
 		if (/[?&]jmload=1/.test(location.search)) api.preview(8000);
+		/* تحميل الصفحة: يستلم من اللودر المبكر (header.php) ويبقى حتى تظهر البيانات */
+		var early = document.getElementById('jm-early'), bootOn = false, bootT = Date.now(), bootTicks = 0;
+		if (early) { bootOn = true; api.show('جارى تحميل الصفحة…', 'boot'); setTimeout(function () { var e = document.getElementById('jm-early'); if (e) e.remove(); }, 60); }
+		/* الانتقال بين الصفحات: يظهر عند الضغط على رابط داخلي ويُلغى عند العودة (bfcache) أو بعد 10 ثوانٍ */
+		document.addEventListener('click', function (ev) {
+			var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+			if (!a || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+			var h = a.getAttribute('href') || '';
+			if (!h || h.charAt(0) === '#' || /^(javascript|tel|mailto|sms|whatsapp):/i.test(h) || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-toggle') || a.hasAttribute('data-widget')) return;
+			if (a.hostname && a.hostname !== location.hostname) return;
+			api.show('جارى فتح الصفحة…', 'nav'); setTimeout(function () { api.hide('nav'); }, 10000);
+		}, false);
+		window.addEventListener('pageshow', function (e) { if (e.persisted) { keys = {}; api.hide('nav'); } });
+		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
 			if (patched || !window.AppBusy) return; patched = true;
@@ -181,6 +195,19 @@
 			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
 			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
 			if (tv && !tbl) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
+			/* أي مؤشر دوران كبير ظاهر في الصفحة (خارج الأزرار والجداول) يُستبدل باللودر الموحّد */
+			var gs = document.querySelectorAll('.spinner-border:not(.spinner-border-sm), .spinner-grow:not(.spinner-grow-sm), .fa-spin.fa-2x, .fa-spin.fa-3x, .fa-spin.fa-4x, .fa-spin.fa-5x'), gv = false;
+			for (var gi = 0; gi < gs.length; gi++) {
+				var ge = gs[gi];
+				if (ge.closest('button, .btn, a, td, th, li, input, label, .swal2-popup, #jm3d, #jm-early, #appBusy, .dt-processing, .dataTables_processing, .login-box, #login')) continue;
+				if (ge.getClientRects().length > 0 && getComputedStyle(ge).visibility !== 'hidden' || ge.classList.contains('jm-gen')) { ge.classList.add('jm-gen'); if (ge.getClientRects().length > 0) gv = true; }
+			}
+			if (gv && !genOn) { genOn = true; api.show('جارى تحميل البيانات…', 'gen'); } else if (!gv && genOn) { genOn = false; api.hide('gen'); }
+			if (bootOn) {
+				var busyN = (window.AppBusy && AppBusy.count) ? AppBusy.count() : 0;
+				if (document.readyState === 'complete' && !pv && !dv && !tv && !busyN && !gv) bootTicks++; else bootTicks = 0;
+				if (bootTicks >= 3 || Date.now() - bootT > 20000) { bootOn = false; api.hide('boot'); }
+			}
 			var els = document.querySelectorAll('.orderOv'), vis = false;
 			for (var i = 0; i < els.length; i++) { if (els[i].getClientRects().length > 0) { vis = true; break; } }
 			if (vis && !was) { was = true; api.show('جارى حفظ امر البيع…', 'ov'); }
