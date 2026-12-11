@@ -126,7 +126,13 @@
 			if (nv) { var r = nv.getBoundingClientRect(); if (r.height && r.height < 140) t = Math.max(0, Math.round(r.bottom)); }
 			if (ft) { var f = ft.getBoundingClientRect(); if (f.height && f.height < 140 && getComputedStyle(ft).position === 'fixed') b = Math.max(0, Math.round(window.innerHeight - f.top)); }
 		} catch (e) {}
-		root.style.top = t + 'px'; root.style.bottom = b + 'px'; root.style.left = '0'; root.style.right = '0'; root.style.inset = t + 'px 0 ' + b + 'px 0';
+		var l = 0, rr = 0;
+		try {
+			var cw = document.querySelectorAll('.content-wrapper'), cr = null;
+			for (var i = 0; i < cw.length; i++) { var q = cw[i].getBoundingClientRect(); if (q.width > 100 && q.height > 0) { cr = q; break; } }
+			if (cr) { l = Math.max(0, Math.round(cr.left)); rr = Math.max(0, Math.round(window.innerWidth - cr.right)); }
+		} catch (e) {}
+		root.style.inset = t + 'px ' + rr + 'px ' + b + 'px ' + l + 'px';
 	}
 	function nk() { return Object.keys(keys).length; }
 	var api = window.jmLoader = {
