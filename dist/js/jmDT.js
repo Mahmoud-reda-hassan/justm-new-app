@@ -75,7 +75,7 @@
 	}
 	window.jmDT = { run: run };
 	function hook() {
-		if (!window.jQuery || !window.jQuery.fn.dataTable) return setTimeout(hook, 300);
+		if (!window.jQuery || !window.jQuery.fn.dataTable) return setTimeout(hook, 40);
 		$ = window.jQuery;
 		$(document).on('init.dt draw.dt', function (e, s) { var t = e.target; if (t && t.tagName === 'TABLE' && s) run(t, s); });
 		$('table.dataTable').each(function () { try { var s = new $.fn.dataTable.Api(this).settings()[0]; if (s) run(this, s); } catch (e) {} });
