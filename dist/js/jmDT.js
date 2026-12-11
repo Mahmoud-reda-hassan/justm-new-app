@@ -49,6 +49,8 @@
 
 	function cards(tbl, api, $c) {
 		var $t = $(tbl), mode = $t.attr('data-jm-mode'), ncols = api.columns().count();
+		// auto: كروت على الموبايل وجدول على الكمبيوتر
+		if (mode === 'auto') { mode = (window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches) ? 'cards' : 'table'; $t.attr('data-jm-eff', mode); } 
 		if (mode === 'table' || (mode !== 'cards' && mode !== 'rows' && ncols > 8)) { $t.removeClass('jm-cards'); return; }
 		$t.addClass('jm-cards');
 		if (mode === 'rows') {
@@ -82,7 +84,7 @@
 			if (!idx.length) { for (var i = 0; i < $tds.length && idx.length < 2; i++) { if (heads[i] && txt($tds[i]) && !$($tds[i]).find('button,.btn,input').length) idx.push(i); } }
 			idx.forEach(function (i, k) { var td = $tds[i]; if (!td) return; td.classList.add('jm-h'); if (k === 0) td.classList.add('jm-t'); if (k === idx.length - 1) td.classList.add('jm-hl'); });
 			var $row = $(this);
-			$row.children('td').each(function () { if (!this.classList.contains('jm-h') && $(this).find('button,.btn,i.fa-edit,i.fa-trash').length) this.classList.add('jm-act'); });
+			$row.children('td').each(function (i) { if (!this.classList.contains('jm-h') && $(this).find('button,.btn,i.fa-edit,i.fa-trash').length) { this.classList.add('jm-act'); if (heads[i]) this.style.setProperty('--jm-lbl', '"' + heads[i].replace(/"/g, '') + '"'); } });
 		});
 	}
 
@@ -97,6 +99,7 @@
 	function hook() {
 		if (!window.jQuery || !window.jQuery.fn.dataTable) return setTimeout(hook, 40);
 		$ = window.jQuery;
+		if (window.matchMedia) { var mq = window.matchMedia('(max-width: 767.98px)'), onmq = function () { $('table.dataTable[data-jm-mode="auto"]').each(function () { try { var st = new $.fn.dataTable.Api(this).settings()[0]; if (st) { $(this).removeClass('jm-cards'); run(this, st); } } catch (e) {} }); }; if (mq.addEventListener) mq.addEventListener('change', onmq); }
 		$(document).on('preInit.dt init.dt draw.dt', function (e, s) { var t = e.target; if (t && t.tagName === 'TABLE' && s) run(t, s); });
 		$('table.dataTable').each(function () { try { var s = new $.fn.dataTable.Api(this).settings()[0]; if (s) run(this, s); } catch (e) {} });
 	}
