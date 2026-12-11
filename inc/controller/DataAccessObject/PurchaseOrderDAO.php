@@ -78,6 +78,13 @@ class PurchaseOrderDAO {
 			$globalWhere[] = $fields['SUPPLIED_STATUSE']." IN ('جزئي','قيد التوريد')";
 		}
 
+		// ====================== فلاتر الرأس (قائمة بيضاء) ==========================
+		$jmFlt = isset($request['jmFlt']) ? (string)$request['jmFlt'] : '';
+		if ($jmFlt === 'unpaid')      { $globalWhere[] = $fields['PAYMENT_STATUSE']." <> 'مسدد'"; }
+		elseif ($jmFlt === 'paid')    { $globalWhere[] = $fields['PAYMENT_STATUSE']." = 'مسدد'"; }
+		elseif ($jmFlt === 'partial') { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'جزئي'"; }
+		elseif ($jmFlt === 'none')    { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'قيد التوريد'"; }
+
 		// ====================== Global Search ==========================
 
 		if (isset($request['search']['value']) && $bool && $request['search']['value'] !='') {

@@ -296,3 +296,11 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 #tableROPU.jm-cards td.jm-act .btn{ width:34px !important; min-height:34px; height:34px !important; padding:0 !important; border-radius:10px !important; }
 #tableROPU.jm-cards td.jm-act .btn::after{ content:none !important; }
 #tableROPU.jm-cards td.jm-act .btn > span{ display:none !important; }
+
+.jm-dt.jm-lite .dt-container:has(table[data-jm-shell]):not(.jm-shell-on){ opacity:0; animation:jmDtReveal 0s 25s forwards; }
+.jm-dt.jm-lite .dt-container.jm-shell-on{ animation:jmDtIn .25s ease; }
+/* حبّات الحالة داخل الكارت: بعرضها الطبيعي وتلتف لو ضاق السطر */
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"]{ flex-wrap:wrap; justify-content:flex-start; gap:6px; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"]::before{ flex:0 0 100%; max-width:100%; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"] br{ display:none; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td[data-label="الحاله"] .badge{ width:auto !important; font-size:12px; padding:5px 10px; border-radius:99px; white-space:nowrap; }

@@ -1413,7 +1413,7 @@ try {
 	var tablePU = $('#dputbl').DataTable({
 	    ajax: {
 	        url: urlpurchase,
-	        data: datatableObj,
+	        data: function (d) { $.extend(d, datatableObj); d.jmFlt = $('#dputbl').attr('data-jm-flt-val') || ''; },
 	        type: 'POST'
 	    },
 	    autoWidth: true, // تعيين العرض التلقائي إلى false
@@ -1613,6 +1613,7 @@ try {
 	    tablePU.settings()[0].ajax.data = function (d) {
 	        d.tab = tabId; // استخدام القيمة المحفوظة
 	        d.CONTROL = 'listPurchasesDT';
+	        d.jmFlt = $('#dputbl').attr('data-jm-flt-val') || '';
 	        return d;
 	    };
 	    // إعادة تحميل الجدول

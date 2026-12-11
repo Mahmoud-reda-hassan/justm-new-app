@@ -49,7 +49,7 @@
 			</ul>
 		</div>
 		<div class="card-body p-4">
-			<table id="dputbl" class="table table-hover table-bordered table-striped  text-nowarp  w-100 col-sm-12 p-0 m-0">
+			<table id="dputbl" data-jm-shell="1" data-jm-mode="cards" data-jm-head="2,3" data-jm-flt='[["unpaid","غير مسدد"],["partial","استلام جزئي"],["none","لم يُستلم"],["paid","مسدد"]]' class="table table-hover table-bordered table-striped  text-nowarp  w-100 col-sm-12 p-0 m-0">
 			</table>
 		</div>
 	</div>
