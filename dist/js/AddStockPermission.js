@@ -2001,3 +2001,56 @@ $(document).on('input change', '#dtbl .jm-q, #dtbl .jm-pr', function () {
 	$tr.toggleClass('jm-r-short', !(d['3'] > 0));
 	jmAddSummary();
 });
+
+
+//=================== نافذة اختيار المنتج (بنفس فكرة فلتر المنتج: بحث ← قايمة منتجات ← باركودات/صفات ← إضافة) ===================
+function jmOpenProductSheet() {
+	var found = [], timer = null, cur = null, picks = {};
+	var $w = $('<div class="jm-ps"></div>');
+	var $q = $('<input type="search" class="jm-ps-q" placeholder="ابحث باسم المنتج أو الكود">');
+	var $list = $('<div class="jm-ps-list"></div>');
+	var $vars = $('<div class="jm-ps-vars"></div>');
+	$w.append($q, $list, $vars);
+	function renderVars() {
+		$vars.empty(); if (!cur) return;
+		var vs = jmVariantsOf(cur);
+		$vars.append($('<div class="jm-ps-cur"></div>').text('المنتج: ' + cur.text));
+		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
+		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
+		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
+		$vars.append($all);
+		vs.forEach(function (v, i) {
+			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span></label>');
+			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; });
+			$vars.append($r);
+		});
+	}
+	function renderList() {
+		$list.empty();
+		found.forEach(function (p) {
+			$('<button type="button" class="jm-ps-p"></button>').text(p.name).toggleClass('on', !!(cur && cur.id == p.id)).on('click', function () {
+				cur = { id: p.id, text: p.name, product: { OPTION_GROUP: p.OPTION_GROUP, CODES: p.CODES } }; picks = {};
+				renderList(); renderVars();
+				setTimeout(function () { var el = $vars[0]; if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
+			}).appendTo($list);
+		});
+		if (!found.length) $list.append($('<div class="jm-ps-empty"></div>').text($.trim($q.val()) ? 'لا يوجد منتج بهذا الاسم' : 'اكتب اسم المنتج للبحث'));
+	}
+	function search() {
+		var t = $.trim($q.val());
+		$.getJSON(urlApi, { CONTROL: 'Productlist', query: t }, function (r) { found = $.isArray(r) ? r.slice(0, 40) : []; renderList(); }).fail(function () { found = []; renderList(); });
+	}
+	$q.on('input', function () { clearTimeout(timer); timer = setTimeout(search, 350); });
+	Swal.fire({
+		title: 'اختيار المنتج', html: $w[0], showCancelButton: true, confirmButtonText: 'إضافة المحدد', cancelButtonText: 'إغلاق', customClass: { popup: 'jm-ps-pop' },
+		didOpen: function () { search(); setTimeout(function () { $q.trigger('focus'); }, 100); },
+		preConfirm: function () {
+			if (!cur) { Swal.showValidationMessage('اختر منتجًا أولًا'); return false; }
+			var vs = jmVariantsOf(cur), sel = [];
+			vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
+			if (!sel.length) { Swal.showValidationMessage('حدد باركودًا واحدًا على الأقل'); return false; }
+			return sel;
+		}
+	}).then(function (r) { if (r.isConfirmed) { jmAddRows(cur.text, r.value); } });
+}
+$(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmOpenProductSheet(); });

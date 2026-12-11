@@ -106,6 +106,7 @@
 				    <div class="row pb-2">
 				        <!-- حقل اختيار الصنف -->
 				        <div id="proName" class="col-md-4 col-12 p-1 zindexselect2">
+				            <button type="button" id="jmPickBtn" class="btn btn-block jm-pickbtn"><i class="fas fa-search"></i> اختيار المنتج (بحث واختيار الباركودات)</button>
 				            <select id="itemName" class="form-control itemName" placeholder="كود/اسم الصنف" oninput="focusNext('unitprice')">
 				                <!-- إضافة خيارات -->
 				            </select>
