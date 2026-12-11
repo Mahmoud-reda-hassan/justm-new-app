@@ -120,26 +120,26 @@
 
 	function tick() { if (!shown || !G) { raf = 0; return; } G(); raf = requestAnimationFrame(tick); }
 
-	/* الطبقة تغطي جسم الصفحة فقط: من أسفل الشريط العلوي إلى أعلى التذييل (الشريط والقائمة الجانبية لا يُغطَّيان) */
+	/* الطبقة تغطي الشاشة كلها، ما عدا القائمة الجانبية إن كانت معروضة (فلا تُغطَّى ويبقى الضغط عليها ممكنًا) */
 	function place() {
-		var t = 0, b = 0, nv = document.querySelector('nav.main-header, .main-header.navbar'), ft = document.querySelector('footer.main-footer, .main-footer');
-		try {
-			if (nv) { var r = nv.getBoundingClientRect(); if (r.height && r.height < 140) t = Math.max(0, Math.round(r.bottom)); }
-			if (ft) { var f = ft.getBoundingClientRect(); if (f.height && f.height < 140 && getComputedStyle(ft).position === 'fixed') b = Math.max(0, Math.round(window.innerHeight - f.top)); }
-		} catch (e) {}
 		var l = 0, rr = 0;
 		try {
-			var cw = document.querySelectorAll('.content-wrapper'), cr = null;
-			for (var i = 0; i < cw.length; i++) { var q = cw[i].getBoundingClientRect(); if (q.width > 100 && q.height > 0) { cr = q; break; } }
-			if (cr) { l = Math.max(0, Math.round(cr.left)); rr = Math.max(0, Math.round(window.innerWidth - cr.right)); }
+			var sb = document.querySelector('.main-sidebar');
+			if (sb) {
+				var q = sb.getBoundingClientRect(), vw = window.innerWidth;
+				var vis = Math.min(q.right, vw) - Math.max(q.left, 0);
+				if (vis > 20 && q.height > 0 && getComputedStyle(sb).visibility !== 'hidden' && getComputedStyle(sb).display !== 'none') {
+					if (q.left + q.width / 2 > vw / 2) rr = Math.max(0, Math.round(vw - q.left)); else l = Math.max(0, Math.round(q.right));
+				}
+			}
 		} catch (e) {}
-		root.style.inset = t + 'px ' + rr + 'px ' + b + 'px ' + l + 'px';
+		root.style.inset = '0px ' + rr + 'px 0px ' + l + 'px';
 	}
 	function nk() { return Object.keys(keys).length; }
 	var api = window.jmLoader = {
 		show: function (text, key) {
 			build(); keys[key || 'x'] = Date.now();
-			if (key === 'boot' || key === 'nav') { root.classList.add('jm-boot'); root.style.inset = '0'; } else if (!root.classList.contains('jm-boot')) place(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
+			if (key === 'boot' || key === 'nav') root.classList.add('jm-boot'); place(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
 			if (state === 'idle') startGL();
 			if (state === 'gl' && !raf) tick();
 		},
