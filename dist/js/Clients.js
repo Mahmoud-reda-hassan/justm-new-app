@@ -678,6 +678,10 @@ $(document).ready(function () {
             	$('td', row).addClass('text-nowrap'); //
             	// إثراء كارت العميل (شكل فقط): حرف أول + اتصال + نص زر التعديل + عدد الأوامر
             	try {
+            		// عناوين الحقول وهيد الكارت تُكتب مع إنشاء الصف نفسه (بدون انتظار سكربت آخر) — مثل قائمة الأوامر
+            		var LB = ['', 'اسم العميل', 'البريد الالكترونى', 'العنوان', 'رقم الهاتف', 'تحرير', 'عدد الأوامر', 'الأوامر حسب الحالة', 'إجمالي المسدَّد'];
+            		$('td', row).each(function (i) { this.setAttribute('data-label', LB[i] || ''); });
+            		$('td', row).eq(1).addClass('jm-h jm-t'); $('td', row).eq(2).addClass('jm-h jm-hl'); $('td', row).eq(5).addClass('jm-act');
             		var $td = $('td', row), nm = String(data[1] || '').trim(), ph = String(data[4] || '').trim(), n = parseInt(data[6], 10) || 0;
             		$td.eq(1).html('<span class="jm-av">' + $('<div>').text(nm.charAt(0) || '؟').html() + '</span><span class="jm-nm">' + $('<div>').text(nm).html() + '</span>');
             		if (ph) $td.eq(4).html('<a class="jm-call" href="tel:' + $('<div>').text(ph).html() + '"><i class="fas fa-phone-alt"></i> ' + $('<div>').text(ph).html() + '</a>');
