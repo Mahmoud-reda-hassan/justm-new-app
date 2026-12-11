@@ -668,11 +668,21 @@ $(document).ready(function () {
 	            {targets: 2, orderable: false, title: 'البريد الالكترونى'},
 	            {targets: 3, orderable: false, title: 'العنوان'},
 	            {targets: 4, orderable: false, title: 'رقم الهاتف'},
-	            {targets: 5, orderable: false, title: 'تحرير'}
+	            {targets: 5, orderable: false, title: 'تحرير'},
+	            {targets: 6, orderable: false, title: 'عدد الأوامر'}
 	        ],
 	        
 	        createdRow: function (row, data, dataIndex) {
             	$('td', row).addClass('text-nowrap'); //
+            	// إثراء كارت العميل (شكل فقط): حرف أول + اتصال + نص زر التعديل + عدد الأوامر
+            	try {
+            		var $td = $('td', row), nm = String(data[1] || '').trim(), ph = String(data[4] || '').trim(), n = parseInt(data[6], 10) || 0;
+            		$td.eq(1).html('<span class="jm-av">' + $('<div>').text(nm.charAt(0) || '؟').html() + '</span><span class="jm-nm">' + $('<div>').text(nm).html() + '</span>');
+            		if (ph) $td.eq(4).html('<a class="jm-call" href="tel:' + $('<div>').text(ph).html() + '"><i class="fas fa-phone-alt"></i> ' + $('<div>').text(ph).html() + '</a>');
+            		$td.eq(3).html('<span class="jm-adr"><i class="fas fa-map-marker-alt"></i> ' + $('<div>').text(String(data[3] || '')).html() + '</span>');
+            		$td.eq(5).find('button').append(' <span>تعديل</span>');
+            		$td.eq(6).html('<span class="jm-cnt' + (n ? '' : ' jm-cnt0') + '">' + n + ' أمر</span>');
+            	} catch (e) {}
 	        },
 	        
 	        buttons: [

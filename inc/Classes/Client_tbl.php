@@ -411,7 +411,8 @@ class Client_tbl {
 		    		$record['CLIENT_EMAIL'],
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
-		    		$colL
+		    		$colL,
+		    		(int)$record['ORDERS']
 		    	);
 		    	
 		    	$records[] = $Item;

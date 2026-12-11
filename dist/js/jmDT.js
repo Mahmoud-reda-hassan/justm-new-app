@@ -52,8 +52,7 @@
 			if (!idx.length) { for (var i = 0; i < $tds.length && idx.length < 2; i++) { if (heads[i] && txt($tds[i]) && !$($tds[i]).find('button,.btn,input').length) idx.push(i); } }
 			idx.forEach(function (i, k) { var td = $tds[i]; if (!td) return; td.classList.add('jm-h'); if (k === 0) td.classList.add('jm-t'); if (k === idx.length - 1) td.classList.add('jm-hl'); });
 			var $row = $(this);
-			var last = $row.children('td').last()[0];
-			if (last && !last.classList.contains('jm-h') && $(last).find('button,.btn,a.btn,i.fa-edit,i.fa-trash').length) last.classList.add('jm-act');
+			$row.children('td').each(function () { if (!this.classList.contains('jm-h') && $(this).find('button,.btn,i.fa-edit,i.fa-trash').length) this.classList.add('jm-act'); });
 		});
 	}
 
