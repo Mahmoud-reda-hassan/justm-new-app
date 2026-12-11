@@ -1,3 +1,4 @@
+<script>document.body.classList.add("jm-dt","jm-lite","jm-keep");</script>
 
 
 <!--<div class="warehouse container my-4">-->

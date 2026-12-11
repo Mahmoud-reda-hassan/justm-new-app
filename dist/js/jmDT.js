@@ -90,7 +90,7 @@
 
 	function run(tbl, settings) {
 		try {
-			if (!document.body.classList.contains('jm-dt')) return;
+			if (!document.body.classList.contains('jm-dt') || document.body.classList.contains('jm-lite')) return;
 			var api = new $.fn.dataTable.Api(settings), $c = $(api.table().container());
 			shell(api, $c); stats(api, $c); cards(tbl, api, $c);
 		} catch (e) { if (window.console) console.warn('jmDT', e); }

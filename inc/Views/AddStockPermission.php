@@ -1,6 +1,7 @@
 <?php
 //AddStockPermission
 ?>
+<script>document.body.classList.add("jm-dt","jm-lite","jm-keep");</script>
 <!--view order data-->
 <div class="card DOV" style="display:none;">   
         

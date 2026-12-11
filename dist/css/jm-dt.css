@@ -129,8 +129,8 @@ body.jm-dt{
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn > span{ display:inline !important; position:static !important; color:#fff !important; font-size:14px !important; font-weight:800; }
 
 /* لا نُظهر الجدول بشكله العادي: يظهر بعد أن يبنيه jmDT.js (وإن تعذّر يظهر تلقائيًا بعد 25 ثانية كشبكة أمان) */
-.jm-dt .dt-container:not(.jm-shell-on){ opacity:0; animation:jmDtReveal 0s 25s forwards; }
-.jm-dt .dt-container.jm-shell-on{ animation:jmDtIn .25s ease; }
+.jm-dt:not(.jm-lite) .dt-container:not(.jm-shell-on){ opacity:0; animation:jmDtReveal 0s 25s forwards; }
+.jm-dt:not(.jm-lite) .dt-container.jm-shell-on{ animation:jmDtIn .25s ease; }
 @keyframes jmDtReveal{ to{ opacity:1; } }
 @keyframes jmDtIn{ from{ opacity:0; } to{ opacity:1; } }
 
