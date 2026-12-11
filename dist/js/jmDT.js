@@ -42,7 +42,7 @@
 		try {
 			var i = api.page.info();
 			$c.find('.jm-t-shown').text(Math.max(0, i.end - i.start));
-			$c.find('.jm-t-total').text(i.recordsTotal);
+			$c.find('.jm-t-total').text(i.recordsDisplay);
 			$c.find('.jm-t-page').text((i.pages ? i.page + 1 : 0) + '/' + i.pages);
 		} catch (e) {}
 	}
