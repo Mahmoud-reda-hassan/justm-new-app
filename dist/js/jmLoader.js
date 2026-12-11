@@ -73,6 +73,8 @@
 
 	function loadScript(src, ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }
 
+	function failGL() { state = 'idle'; cssFallback(); state = 'css'; }
+
 	function startGL() {
 		if (state !== 'idle') return;
 		state = 'loading';
@@ -113,11 +115,11 @@
 							pts.rotation.y = t * .08; g.rotation.y = Math.sin(t * .3) * .15; r.render(sc, cam);
 						};
 						state = 'gl'; if (shown) tick();
-					} catch (e) { state = 'css'; }
-				}, undefined, function () { state = 'css'; });
-			} catch (e) { state = 'css'; }
+					} catch (e) { failGL(); }
+				}, undefined, function () { failGL(); });
+			} catch (e) { failGL(); }
 		};
-		if (window.THREE) go(); else loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', go, function () { state = 'css'; });
+		if (window.THREE) go(); else loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', go, failGL);
 	}
 
 	function tick() { if (!shown || !G) { raf = 0; return; } G(); raf = requestAnimationFrame(tick); }

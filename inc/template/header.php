@@ -33,7 +33,7 @@ setTimeout(function(){var e=document.getElementById('jm-early');if(e)e.remove();
 </script>
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" as="script" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json" as="fetch" crossorigin>
-<script src="/dist/js/jmLoader.js?v=20261211o" async></script>
+<script src="/dist/js/jmLoader.js?v=20261211p" async></script>
 <?php endif; ?>
 <link rel="icon" type="image/x-icon" href="image/logo.png">
 <!-- ======================

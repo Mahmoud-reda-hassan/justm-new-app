@@ -132,7 +132,7 @@ if ($loginType ==1 && $pageType>0){
           };
           document.head.appendChild(sc);
           window.JM_CO = <?php echo json_encode((string)($_SESSION['COMPANY_NAME'] ?? 'Just-M'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>;
-          (function () { if (window.jmLoader || document.getElementById('jm-early-js')) return; var jl = document.createElement('script'); jl.src = '/dist/js/jmLoader.js?v=20261211o'; document.head.appendChild(jl); })();
+          (function () { if (window.jmLoader || document.getElementById('jm-early-js')) return; var jl = document.createElement('script'); jl.src = '/dist/js/jmLoader.js?v=20261211p'; document.head.appendChild(jl); })();
           if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261211h'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
           $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
         });
