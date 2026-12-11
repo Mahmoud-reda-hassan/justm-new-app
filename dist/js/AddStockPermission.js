@@ -600,6 +600,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	savAddNewStock = async function () {
 	 	var addtable = $('#dtbl').DataTable();
 	    const tableData = [];
+	    var jmBadQty = false;
 	    // جمع البيانات من الجدول
 	    addtable.rows().every(function() {
 	        var data = this.data();
@@ -612,6 +613,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	                'e',
 	                'تأكد من إدخال كميات صحيحة لكل منتج'
 	            ]);
+	            jmBadQty = true;
 	            return ; // إنهاء التكرار
 	        }
 		
@@ -626,6 +628,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		    });
 	    });
 	
+	    if (jmBadQty) { return false; } // لا نحفظ جزءًا من الأصناف فقط: كل صنف لازم له كمية
 	    // التحقق مما إذا كانت البيانات فارغة
 	    if (tableData.length === 0) {
 	        Swal.fire({
@@ -1306,13 +1309,14 @@ try {
 	    	processing: true,
 		    serverSide: false,
 		    columns: [
-		        { data: "0" },
-		        { data: "1" },
-		        { data: "2" },
-		        { data: "3" },
-		        { data: "4" },
-		        { data: "5" }
+		        { data: "0", title: 'كود الصنف' },
+		        { data: "1", title: 'اسم الصنف' },
+		        { data: "2", title: 'سعر الوحده', render: function (d, t) { return t === 'display' ? '<input type="number" inputmode="decimal" min="0" step="any" class="jm-in jm-pr" value="' + (d === undefined || d === null ? '' : d) + '">' : d; } },
+		        { data: "3", title: 'الكمية', render: function (d, t) { return t === 'display' ? '<input type="number" inputmode="numeric" min="0" step="1" class="jm-in jm-q" placeholder="0" value="' + (parseInt(d, 10) > 0 ? parseInt(d, 10) : '') + '">' : d; } },
+		        { data: "4", title: 'الاجمالى' },
+		        { data: "5", title: 'حذف' }
 		    ],
+		    drawCallback: function () { try { jmAddSummary(); } catch (e) {} },
 		    buttons: [],
 	});
 	
@@ -1395,14 +1399,7 @@ try {
 	// عند اختيار المنتج
 	$('#itemName').on('select2:select',async function(e) {
 	    $('#itemForm .unitprice,.quantity').val('');
-	    const selected = e.params.data;
-	    const result = await handleProductOptions(selected);
-	    if(Object.keys(result).length){
-	    	newItemArray = result;
-	    	setTimeout(function(){
-	    		$('#itemForm .unitprice').val(result.costPrice).trigger('change');
-			},400)
-	    }
+	    jmPickVariants(e.params.data);
 	    return 
 	});
 
@@ -1935,3 +1932,72 @@ setInterval(function () {
 	$w.find('.jm-ws').each(function () { var n = parseInt($(this).attr('data-s'), 10); $(this).toggleClass('on', n === s).toggleClass('done', n < s); });
 	$w.find('.jm-wiz-fill').css('width', (s * 25) + '%');
 }, 250);
+
+
+//=================== إضافة الأصناف بالباركودات (اختيار الصنف ← قائمة باركودات وصفات ← تحديد ← تُضاف للجدول والكمية في الجدول) ===================
+function jmEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+function jmVariantsOf(sel) {
+	var out = [], codes = (sel.product && sel.product['CODES']) || [];
+	Object.keys(codes).forEach(function (k) {
+		var c = codes[k];
+		if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return; } }
+		if (Array.isArray(c)) c = c[0];
+		if (c && c.PRO_CODE) out.push(c);
+	});
+	return out;
+}
+function jmAddRows(name, list) {
+	var t = $('#dtbl').DataTable(), have = {}, added = 0, dup = 0;
+	t.rows().every(function () { have[String(this.data()['0'])] = 1; });
+	list.forEach(function (v) {
+		if (have[String(v.PRO_CODE)]) { dup++; return; }
+		var price = parseFloat(v.PURCHASE_PRICE) || 0;
+		t.row.add({
+			'0': v.PRO_CODE,
+			'1': "<div class='text-nowrap text-left'><div class=''>" + jmEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmEsc(v.OPTIONS) + '</a>' : '') + "</div>",
+			'2': price, '3': 0, '4': 0,
+			'5': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
+		}); added++;
+	});
+	t.draw(false);
+	try { if (dup) Toast_fire(['w', 'تم تجاهل ' + dup + ' باركود موجود بالفعل في الجدول']); } catch (e) {}
+	return added;
+}
+async function jmPickVariants(sel) {
+	var vs = jmVariantsOf(sel);
+	if (!vs.length) { try { Toast_fire(['w', 'لا توجد باركودات لهذا الصنف']); } catch (e) {} return; }
+	var picked = vs;
+	if (vs.length > 1 || vs[0].OPTIONS) {
+		var html = '<div class="jm-vp"><label class="jm-vp-all"><input type="checkbox" id="jmVpAll"> تحديد الكل (' + vs.length + ')</label>' +
+			vs.map(function (v, i) {
+				return '<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span></label>';
+			}).join('') + '</div>';
+		var r = await Swal.fire({
+			title: sel.text, html: html, showCancelButton: true, confirmButtonText: 'إضافة المحدد', cancelButtonText: 'إلغاء',
+			didOpen: function () { $('#jmVpAll').on('change', function () { $('.jm-vp-cb').prop('checked', this.checked); }); },
+			preConfirm: function () {
+				var ids = $('.jm-vp-cb:checked').map(function () { return parseInt($(this).attr('data-i'), 10); }).get();
+				if (!ids.length) { Swal.showValidationMessage('اختر باركودًا واحدًا على الأقل'); return false; }
+				return ids;
+			}
+		});
+		if (!r.isConfirmed) { $('#itemName').val(null).trigger('change'); return; }
+		picked = r.value.map(function (i) { return vs[i]; });
+	}
+	jmAddRows(sel.text, picked);
+	$('#itemName').val(null).trigger('change');
+	setTimeout(function () { try { $('#itemName').select2('open'); } catch (e) {} }, 150);
+}
+function jmAddSummary() {
+	var t = $('#dtbl').DataTable(), n = 0, q = 0, v = 0;
+	t.rows().every(function () { var d = this.data(); n++; q += parseInt(d['3'], 10) || 0; v += (parseFloat(d['2']) || 0) * (parseInt(d['3'], 10) || 0); });
+	$('#jmAddN').text(n); $('#jmAddQ').text(q); $('#jmAddV').text((Math.round(v * 100) / 100).toLocaleString('en-US'));
+}
+$(document).on('input change', '#dtbl .jm-q, #dtbl .jm-pr', function () {
+	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), row = t.row($tr), d = row.data(); if (!d) return;
+	if ($(this).hasClass('jm-q')) d['3'] = parseInt(this.value, 10) || 0; else d['2'] = parseFloat(this.value) || 0;
+	d['4'] = Math.round((parseFloat(d['2']) || 0) * (parseInt(d['3'], 10) || 0) * 100) / 100;
+	$tr.children('td').eq(4).text(d['4']);
+	$tr.toggleClass('jm-r-short', !(d['3'] > 0));
+	jmAddSummary();
+});

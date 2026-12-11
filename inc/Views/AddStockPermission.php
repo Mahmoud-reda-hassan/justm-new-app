@@ -139,7 +139,12 @@
 							});
 						});
 				</script>
-				<table id="dtbl" class="table table-hover table-bordered table-striped  text-nowarp  w-100 col-sm-12 p-0 m-0">
+				<div id="jmAddBar" class="jm-recv-bar">
+					<div class="jm-recv-txt"><b id="jmAddN">0</b> صنف · <b id="jmAddQ">0</b> قطعة</div>
+					<div class="jm-recv-prog" style="background:transparent"></div>
+					<div class="jm-recv-txt">الإجمالي <b id="jmAddV">0</b></div>
+				</div>
+				<table id="dtbl" data-jm-mode="cards" data-jm-head="2,1" class="table table-hover table-bordered table-striped  text-nowarp  w-100 col-sm-12 p-0 m-0">
 				    <thead>
 				        <tr>
 				            <th>كود الصنف</th>
