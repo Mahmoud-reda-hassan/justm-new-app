@@ -54,7 +54,9 @@
 		if (mode === 'rows') {
 			// سطر واحد لكل سجل (بدون كارت): نكتفي بتحديد خلية الأكشن
 			$t.addClass('jm-rows');
-			$t.find('tbody tr').each(function () { $(this).children('td').each(function () { if ($(this).find('button,.btn').length) this.classList.add('jm-act'); }); });
+			var hh = [], $hh = $c.find('.dt-scroll-head thead th, .dataTables_scrollHead thead th'); if (!$hh.length) $hh = $t.find('thead th');
+			$hh.each(function () { hh.push(txt(this)); });
+			$t.find('tbody tr').each(function () { $(this).children('td').each(function (i) { this.setAttribute('data-label', hh[i] || ''); if ($(this).find('button,.btn').length) this.classList.add('jm-act'); }); });
 			return;
 		}
 		var heads = [], $h = $c.find('.dt-scroll-head thead th, .dataTables_scrollHead thead th');

@@ -182,3 +182,9 @@ body.jm-dt{
   .jm-dt table.dataTable.jm-rows > tbody > tr > td:nth-child(2){ flex:1.6 1 0; }
   .jm-dt table.dataTable.jm-rows > tbody > tr > td:not(:nth-child(2)):not(.jm-act):not(:first-child){ font-size:12px; }
 }
+
+/* وضع السطر: اسم كل بند فوق قيمته + فاصل خفيف بين البنود */
+.jm-dt table.dataTable.jm-rows > tbody > tr > td[data-label]:not([data-label=""]):not(.jm-act)::before{ display:block !important; content:attr(data-label); flex:none; max-width:none; font-size:10.5px; font-weight:700; color:#94a3b8; margin-bottom:1px; overflow:hidden; text-overflow:ellipsis; }
+.jm-dt table.dataTable.jm-rows > tbody > tr > td:not(:first-child):not(.jm-act){ border-inline-start:1px solid #eef2f7 !important; padding-inline-start:8px; }
+.jm-dt table.dataTable.jm-rows > tbody > tr > td:nth-child(2){ border-inline-start:0 !important; padding-inline-start:0; }
+.jm-dt table.dataTable.jm-rows > tbody > tr > td[data-label]:not([data-label=""]):not(.jm-act)::before{ white-space:normal !important; line-height:1.2; text-overflow:clip !important; font-size:10px; min-height:24px; }
