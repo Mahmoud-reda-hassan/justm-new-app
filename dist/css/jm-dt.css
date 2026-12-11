@@ -177,3 +177,8 @@ body.jm-dt{
 .jm-dt table.dataTable.jm-rows td.jm-act .btn{ width:38px !important; min-height:38px; height:38px !important; padding:0 !important; border-radius:10px !important; flex-direction:row !important; }
 .jm-dt table.dataTable.jm-rows td.jm-act .btn::after{ content:none !important; }
 .jm-dt table.dataTable.jm-rows td.jm-act .btn > span{ display:none !important; }
+@media (max-width:575.98px){
+  .jm-dt table.dataTable.jm-rows > tbody > tr{ gap:6px; padding:8px; }
+  .jm-dt table.dataTable.jm-rows > tbody > tr > td:nth-child(2){ flex:1.6 1 0; }
+  .jm-dt table.dataTable.jm-rows > tbody > tr > td:not(:nth-child(2)):not(.jm-act):not(:first-child){ font-size:12px; }
+}
