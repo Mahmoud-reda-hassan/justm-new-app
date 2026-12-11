@@ -235,3 +235,43 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn{ width:40px !important; min-height:40px; height:40px !important; padding:0 !important; border-radius:50% !important; background:rgba(255,255,255,.25) !important; border:1.5px solid rgba(255,255,255,.7) !important; margin:0 !important; }
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn::after{ content:none !important; }
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn > i{ color:#fff !important; font-size:16px !important; }
+
+/* ==========================================================================
+   شاشة إذن الاستلام المخزني: شريط الخطوات + كروت النوع/المخزن + كروت الأصناف
+   ========================================================================== */
+.jm-wiz{ background:#fff; border:1px solid var(--jm-line); border-radius:16px; padding:12px 14px; margin:0 0 14px; }
+.jm-wiz-bar{ height:6px; border-radius:3px; background:#e0e7ff; overflow:hidden; }
+.jm-wiz-fill{ display:block; height:100%; width:25%; background:var(--jm-grad); border-radius:3px; transition:width .35s ease; }
+.jm-wiz-steps{ display:flex; justify-content:space-between; margin-top:10px; gap:6px; }
+.jm-ws{ flex:1; text-align:center; font-size:12.5px; font-weight:700; color:#94a3b8; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.jm-ws i{ font-style:normal; width:26px; height:26px; border-radius:50%; background:#e2e8f0; color:#64748b; display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
+.jm-ws.on{ color:var(--jm-primary-d); }
+.jm-ws.on i{ background:var(--jm-primary); color:#fff; box-shadow:0 0 0 4px rgba(79,70,229,.18); }
+.jm-ws.done i{ background:#16a34a; color:#fff; }
+.jm-ws.done{ color:#15803d; }
+/* كروت اختيار النوع/المخزن */
+.jm-dt .warehouse-card{ background:#fff !important; color:var(--jm-primary-d) !important; border:1.5px solid #c7d2fe; border-radius:16px; padding:22px 12px; font-weight:800; font-size:15px; box-shadow:0 1px 3px rgba(15,23,42,.08); transition:transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.jm-dt .warehouse-card i{ display:block; font-size:30px; margin-bottom:8px; color:var(--jm-primary); }
+.jm-dt .warehouse-card:hover, .jm-dt .type-select:active .warehouse-card{ background:var(--jm-primary-l) !important; border-color:var(--jm-primary); transform:translateY(-2px); box-shadow:0 8px 18px rgba(79,70,229,.18); }
+.jm-dt #SelectOrderType, .jm-dt #SelectInventory{ background:#fff; border:1px solid var(--jm-line); border-radius:16px; padding:18px !important; margin:0 0 12px !important; max-width:none; }
+.jm-dt #SelectOrderType h4, .jm-dt #SelectInventory h4{ color:var(--jm-text); font-weight:800; font-size:18px; }
+/* شريط ملخص الاستلام */
+.jm-recv-bar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--jm-primary-l); border-radius:14px; padding:10px 14px; margin-bottom:12px; }
+.jm-recv-txt{ font-size:14px; font-weight:700; color:var(--jm-primary-d); }
+.jm-recv-prog{ flex:1 1 120px; height:8px; border-radius:4px; background:#fff; overflow:hidden; }
+.jm-recv-prog span{ display:block; height:100%; width:0; background:#16a34a; border-radius:4px; transition:width .3s; }
+.jm-recv-all{ border:0; background:var(--jm-grad); color:#fff; border-radius:10px; padding:8px 14px; font-weight:800; font-size:13.5px; }
+/* عدّاد الكمية داخل الكارت */
+.jm-step{ display:inline-flex; align-items:center; gap:10px; }
+.jm-step b{ min-width:38px; text-align:center; font-size:18px; color:var(--jm-text); }
+.jm-step button{ width:34px; height:34px; border-radius:10px; border:1px solid var(--jm-line); background:#fff; color:var(--jm-primary); font-size:20px; font-weight:800; line-height:1; }
+.jm-step .jm-sp{ background:var(--jm-primary); color:#fff; border-color:var(--jm-primary); }
+.jm-rs{ border-radius:99px; padding:2px 10px; font-size:12px; font-weight:800; margin-inline-start:8px; }
+.jm-rs.ok{ background:#dcfce7; color:#15803d; } .jm-rs.mid{ background:#fef3c7; color:#92400e; } .jm-rs.none{ background:#f1f5f9; color:#64748b; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr.jm-r-ok{ border-color:#86efac; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr.jm-r-short{ border:1.5px solid #f59e0b; background:#fffbeb !important; }
+#tableROPU.table-responsive{ display:block; width:100%; }
+
+.jm-dt td.jm-t:has(.tdrest){ display:block !important; }
+.jm-dt td.jm-t .tdproOption{ display:block; font-size:12.5px; font-weight:500; color:rgba(255,255,255,.85) !important; }
+.jm-dt td[data-label="المستلم"]{ flex-wrap:wrap; }

@@ -8,6 +8,11 @@ var tableROPU = $('#tableROPU').DataTable({
     	processing: true,
     	serverSide: false,
         data: [],
+        rowCallback: function (row, data) {
+        	var w = parseInt(data['QTY'] - data['QTY_SUPPLIED']), q = parseInt(data['RECEIVE_QTY']) || 0;
+        	row.classList.toggle('jm-r-ok', q >= w); row.classList.toggle('jm-r-short', q > 0 && q < w);
+        },
+        drawCallback: function () { try { jmRecvSummary(); } catch (e) {} },
         columns: [
             { data: 'PRODUCT_CODE', title: 'كود الصنف' },
 			{
@@ -31,7 +36,13 @@ var tableROPU = $('#tableROPU').DataTable({
             { 
             	data:'RECEIVE_QTY',
             	className: 'text-center text-nowrap', 
-            	title: 'المستلم'
+            	title: 'المستلم',
+            	render: function (data, type, row) {
+            		// العرض: عدّاد + / − وحالة (مكتمل/ناقص)؛ غير ذلك يعيد القيمة كما هي (الحفظ يقرأ RECEIVE_QTY من البيانات)
+            		if (type !== 'display') return data;
+            		var w = parseInt(row['QTY'] - row['QTY_SUPPLIED']), q = parseInt(data) || 0, st = q >= w ? '<span class="jm-rs ok">مكتمل</span>' : (q > 0 ? '<span class="jm-rs mid">ناقص ' + (w - q) + '</span>' : '<span class="jm-rs none">لم يُستلم</span>');
+            		return '<div class="jm-step"><button type="button" class="jm-sm" aria-label="إنقاص">−</button><b>' + q + '</b><button type="button" class="jm-sp" aria-label="زيادة">+</button></div>' + st;
+            	}
             },
             {
 				orderable: false,
@@ -1893,3 +1904,33 @@ try {
 	});
 	
 });
+
+//=================== تحسين شاشة الاستلام (شكل وسلوك مساعد فقط؛ الحفظ يقرأ RECEIVE_QTY كما كان) ===================
+function jmRecvSummary() {
+	var rows = tableROPU.rows().data().toArray(), all = rows.length, done = 0;
+	rows.forEach(function (r) { if ((parseInt(r['RECEIVE_QTY']) || 0) >= parseInt(r['QTY'] - r['QTY_SUPPLIED'])) done++; });
+	$('#jmRecvDone').text(done); $('#jmRecvAll').text(all);
+	$('#jmRecvFill').css('width', (all ? Math.round(done * 100 / all) : 0) + '%');
+}
+$(document).on('click', '#tableROPU .jm-sm, #tableROPU .jm-sp', function (e) {
+	e.preventDefault();
+	var $tr = $(this).closest('tr'), row = tableROPU.row($tr), d = row.data(); if (!d) return;
+	var w = parseInt(d['QTY'] - d['QTY_SUPPLIED']), q = parseInt(d['RECEIVE_QTY']) || 0;
+	q = $(this).hasClass('jm-sp') ? Math.min(w, q + 1) : Math.max(0, q - 1);
+	d['RECEIVE_QTY'] = q; row.data(d).draw(false);
+});
+$(document).on('click', '#jmRecvAllBtn', function () {
+	tableROPU.rows().every(function () { var d = this.data(); d['RECEIVE_QTY'] = parseInt(d['QTY'] - d['QTY_SUPPLIED']); this.data(d); });
+	tableROPU.draw(false);
+});
+// شريط الخطوات: يتابع القسم الظاهر حاليًا
+setInterval(function () {
+	var s = 1;
+	if ($('#ReceiveOrderPurchase').is(':visible')) s = 4;
+	else if ($('#PurchaseList').is(':visible') || $('#ordersReturn').is(':visible') || $('#addnewstock').is(':visible') || $('#tableList').is(':visible')) s = 3;
+	else if ($('#SelectInventory').is(':visible')) s = 2;
+	var $w = $('#jmWiz'); if (!$w.length || $w.attr('data-s') == s) return;
+	$w.attr('data-s', s);
+	$w.find('.jm-ws').each(function () { var n = parseInt($(this).attr('data-s'), 10); $(this).toggleClass('on', n === s).toggleClass('done', n < s); });
+	$w.find('.jm-wiz-fill').css('width', (s * 25) + '%');
+}, 250);

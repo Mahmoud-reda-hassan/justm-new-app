@@ -2,6 +2,15 @@
 //AddStockPermission
 ?>
 <script>document.body.classList.add("jm-dt","jm-lite","jm-keep");</script>
+<div id="jmWiz" class="jm-wiz" dir="rtl">
+	<div class="jm-wiz-bar"><span class="jm-wiz-fill"></span></div>
+	<div class="jm-wiz-steps">
+		<span class="jm-ws on" data-s="1"><i>1</i>نوع الإذن</span>
+		<span class="jm-ws" data-s="2"><i>2</i>المخزن</span>
+		<span class="jm-ws" data-s="3"><i>3</i>الأمر</span>
+		<span class="jm-ws" data-s="4"><i>4</i>الاستلام</span>
+	</div>
+</div>
 <!--view order data-->
 <div class="card DOV" style="display:none;">   
         
@@ -53,7 +62,12 @@
 		<div class="row ml-0 mr-0 col-12">
 			<div class="card card-info card-outline w-100">
 		        <div class="card-body">
-					<table id="tableROPU" data-id="" class="table tableROPU table-hover table-responsive table-bordered table-striped p-0 m-0 ">
+					<div id="jmRecvBar" class="jm-recv-bar">
+						<div class="jm-recv-txt"><b id="jmRecvDone">0</b> من <b id="jmRecvAll">0</b> أصناف مكتملة</div>
+						<div class="jm-recv-prog"><span id="jmRecvFill"></span></div>
+						<button type="button" id="jmRecvAllBtn" class="jm-recv-all"><i class="fas fa-check-double"></i> استلام الكل</button>
+					</div>
+					<table id="tableROPU" data-jm-mode="cards" data-jm-head="2,1" data-id="" class="table tableROPU table-hover table-responsive table-bordered table-striped p-0 m-0 ">
 						
 					</table>
 				</div>

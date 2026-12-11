@@ -84,14 +84,15 @@
 			if (!idx.length) { for (var i = 0; i < $tds.length && idx.length < 2; i++) { if (heads[i] && txt($tds[i]) && !$($tds[i]).find('button,.btn,input').length) idx.push(i); } }
 			idx.forEach(function (i, k) { var td = $tds[i]; if (!td) return; td.classList.add('jm-h'); if (k === 0) td.classList.add('jm-t'); if (k === idx.length - 1) td.classList.add('jm-hl'); });
 			var $row = $(this);
-			$row.children('td').each(function (i) { if (!this.classList.contains('jm-h') && $(this).find('button,.btn,i.fa-edit,i.fa-trash').length) { this.classList.add('jm-act'); if (heads[i]) this.style.setProperty('--jm-lbl', '"' + heads[i].replace(/"/g, '') + '"'); } });
+			$row.children('td').each(function (i) { if (!this.classList.contains('jm-h') && !$(this).find('.jm-step').length && $(this).find('button,.btn,i.fa-edit,i.fa-trash').length) { this.classList.add('jm-act'); if (heads[i]) this.style.setProperty('--jm-lbl', '"' + heads[i].replace(/"/g, '') + '"'); } });
 		});
 	}
 
 	function run(tbl, settings) {
 		try {
-			if (!document.body.classList.contains('jm-dt') || document.body.classList.contains('jm-lite')) return;
+			if (!document.body.classList.contains('jm-dt')) return;
 			var api = new $.fn.dataTable.Api(settings), $c = $(api.table().container());
+			if (document.body.classList.contains('jm-lite')) { if (tbl.getAttribute('data-jm-mode') === 'cards') cards(tbl, api, $c); return; }
 			shell(api, $c); stats(api, $c); cards(tbl, api, $c);
 		} catch (e) { if (window.console) console.warn('jmDT', e); }
 	}
