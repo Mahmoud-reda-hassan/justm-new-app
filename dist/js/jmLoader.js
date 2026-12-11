@@ -15,6 +15,7 @@
 	var root = null, host = null, txt = null, cap = null, shown = false, state = 'idle', G = null, raf = 0, keys = {};
 
 	var css = '#jm3d{position:fixed;inset:0;z-index:10050;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(241,245,249,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);direction:rtl;-webkit-tap-highlight-color:transparent}' +
+		'#jm3d{transition:top .6s ease,left .6s ease,right .6s ease,bottom .6s ease}#jm3d::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#4f46e5,#7c3aed);opacity:0;transition:opacity .9s ease;pointer-events:none}#jm3d.jm-boot::before{opacity:1}#jm3d>*{position:relative}#jm3d .jmtx,#jm3d .jmcap{transition:color .9s ease}#jm3d.jm-boot .jmtx{color:#fff}#jm3d.jm-boot .jmcap{color:#e0e7ff}#jm3d.jm-boot .jmbar{background:rgba(255,255,255,.28)}' +
 		'#jm3d .jmst{position:relative;width:min(340px,92vw);height:240px}' +
 		'#jm3d canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important}' +
 		'#jm3d .jmtx{margin-top:6px;color:#312e81;font:600 15px/1.5 system-ui,sans-serif;text-align:center;padding:0 16px}' +
@@ -94,7 +95,7 @@
 				var n = 220, p = new Float32Array(n * 3);
 				for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), d = 3.3 + Math.random() * 1.8; p[i * 3] = d * Math.sin(b) * Math.cos(a); p[i * 3 + 1] = d * Math.sin(b) * Math.sin(a) * .7; p[i * 3 + 2] = d * Math.cos(b); }
 				var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(p, 3));
-				var pts = new T.Points(pg, new T.PointsMaterial({ color: 0x6366f1, size: .06, transparent: true, opacity: .7, depthWrite: false })); sc.add(pts);
+				var pts = new T.Points(pg, new T.PointsMaterial({ color: 0xa5b4fc, size: .06, transparent: true, opacity: .8, depthWrite: false })); sc.add(pts);
 				new T.FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json', function (f) {
 					try {
 						var len = NAME3D.length, size = len > 8 ? 8 / len : 1;
@@ -137,11 +138,12 @@
 	function nk() { return Object.keys(keys).length; }
 	var api = window.jmLoader = {
 		show: function (text, key) {
-			build(); place(); keys[key || 'x'] = Date.now(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
+			build(); keys[key || 'x'] = Date.now();
+			if (key === 'boot' || key === 'nav') { root.classList.add('jm-boot'); root.style.inset = '0'; } else if (!root.classList.contains('jm-boot')) place(); txt.textContent = text || 'جارٍ التحميل…'; root.style.display = 'flex'; shown = true;
 			if (state === 'idle') startGL();
 			if (state === 'gl' && !raf) tick();
 		},
-		hide: function (key) { if (!root) return; delete keys[key || 'x']; if (nk()) return; shown = false; root.style.display = 'none'; root.removeAttribute('data-prev'); },
+		hide: function (key) { if (!root) return; delete keys[key || 'x']; if (nk()) return; shown = false; root.style.display = 'none'; root.classList.remove('jm-boot'); root.removeAttribute('data-prev'); },
 		preview: function (ms) { build(); root.setAttribute('data-prev', '1'); api.show('هذه معاينة لعلامة التحميل — اضغط للإغلاق', 'prev'); setTimeout(function () { if (root.getAttribute('data-prev')) { keys = {}; api.hide('prev'); } }, ms || 8000); }
 	};
 
@@ -203,6 +205,7 @@
 				if (ge.getClientRects().length > 0 && getComputedStyle(ge).visibility !== 'hidden' || ge.classList.contains('jm-gen')) { ge.classList.add('jm-gen'); if (ge.getClientRects().length > 0) gv = true; }
 			}
 			if (gv && !genOn) { genOn = true; api.show('جارى تحميل البيانات…', 'gen'); } else if (!gv && genOn) { genOn = false; api.hide('gen'); }
+			if (root && root.classList.contains('jm-boot') && !keys.nav && document.readyState === 'complete') { root.classList.remove('jm-boot'); place(); }
 			if (bootOn) {
 				var busyN = (window.AppBusy && AppBusy.count) ? AppBusy.count() : 0;
 				if (document.readyState === 'complete' && !pv && !dv && !tv && !busyN && !gv) bootTicks++; else bootTicks = 0;
