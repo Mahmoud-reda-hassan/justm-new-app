@@ -34,7 +34,7 @@
 
 <div id="SuppliersDataTables" class ="card-body"  style="display:none">
 <section>
-	<table id="tbl" class="table  table-hover table-striped text-center  " data-jm-mode="cards" data-jm-head="2,3" data-jm-flt='[["top","الأكثر توريدًا"],["noinv","بدون فواتير شراء"]]'>
+	<table id="tbl" class="table  table-hover table-striped text-center  " data-jm-mode="cards" data-jm-head="2,3" data-jm-flt='[["debt","علينا مديونية"],["top","الأكثر توريدًا"],["noinv","بدون فواتير شراء"]]'>
 	</table>
 </section>
 </div>

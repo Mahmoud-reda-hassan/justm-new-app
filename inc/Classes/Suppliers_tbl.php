@@ -217,7 +217,8 @@ class Suppliers_tbl {
 						 AD.ADDRESS_ID,
 						 AD.ADDRESS_TITLE,
 						 Concat(AD.ADDRESS,' - ',CI.CI_NAME,' - ',GO.GOV_NAME,' - ',CO.CO_NAME) AS ADDRESS,
-						 INV.INVO_COUNT
+						 INV.INVO_COUNT,
+						 IFNULL(BAL.BALANCE,0) AS BALANCE
 						FROM  SUPPLIERS AS SU
 						 LEFT JOIN telephones AS TE ON SU.SUP_ID = TE.SUPPLIER_ID AND DEFAULTTELL = 1
 						 LEFT JOIN ADDRESSES AS AD ON SU.SUP_ID = AD.SUPPLIER_ID AND DEFAULTTELL = 1
@@ -230,6 +231,13 @@ class Suppliers_tbl {
 							WHERE REFERENCE_TYPE = 'PURCHASES'
 							GROUP BY REFERENCE_ID
  						) AS INV ON SU.SUP_ID = INV.REFERENCE_ID
+						 LEFT JOIN (
+						  SELECT JD.partner_id AS SUP_ID, ROUND(SUM(JD.credit - JD.debit),2) AS BALANCE
+						  FROM journal_entry_details AS JD
+						   JOIN journal_entries AS JE ON JE.id = JD.journal_entry_id AND JE.status = 'POSTED'
+						  WHERE JD.partner_type = 'SUPPLIER'
+						  GROUP BY JD.partner_id
+						 ) AS BAL ON BAL.SUP_ID = SU.SUP_ID
 						) AS TBL ";
 		
 		
@@ -274,6 +282,9 @@ class Suppliers_tbl {
 		if($jmFlt === 'top'){
 			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) > 0';
 			$jmOrder = ' ORDER BY IFNULL(INVO_COUNT,0) DESC, SUP_ID DESC ';
+		} elseif($jmFlt === 'debt'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'BALANCE > 0.004';
+			$jmOrder = ' ORDER BY BALANCE DESC, SUP_ID DESC ';
 		} elseif($jmFlt === 'noinv'){
 			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) = 0';
 		}
@@ -315,7 +326,8 @@ class Suppliers_tbl {
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
 		    		$colL,
-		    		(int)$record['INVO_COUNT']
+		    		(int)$record['INVO_COUNT'],
+		    		number_format((float)$record['BALANCE'], 2, '.', '')
 		    	);
 		    	
 		    	$records[] = $Item;

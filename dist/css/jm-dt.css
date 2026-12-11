@@ -156,3 +156,7 @@ body.jm-dt{
   .jm-dt .btn-app-pade .btn-app-tools:disabled, .jm-dt .btn-app-pade .btn-app-tools[disabled]{ opacity:.55 !important; }
   .jm-dt .btn-app-pade .btn-app-tools i, .jm-dt .btn-app-pade .btn-app-tools span{ color:#fff !important; }
 }
+
+/* مديونية المورد */
+.jm-dt .jm-debt{ background:#fee2e2; color:#b91c1c; border-radius:99px; padding:4px 12px; font-weight:800; font-size:14px; }
+.jm-dt .jm-credit{ background:#fef3c7; color:#92400e; border-radius:99px; padding:4px 12px; font-weight:800; font-size:13px; }

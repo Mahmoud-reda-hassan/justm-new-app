@@ -623,14 +623,15 @@ $(document).ready(function () {
 	            {targets: 3, orderable: false, title: 'العنوان'},
 	            {targets: 4, orderable: false, title: 'رقم الهاتف'},
 	            {targets: 5, orderable: false, title: 'تحرير'},
-	            {targets: 6, orderable: false, title: 'فواتير الشراء'}
+	            {targets: 6, orderable: false, title: 'فواتير الشراء'},
+	            {targets: 7, orderable: false, title: 'المديونية'}
 	        ],
 	        
 	        createdRow: function (row, data, dataIndex) {
             	$('td', row).addClass('text-nowrap'); //
             	// إثراء كارت المورد (شكل فقط) — نفس كارت العميل
             	try {
-            		var LB = ['', 'اسم المورد', 'البريد الالكترونى', 'العنوان', 'رقم الهاتف', 'تحرير', 'فواتير الشراء'];
+            		var LB = ['', 'اسم المورد', 'البريد الالكترونى', 'العنوان', 'رقم الهاتف', 'تحرير', 'فواتير الشراء', 'المديونية'];
             		var $td = $('td', row), esc = function (v) { return $('<div>').text(String(v == null ? '' : v)).html(); };
             		$td.each(function (i) { this.setAttribute('data-label', LB[i] || ''); });
             		$td.eq(1).addClass('jm-h jm-t'); $td.eq(2).addClass('jm-h jm-hl'); $td.eq(5).addClass('jm-act');
@@ -639,6 +640,8 @@ $(document).ready(function () {
             		if (ph) $td.eq(4).html('<a class="jm-call" href="tel:' + esc(ph) + '"><i class="fas fa-phone-alt"></i> ' + esc(ph) + '</a>');
             		if (String(data[3] || '').trim()) $td.eq(3).html('<span class="jm-adr"><i class="fas fa-map-marker-alt"></i> ' + esc(data[3]) + '</span>'); else $td.eq(3).empty();
             		$td.eq(5).find('button').append(' <span>تعديل</span>');
+            		var bl = parseFloat(data[7]) || 0, fm = function (v) { return Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+            		$td.eq(7).html(bl > 0.004 ? '<span class="jm-debt">علينا له ' + fm(bl) + ' ج</span>' : (bl < -0.004 ? '<span class="jm-credit">له علينا ' + fm(bl) + ' ج (دفعة زائدة)</span>' : '<span class="jm-paid">مسدَّد ✓</span>'));
             		$td.eq(6).html('<span class="jm-cnt' + (n ? '' : ' jm-cnt0') + '">' + n + ' فاتورة</span>');
             	} catch (e) {}
 	        },
