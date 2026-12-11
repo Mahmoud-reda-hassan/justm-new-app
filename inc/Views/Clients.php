@@ -34,7 +34,7 @@
 
 <div id="ClientDataTables" class ="card-body"  style="display:none">
 <section>
-	<table id="tbl" class="table  table-hover table-striped text-center  ">
+	<table id="tbl" class="table  table-hover table-striped text-center  " data-jm-flt='[["top","الأكثر شراء"],["noord","بدون أوامر بيع"],["nodel","بدون تسليمات"]]'>
 	</table>
 </section>
 </div>

@@ -322,7 +322,8 @@ class Client_tbl {
 						 AD.ADDRESS_ID,
 						 AD.ADDRESS_TITLE,
 						 Concat(ADDRESS,' - ',CI.CI_NAME,' - ',GO.GOV_NAME,' - ',CO.CO_NAME) AS ADDRESS,
-						 O.ORDERS
+						 O.ORDERS,
+						 O.DELIVERED
 						FROM  client AS CL
 						 LEFT JOIN telephones AS TE ON CL.CLIENT_ID = TE.CLIENT_ID AND DEFAULTTELL = 1
 						 LEFT JOIN addresses AS AD ON CL.CLIENT_ID = AD.CLIENT_ID AND AD.DEFAULTADD = 1
@@ -332,7 +333,8 @@ class Client_tbl {
 						 LEFT JOIN (
 						  SELECT 
 						   CL.CLIENT_ID , 
-						   COUNT(O.ORDER_ID) AS ORDERS
+						   COUNT(O.ORDER_ID) AS ORDERS,
+						   SUM(CASE WHEN O.ORDER_STATUSE IN (3,4) THEN 1 ELSE 0 END) AS DELIVERED
 						  FROM  orders AS O
 						   LEFT JOIN addresses AS AD ON AD.ADDRESS_ID = O.ADDRESS_ID
 						   LEFT JOIN client AS CL ON CL.CLIENT_ID = AD.CLIENT_ID
@@ -376,7 +378,20 @@ class Client_tbl {
 			$where = $where === '' ? ' WHERE ('.implode(' OR ', $globalSearch).')' : $where .' AND ('.implode(' OR ', $globalSearch).')';
 			
 		}
-		if(isset($_POST['order'])){
+		// فلاتر الرأس (قائمة بيضاء): الأكثر شراء / بدون أوامر بيع / بدون تسليمات
+		$jmFlt = isset($_POST['jmFlt']) ? (string)$_POST['jmFlt'] : '';
+		$jmOrder = '';
+		if($jmFlt === 'top'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(ORDERS,0) > 0';
+			$jmOrder = ' ORDER BY IFNULL(ORDERS,0) DESC, CLIENT_ID DESC ';
+		} elseif($jmFlt === 'noord'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(ORDERS,0) = 0';
+		} elseif($jmFlt === 'nodel'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(DELIVERED,0) = 0';
+		}
+		if($jmOrder !== ''){
+			$order = $jmOrder;
+		} elseif(isset($_POST['order'])){
 			$columnsArr = ['CLIENT_ID', 'CLIENT_NAME', 'CLIENT_EMAIL', 'ADDRESS', 'TEL_NUMBER', 'ORDERS'];
             $order =  ' ORDER BY '.$columnsArr[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
         }
@@ -389,7 +404,7 @@ class Client_tbl {
 		$stmt->execute();
 		$result = $stmt;
 		
-		$stmtTotal = $this->conn->prepare($sqlQuery);
+		$stmtTotal = $this->conn->prepare($sqlQuery.$where);
 		$stmtTotal->execute();
 		$allResult = $stmtTotal;
 

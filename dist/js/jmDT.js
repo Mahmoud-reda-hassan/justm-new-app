@@ -23,6 +23,16 @@
 			$row.append($('<div class="oj-search"><i class="fas fa-search oj-mag"></i></div>').append($in));
 		}
 		if ($len.length) $row.append($('<div class="oj-len"></div>').append($len));
+		var fl = null; try { fl = JSON.parse($(api.table().node()).attr('data-jm-flt') || 'null'); } catch (e) {}
+		if (fl && fl.length) {
+			var $f = $('<div class="oj-flt"></div>'), $tb = $(api.table().node());
+			[['', 'الكل']].concat(fl).forEach(function (f, i) {
+				$('<button type="button" class="oj-chip' + (i ? '' : ' on') + '"></button>').text(f[1]).on('click', function () {
+					$f.children().removeClass('on'); $(this).addClass('on'); $tb.attr('data-jm-flt-val', f[0]); api.ajax.reload();
+				}).appendTo($f);
+			});
+			$w.find('.oj-hd').append($f);
+		}
 		if ($btn.length) $w.find('.oj-btns').append($btn); else $w.find('.oj-btns').remove();
 		if (!$row.children().length) $row.remove();
 		$c.addClass('jm-shell-on').prepend($w);

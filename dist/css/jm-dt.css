@@ -97,3 +97,8 @@ body.jm-dt{
 .jm-dt table.dataTable.jm-cards td.jm-act .btn i{ margin-inline-end:6px; }
 .jm-dt td.jm-t:has(.jm-av){ padding-left:46px !important; }
 .jm-dt .jm-nm{ flex:1 1 auto; }
+
+/* فلاتر الهيدر */
+.jm-dt .oj-flt{ display:flex; gap:8px; flex-wrap:wrap; position:relative; z-index:1; }
+.jm-dt .oj-chip{ border:1.5px solid rgba(255,255,255,.5); background:transparent; color:#fff; border-radius:99px; padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer; }
+.jm-dt .oj-chip.on{ background:#fff; color:var(--jm-primary); border-color:#fff; }

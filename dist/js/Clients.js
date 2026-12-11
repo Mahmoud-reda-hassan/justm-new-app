@@ -658,7 +658,7 @@ $(document).ready(function () {
 	        ajax: {
 	        	url:urlControl,
 	        	type:'POST',
-	        	data:{'CONTROL':'listClient'}
+	        	data:function(d){ d.CONTROL='listClient'; d.jmFlt = $('#tbl').attr('data-jm-flt-val') || ''; }
 	        },
 	        processing: true,
 	        serverSide: true,
