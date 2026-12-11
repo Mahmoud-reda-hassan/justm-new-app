@@ -110,3 +110,13 @@ body.jm-dt{
   .jm-dt .btn-app-pade .btn-app-tools[style*="display: none"]{ display:none !important; }
   .jm-dt .content-wrapper{ padding-bottom:76px; }
 }
+
+/* حالات الأوامر + المسدَّد في كارت العميل */
+.jm-dt td[data-label="الأوامر حسب الحالة"]{ flex-wrap:wrap; justify-content:flex-start; gap:6px; }
+.jm-dt td[data-label="الأوامر حسب الحالة"]::before{ flex:0 0 100% !important; max-width:100% !important; }
+.jm-dt .jm-st{ border-radius:99px; padding:3px 11px; font-size:12.5px; font-weight:700; background:#eef2ff; color:#3730a3; }
+.jm-dt .jm-st b{ font-weight:800; }
+.jm-dt .jm-st-ok{ background:#dcfce7; color:#15803d; }
+.jm-dt .jm-st-bad{ background:#fee2e2; color:#b91c1c; }
+.jm-dt .jm-paid{ background:#ecfdf5; color:#15803d; border-radius:99px; padding:3px 12px; font-weight:800; font-size:14px; direction:ltr; }
+.jm-dt .jm-paid.jm-cnt0{ background:#f1f5f9; color:#94a3b8; }

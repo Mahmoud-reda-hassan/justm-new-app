@@ -323,7 +323,9 @@ class Client_tbl {
 						 AD.ADDRESS_TITLE,
 						 Concat(ADDRESS,' - ',CI.CI_NAME,' - ',GO.GOV_NAME,' - ',CO.CO_NAME) AS ADDRESS,
 						 O.ORDERS,
-						 O.DELIVERED
+						 O.DELIVERED,
+						 O.STATUS_TXT,
+						 IFNULL(PD.PAID,0) AS PAID
 						FROM  client AS CL
 						 LEFT JOIN telephones AS TE ON CL.CLIENT_ID = TE.CLIENT_ID AND DEFAULTTELL = 1
 						 LEFT JOIN addresses AS AD ON CL.CLIENT_ID = AD.CLIENT_ID AND AD.DEFAULTADD = 1
@@ -334,12 +336,31 @@ class Client_tbl {
 						  SELECT 
 						   CL.CLIENT_ID , 
 						   COUNT(O.ORDER_ID) AS ORDERS,
-						   SUM(CASE WHEN O.ORDER_STATUS IN (3,4) THEN 1 ELSE 0 END) AS DELIVERED
+						   SUM(CASE WHEN O.ORDER_STATUS IN (3,4) THEN 1 ELSE 0 END) AS DELIVERED,
+						   CONCAT_WS(' · ',
+						    IF(SUM(O.ORDER_STATUS=0)>0, CONCAT('قيد التأكيد ',SUM(O.ORDER_STATUS=0)), NULL),
+						    IF(SUM(O.ORDER_STATUS=1)>0, CONCAT('قيد التجهيز ',SUM(O.ORDER_STATUS=1)), NULL),
+						    IF(SUM(O.ORDER_STATUS=2)>0, CONCAT('جارٍ الشحن ',SUM(O.ORDER_STATUS=2)), NULL),
+						    IF(SUM(O.ORDER_STATUS=3)>0, CONCAT('تم التسليم ',SUM(O.ORDER_STATUS=3)), NULL),
+						    IF(SUM(O.ORDER_STATUS=4)>0, CONCAT('تسليم جزئي ',SUM(O.ORDER_STATUS=4)), NULL),
+						    IF(SUM(O.ORDER_STATUS=5)>0, CONCAT('مرفوض ',SUM(O.ORDER_STATUS=5)), NULL),
+						    IF(SUM(O.ORDER_STATUS=6)>0, CONCAT('مرتجع ',SUM(O.ORDER_STATUS=6)), NULL),
+						    IF(SUM(O.ORDER_STATUS=7)>0, CONCAT('مرتجع جزئي ',SUM(O.ORDER_STATUS=7)), NULL)
+						   ) AS STATUS_TXT
 						  FROM  orders AS O
 						   LEFT JOIN addresses AS AD ON AD.ADDRESS_ID = O.ADDRESS_ID
 						   LEFT JOIN client AS CL ON CL.CLIENT_ID = AD.CLIENT_ID
 						  GROUP BY CL.CLIENT_ID
 						  ) AS O ON CL.CLIENT_ID = O.CLIENT_ID
+						 LEFT JOIN (
+						  SELECT JD.partner_id AS CLIENT_ID, SUM(JD.credit) AS PAID
+						  FROM journal_entry_details AS JD
+						   JOIN journal_entries AS JE ON JE.id = JD.journal_entry_id AND JE.status = 'POSTED'
+						    AND JE.reference_type IN ('COURIER_COLLECTION','DIRECT_SALE_PAYMENT')
+						  WHERE JD.partner_type = 'CLIENT'
+						   AND NOT EXISTS (SELECT 1 FROM journal_entries AS JR WHERE JR.reference_type = 'JOURNAL_REVERSE' AND JR.reference_id = JE.id AND JR.status = 'POSTED')
+						  GROUP BY JD.partner_id
+						 ) AS PD ON PD.CLIENT_ID = CL.CLIENT_ID
 						) AS TBL ";
 		
 		
@@ -427,7 +448,9 @@ class Client_tbl {
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
 		    		$colL,
-		    		(int)$record['ORDERS']
+		    		(int)$record['ORDERS'],
+		    		(string)$record['STATUS_TXT'],
+		    		number_format((float)$record['PAID'], 2, '.', '')
 		    	);
 		    	
 		    	$records[] = $Item;

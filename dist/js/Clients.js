@@ -669,7 +669,9 @@ $(document).ready(function () {
 	            {targets: 3, orderable: false, title: 'العنوان'},
 	            {targets: 4, orderable: false, title: 'رقم الهاتف'},
 	            {targets: 5, orderable: false, title: 'تحرير'},
-	            {targets: 6, orderable: false, title: 'عدد الأوامر'}
+	            {targets: 6, orderable: false, title: 'عدد الأوامر'},
+	            {targets: 7, orderable: false, title: 'الأوامر حسب الحالة'},
+	            {targets: 8, orderable: false, title: 'إجمالي المسدَّد'}
 	        ],
 	        
 	        createdRow: function (row, data, dataIndex) {
@@ -681,6 +683,10 @@ $(document).ready(function () {
             		if (ph) $td.eq(4).html('<a class="jm-call" href="tel:' + $('<div>').text(ph).html() + '"><i class="fas fa-phone-alt"></i> ' + $('<div>').text(ph).html() + '</a>');
             		$td.eq(3).html('<span class="jm-adr"><i class="fas fa-map-marker-alt"></i> ' + $('<div>').text(String(data[3] || '')).html() + '</span>');
             		$td.eq(5).find('button').append(' <span>تعديل</span>');
+            		var st = String(data[7] || '').split(' · ').filter(Boolean), cls = {'تم التسليم':'ok','تسليم جزئي':'ok','مرفوض':'bad','مرتجع':'bad','مرتجع جزئي':'bad'};
+            		$td.eq(7).html(st.length ? st.map(function (x) { var m = x.match(/^(.*) (\d+)$/) || [x, x, '']; return '<span class="jm-st jm-st-' + (cls[m[1]] || 'mid') + '">' + $('<div>').text(m[1]).html() + ' <b>' + m[2] + '</b></span>'; }).join('') : '<span class="jm-cnt0 jm-cnt">—</span>');
+            		var pd = parseFloat(data[8]) || 0;
+            		$td.eq(8).html('<span class="jm-paid' + (pd ? '' : ' jm-cnt0') + '">' + pd.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ج</span>');
             		$td.eq(6).html('<span class="jm-cnt' + (n ? '' : ' jm-cnt0') + '">' + n + ' أمر</span>');
             	} catch (e) {}
 	        },
