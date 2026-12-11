@@ -57,6 +57,18 @@
 			var hh = [], $hh = $c.find('.dt-scroll-head thead th, .dataTables_scrollHead thead th'); if (!$hh.length) $hh = $t.find('thead th');
 			$hh.each(function () { hh.push(txt(this)); });
 			$t.find('tbody tr').each(function () { $(this).children('td').each(function (i) { this.setAttribute('data-label', hh[i] || ''); if ($(this).find('button,.btn').length) this.classList.add('jm-act'); }); });
+			if ($t.attr('data-jm-labels')) {
+				// الاسم (عربي وتحته الإنجليزي) + باقي البنود بدجات باسم البند داخل كل بدج
+				$t.find('tbody tr').each(function () {
+					var $tr = $(this), $td = $tr.children('td'); if ($tr.hasClass('jm-bdone') || $td.length < 4 || $td.first().hasClass('dt-empty')) return;
+					$tr.addClass('jm-bdone');
+					var ar = txt($td[1]), en = txt($td[2]), esc = function (v) { return $('<div>').text(v).html(); }, bd = '';
+					$td.each(function (i) { if (i < 3 || $(this).hasClass('jm-act') || $(this).find('button,.btn').length) return; var v = txt(this); if (v !== '') bd += '<span class="jm-bd"><i>' + esc(hh[i] || '') + '</i><b>' + esc(v) + '</b></span>'; });
+					$($td[1]).html('<span class="jm-nm2">' + esc(ar) + '</span>' + (en ? '<small class="jm-en">' + esc(en) + '</small>' : ''));
+					$($td[2]).addClass('jm-bds').html(bd);
+					$td.each(function (i) { if (i > 2 && !$(this).hasClass('jm-act')) this.classList.add('jm-gone'); });
+				});
+			}
 			return;
 		}
 		var heads = [], $h = $c.find('.dt-scroll-head thead th, .dataTables_scrollHead thead th');
