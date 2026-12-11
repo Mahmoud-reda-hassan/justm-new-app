@@ -23,7 +23,7 @@
 		'#jm3d .jmbar{width:120px;height:4px;border-radius:2px;background:rgba(99,102,241,.2);overflow:hidden;margin-top:12px}' +
 		'#jm3d .jmbar span{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,#6366f1,#22d3ee);animation:jmbm 1.3s ease-in-out infinite}' +
 		'@keyframes jmbm{from{transform:translateX(-100%)}to{transform:translateX(260%)}}' +
-		'#jm3d .jmcard{position:absolute;left:50%;top:50%;width:230px;height:92px;margin:-46px -115px;border-radius:20px;overflow:hidden;padding:2px;box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 30px rgba(99,102,241,.4);animation:jmtl 5s ease-in-out infinite;perspective:600px}' +
+		'#jm3d .jmcard{position:absolute;left:50%;top:50%;width:230px;height:92px;margin:-46px -115px;border-radius:20px;overflow:hidden;padding:2px;box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 30px rgba(99,102,241,.4);animation:jmtl 5s ease-in-out infinite,jmfi .5s ease both;perspective:600px}@keyframes jmfi{from{opacity:0}to{opacity:1}}' +
 		'#jm3d .jmcard::before{content:"";position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px;background:conic-gradient(from 0deg,transparent 0 55%,#22d3ee 70%,#a78bfa 85%,#6366f1 95%,transparent 100%);animation:jmsp 2.2s linear infinite}' +
 		'#jm3d .jmin{position:relative;height:100%;border-radius:18px;background:linear-gradient(145deg,#1e1b4b,#0f172a);display:flex;align-items:center;justify-content:center;overflow:hidden}' +
 		'#jm3d .jmin b{font:800 28px/1 system-ui,sans-serif;direction:ltr;letter-spacing:1px;background:linear-gradient(135deg,#c7d2fe,#fff 45%,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}' +
@@ -75,8 +75,10 @@
 
 	function startGL() {
 		if (state !== 'idle') return;
-		state = 'loading'; cssFallback(); state = 'loading';
-		if (weak || forceCss) { state = 'css'; return; }
+		state = 'loading';
+		/* لا نعرض البطاقة البديلة فورًا: ننتظر WebGL قليلًا حتى لا يرى المستخدم مربعًا ثم أنيميشن */
+		if (weak || forceCss) { state = 'idle'; cssFallback(); state = 'css'; return; }
+		setTimeout(function () { if (state === 'loading') { state = 'idle'; cssFallback(); state = 'css'; } }, 1100);
 		var go = function () {
 			try {
 				var T = window.THREE, W = host.clientWidth || 320, H = 240;
@@ -101,7 +103,7 @@
 						var len = NAME3D.length, size = len > 8 ? 8 / len : 1;
 						var geo = new T.TextGeometry(NAME3D, { font: f, size: size, height: .38 * size, curveSegments: 10, bevelEnabled: true, bevelThickness: .05 * size, bevelSize: .035 * size, bevelSegments: 5 }); geo.center();
 						var mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x6366f1, metalness: 1, roughness: .18, envMapIntensity: 1.4 })); g.add(mesh);
-						host.innerHTML = ''; host.appendChild(r.domElement);
+						host.innerHTML = ''; r.domElement.style.opacity = '0'; r.domElement.style.transition = 'opacity .5s ease'; host.appendChild(r.domElement); setTimeout(function () { r.domElement.style.opacity = '1'; }, 30);
 						var t0 = performance.now();
 						G = function () {
 							var t = (performance.now() - t0) / 1000;
