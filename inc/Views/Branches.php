@@ -167,10 +167,11 @@ $(document).ready(function () {
 });"
     
 ?>
+<script>document.body.classList.add("jm-dt");</script>
 <div class="card">
     <div class="card-body">
         <div>
-            <table id="tbl" class="table table-striped text-center text-nowrap display" style="width:100%">
+            <table id="tbl" data-jm-mode="cards" class="table table-striped text-center text-nowrap display" style="width:100%">
             </table>
         </div>
     </div>

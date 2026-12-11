@@ -14,10 +14,11 @@
 	tblGET(urlApi+'?CONTROL=getlist". $geturl ."')
 	});";
 ?>
+<script>document.body.classList.add("jm-dt");</script>
 <div class="card">
     <div class="card-body">
         <div>
-            <table id="tbl" class="cell-border table table-striped table-bordered text-center text-nowrap display" style="width:100%">
+            <table id="tbl" data-jm-mode="cards" class="cell-border table table-striped table-bordered text-center text-nowrap display" style="width:100%">
             </table>
         </div>
     </div>

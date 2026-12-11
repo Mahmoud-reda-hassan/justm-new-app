@@ -160,3 +160,7 @@ body.jm-dt{
 /* مديونية المورد */
 .jm-dt .jm-debt{ background:#fee2e2; color:#b91c1c; border-radius:99px; padding:4px 12px; font-weight:800; font-size:14px; }
 .jm-dt .jm-credit{ background:#fef3c7; color:#92400e; border-radius:99px; padding:4px 12px; font-weight:800; font-size:13px; }
+
+/* قوائم الإعدادات البسيطة: زر التعديل أيقونة فقط → نضيف النص */
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act .btn:not(:has(> span))::after{ content:"تعديل"; font-size:12px; font-weight:700; color:#334155; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td[data-label=""]:not(.jm-h):not(.jm-act){ border-bottom:0 !important; }
