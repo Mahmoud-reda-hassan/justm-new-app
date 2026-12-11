@@ -229,3 +229,9 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 
 /* جداول بوضع "table" (أعمدة كثيرة): تمرير أفقي على الشاشات الضيقة داخل بطاقة بيضاء */
 .jm-dt .dt-container:has(table.dataTable:not(.jm-cards):not([data-jm-mode="cards"])) .dt-layout-table, .jm-dt .dt-container:has(table.dataTable:not(.jm-cards):not([data-jm-mode="cards"])) .dt-scroll{ overflow-x:auto; background:#fff; border-radius:14px; border:1px solid var(--jm-line); }
+
+/* زر "عرض": أيقونة فقط في ركن هيد الكارت */
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td.jm-act[data-label="عرض"]{ position:absolute; top:10px; left:10px; z-index:3; width:auto !important; padding:0 !important; margin:0; background:transparent !important; border:0 !important; display:block; order:0; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn{ width:40px !important; min-height:40px; height:40px !important; padding:0 !important; border-radius:50% !important; background:rgba(255,255,255,.25) !important; border:1.5px solid rgba(255,255,255,.7) !important; margin:0 !important; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn::after{ content:none !important; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) td.jm-act[data-label="عرض"] .btn > i{ color:#fff !important; font-size:16px !important; }
