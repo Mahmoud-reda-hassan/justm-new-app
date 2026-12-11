@@ -793,6 +793,7 @@ public function header_CSS(){
 	<link rel="stylesheet" href="/libraries/bootstrap/4.2.1/css/rtl/bootstrap-4.2.1-rtl.css">
 	<link rel="stylesheet" href="/dist/css/custom.css?v='. filemtime('dist/css/custom.css').'">
 	<link rel="stylesheet" href="/dist/css/theme-blue.css?v='. (is_file('dist/css/theme-blue.css') ? filemtime('dist/css/theme-blue.css') : 0).'">
+	<link rel="stylesheet" href="/dist/css/jm-dt.css?v='. (is_file('dist/css/jm-dt.css') ? filemtime('dist/css/jm-dt.css') : 0).'">
 	';
 }
 

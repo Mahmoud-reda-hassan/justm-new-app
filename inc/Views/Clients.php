@@ -1,5 +1,6 @@
 <?php
 ?>
+<script>document.body.classList.add("jm-dt");</script>
 <!-- add client form -->
     <div id="addClientform" style="display:none">
         <div class="card">

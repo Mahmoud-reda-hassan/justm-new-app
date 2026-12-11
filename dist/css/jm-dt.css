@@ -1,0 +1,55 @@
+/* ==========================================================================
+   jm-dt.css — شكل موحّد لجداول البيانات (DataTables) في كل الصفحات
+   شكل فقط، لا يغيّر أي سلوك أو أكشن. يعمل فقط داخل الصفحات اللي على الـ body فيها الكلاس jm-dt
+   (تُضاف بسطر واحد في الصفحة: document.body.classList.add("jm-dt"))
+   نفس ألوان قائمة الأوامر: نيلي/بنفسجي + خلفية #f1f5f9 + كروت بيضاء
+   ========================================================================== */
+body.jm-dt{
+  --jm-primary:#4f46e5; --jm-primary-d:#3730a3; --jm-primary-l:#eef2ff; --jm-violet:#7c3aed; --jm-green:#16a34a;
+  --jm-grad:linear-gradient(135deg,#4f46e5,#7c3aed); --jm-bg:#f1f5f9; --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
+  background:var(--jm-bg); color:var(--jm-text);
+}
+/* ---- الكروت ---- */
+.jm-dt .content-wrapper .card{ border:0; border-radius:var(--jm-radius); box-shadow:0 1px 3px rgba(15,23,42,.08); }
+.jm-dt .content-wrapper .card-header{ background:transparent; border-bottom:1px solid var(--jm-line); }
+
+/* ---- أدوات الجدول: عدد الصفوف / بحث / معلومات / ترقيم / أزرار ---- */
+.jm-dt .dt-container .dt-length, .jm-dt .dt-container .dt-search{ margin:6px 0; color:var(--jm-muted); font-size:13px; }
+.jm-dt .dt-container .dt-search input, .jm-dt .dt-container .dt-length select{ border:1px solid #c7d2fe; border-radius:10px; padding:6px 10px; background:#fff; }
+.jm-dt .dt-container .dt-search input:focus, .jm-dt .dt-container .dt-length select:focus{ border-color:var(--jm-primary); box-shadow:0 0 0 4px rgba(79,70,229,.15); outline:0; }
+.jm-dt .dt-container .dt-info{ background:var(--jm-primary-l); color:var(--jm-primary-d); border:1px solid #c7d2fe; border-radius:12px; padding:6px 12px; font-size:13px; display:inline-block; }
+.jm-dt .dt-container .dt-paging .page-link, .jm-dt .dt-container .dt-paging .paginate_button{ border-radius:10px !important; border:1px solid var(--jm-line); color:var(--jm-text); margin:0 2px; background:#fff; }
+.jm-dt .dt-container .dt-paging .page-item.active .page-link, .jm-dt .dt-container .dt-paging .paginate_button.current{ background:var(--jm-grad) !important; border-color:transparent !important; color:#fff !important; }
+.jm-dt .dt-container .dt-paging .page-item.disabled .page-link{ opacity:.5; }
+.jm-dt .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.jm-dt .dt-buttons .btn, .jm-dt .dt-buttons .dt-button{ background:#fff !important; color:var(--jm-primary) !important; border:1.5px solid #c7d2fe !important; border-radius:99px !important; padding:7px 16px; font-weight:700; box-shadow:none !important; }
+.jm-dt .dt-buttons .btn:hover, .jm-dt .dt-buttons .dt-button:hover{ background:var(--jm-primary-l) !important; }
+.jm-dt .dt-buttons .btn.active, .jm-dt .dt-buttons .btn:active{ background:var(--jm-grad) !important; color:#fff !important; border-color:transparent !important; }
+
+/* ---- الجدول: هيد بتدرّج نيلي/بنفسجي + صفوف خفيفة ---- */
+.jm-dt table.dataTable thead th{ background:linear-gradient(180deg,#5b52e8,#4f46e5) !important; color:#fff !important; border:0 !important; font-size:13px; font-weight:700; padding:10px 8px; white-space:nowrap; }
+.jm-dt table.dataTable thead th:first-child{ border-top-right-radius:12px; }
+.jm-dt table.dataTable thead th:last-child{ border-top-left-radius:12px; }
+.jm-dt table.dataTable thead .dt-column-order{ display:none; }
+.jm-dt table.dataTable tbody td{ border-top:1px solid #eef2f7 !important; vertical-align:middle; }
+.jm-dt table.dataTable.table-striped > tbody > tr:nth-of-type(odd) > *{ box-shadow:none; background-color:#f8fafc; }
+.jm-dt table.dataTable.table-hover > tbody > tr:hover > *{ background-color:var(--jm-primary-l); box-shadow:none; }
+.jm-dt .dt-container .dt-layout-row{ background:transparent !important; }
+
+/* ---- موبايل: كل صف بطاقة (اسم الحقل من عنوان العمود عن طريق jmDT.js) ---- */
+@media (max-width: 767.98px){
+  .jm-dt .dt-container .dt-scroll-head{ display:none !important; }
+  .jm-dt .dt-container .dt-scroll-body{ max-height:none !important; height:auto !important; overflow:visible !important; }
+  .jm-dt .dt-container table.dataTable, .jm-dt .dt-container table.dataTable > tbody{ display:block; width:100% !important; }
+  .jm-dt .dt-container table.dataTable > thead, .jm-dt .dt-container table.dataTable > colgroup, .jm-dt .dt-container table.dataTable > tfoot{ display:none !important; }
+  .jm-dt .dt-container table.dataTable > tbody > tr{ display:block; margin:0 0 12px; background:#fff; border:1px solid var(--jm-line); border-radius:var(--jm-radius); box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td{ display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start !important; white-space:normal !important; border:0 !important; border-bottom:1px solid #f1f5f9 !important; padding:10px 14px; width:auto !important; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td:last-child{ border-bottom:0 !important; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td::before{ content:attr(data-label); flex:0 0 36%; max-width:40%; color:var(--jm-muted); font-size:12.5px; font-weight:700; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td[data-label=""]::before{ display:none; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td[data-label=""]:empty{ display:none; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td.dt-empty, .jm-dt .dt-container table.dataTable > tbody > tr > td.dataTables_empty{ display:block; text-align:center !important; }
+  .jm-dt .dt-container table.dataTable > tbody > tr > td.dt-empty::before, .jm-dt .dt-container table.dataTable > tbody > tr > td.dataTables_empty::before{ display:none; }
+  .jm-dt .dt-container .dt-layout-row{ flex-wrap:wrap; gap:6px; }
+  .jm-dt .dt-container .dt-paging{ overflow-x:auto; }
+}
