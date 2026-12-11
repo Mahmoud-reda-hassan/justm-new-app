@@ -1,55 +1,81 @@
 /* ==========================================================================
-   jm-dt.css — شكل موحّد لجداول البيانات (DataTables) في كل الصفحات
+   jm-dt.css — نفس تصميم قائمة الأوامر على أي صفحة فيها DataTable
+   (هيدر نيلي/بنفسجي: بحث + عدد الصفوف + عدّاد ثلاث بلاطات + الأزرار، وكل صف كارت بهيدر متدرّج)
    شكل فقط، لا يغيّر أي سلوك أو أكشن. يعمل فقط داخل الصفحات اللي على الـ body فيها الكلاس jm-dt
-   (تُضاف بسطر واحد في الصفحة: document.body.classList.add("jm-dt"))
-   نفس ألوان قائمة الأوامر: نيلي/بنفسجي + خلفية #f1f5f9 + كروت بيضاء
+   (تُضاف بسطر واحد في الصفحة: document.body.classList.add("jm-dt")) ويبنيه jmDT.js
    ========================================================================== */
 body.jm-dt{
   --jm-primary:#4f46e5; --jm-primary-d:#3730a3; --jm-primary-l:#eef2ff; --jm-violet:#7c3aed; --jm-green:#16a34a;
-  --jm-grad:linear-gradient(135deg,#4f46e5,#7c3aed); --jm-bg:#f1f5f9; --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
+  --jm-grad:linear-gradient(135deg,#4f46e5,#7c3aed); --jm-grad2:linear-gradient(135deg,#6366f1,#8b5cf6);
+  --jm-bg:#f1f5f9; --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
   background:var(--jm-bg); color:var(--jm-text);
 }
-/* ---- الكروت ---- */
-.jm-dt .content-wrapper .card{ border:0; border-radius:var(--jm-radius); box-shadow:0 1px 3px rgba(15,23,42,.08); }
-.jm-dt .content-wrapper .card-header{ background:transparent; border-bottom:1px solid var(--jm-line); }
+.jm-dt .content-wrapper .card{ border:0; background:transparent; box-shadow:none; }
+.jm-dt .content-wrapper .card-body{ padding:0; }
 
-/* ---- أدوات الجدول: عدد الصفوف / بحث / معلومات / ترقيم / أزرار ---- */
-.jm-dt .dt-container .dt-length, .jm-dt .dt-container .dt-search{ margin:6px 0; color:var(--jm-muted); font-size:13px; }
-.jm-dt .dt-container .dt-search input, .jm-dt .dt-container .dt-length select{ border:1px solid #c7d2fe; border-radius:10px; padding:6px 10px; background:#fff; }
-.jm-dt .dt-container .dt-search input:focus, .jm-dt .dt-container .dt-length select:focus{ border-color:var(--jm-primary); box-shadow:0 0 0 4px rgba(79,70,229,.15); outline:0; }
-.jm-dt .dt-container .dt-info{ background:var(--jm-primary-l); color:var(--jm-primary-d); border:1px solid #c7d2fe; border-radius:12px; padding:6px 12px; font-size:13px; display:inline-block; }
+/* ---------- هيدر الجدول (يبنيه jmDT.js) ---------- */
+.jm-dt .dt-container .row{ margin-left:0; margin-right:0; }
+.jm-dt .dt-container .row > [class*="col"]{ padding-left:0; padding-right:0; }
+.jm-dt .jm-shell{ margin:0 0 12px; }
+.jm-dt .oj-hd{ background:var(--jm-grad); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px; position:relative; overflow:hidden; }
+.jm-dt .oj-hd:after{ content:""; position:absolute; inset:auto auto -70px -40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.13); pointer-events:none; }
+.jm-dt .oj-row{ display:flex; gap:8px; align-items:stretch; position:relative; z-index:1; }
+.jm-dt .oj-search{ flex:1; display:flex; align-items:stretch; background:#fff; border-radius:12px; overflow:hidden; min-width:0; }
+.jm-dt .oj-q{ flex:1; border:0 !important; padding:11px 12px; min-width:0; outline:0 !important; font:inherit; font-size:14px; background:transparent; box-shadow:none !important; }
+.jm-dt .oj-mag{ align-self:center; padding:0 12px; color:var(--jm-primary); }
+.jm-dt .oj-len{ background:#fff; border-radius:12px; display:flex; align-items:center; padding:0 8px; }
+.jm-dt .oj-len .dt-length{ margin:0 !important; }
+.jm-dt .oj-len .dt-length label{ font-size:0; margin:0; display:flex; align-items:center; }
+.jm-dt .oj-len .dt-length select{ font-size:14px; font-weight:700; color:#334155; border:0 !important; background:transparent !important; padding:6px 4px; width:auto; box-shadow:none; }
+.jm-dt .oj-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; position:relative; z-index:1; }
+.jm-dt .oj-tile{ background:rgba(255,255,255,.16); border-radius:12px; padding:8px 4px; text-align:center; color:#fff; display:flex; flex-direction:column; }
+.jm-dt .oj-tile b{ font-size:20px; font-weight:800; line-height:1.2; direction:ltr; }
+.jm-dt .oj-tile span{ font-size:11.5px; opacity:.85; }
+.jm-dt .oj-btns{ display:flex; gap:8px; flex-wrap:wrap; position:relative; z-index:1; }
+.jm-dt .oj-btns .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:0 !important; background:transparent !important; padding:0 !important; width:100%; }
+.jm-dt .oj-btns .dt-buttons .btn, .jm-dt .oj-btns .dt-buttons .dt-button{ flex:1 1 0; min-width:0; text-align:center; white-space:nowrap; padding:7px 6px !important; font-size:13px !important; background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; border-radius:99px !important; box-shadow:none !important; font-weight:700; }
+.jm-dt .oj-btns .dt-buttons .btn:hover, .jm-dt .oj-btns .dt-buttons .dt-button:hover{ background:rgba(255,255,255,.28) !important; }
+.jm-dt .oj-btns .dt-buttons .btn:active, .jm-dt .oj-btns .dt-buttons .btn.active{ background:#fff !important; color:var(--jm-primary) !important; border-color:#fff !important; }
+.jm-dt .jm-shell-on .dt-layout-row:has(.dt-search), .jm-dt .jm-shell-on .dt-layout-row:has(.dt-length), .jm-dt .jm-shell-on > .row:has(.dt-search){ display:none !important; }
+.jm-dt .jm-shell-on .dt-info{ display:none !important; }
+.jm-dt .jm-shell-on .dt-layout-row:has(.dt-paging){ margin:10px 0 0; justify-content:center; }
 .jm-dt .dt-container .dt-paging .page-link, .jm-dt .dt-container .dt-paging .paginate_button{ border-radius:10px !important; border:1px solid var(--jm-line); color:var(--jm-text); margin:0 2px; background:#fff; }
 .jm-dt .dt-container .dt-paging .page-item.active .page-link, .jm-dt .dt-container .dt-paging .paginate_button.current{ background:var(--jm-grad) !important; border-color:transparent !important; color:#fff !important; }
 .jm-dt .dt-container .dt-paging .page-item.disabled .page-link{ opacity:.5; }
-.jm-dt .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
-.jm-dt .dt-buttons .btn, .jm-dt .dt-buttons .dt-button{ background:#fff !important; color:var(--jm-primary) !important; border:1.5px solid #c7d2fe !important; border-radius:99px !important; padding:7px 16px; font-weight:700; box-shadow:none !important; }
-.jm-dt .dt-buttons .btn:hover, .jm-dt .dt-buttons .dt-button:hover{ background:var(--jm-primary-l) !important; }
-.jm-dt .dt-buttons .btn.active, .jm-dt .dt-buttons .btn:active{ background:var(--jm-grad) !important; color:#fff !important; border-color:transparent !important; }
+.jm-dt .dt-container .dt-paging{ overflow-x:auto; }
 
-/* ---- الجدول: هيد بتدرّج نيلي/بنفسجي + صفوف خفيفة ---- */
-.jm-dt table.dataTable thead th{ background:linear-gradient(180deg,#5b52e8,#4f46e5) !important; color:#fff !important; border:0 !important; font-size:13px; font-weight:700; padding:10px 8px; white-space:nowrap; }
-.jm-dt table.dataTable thead th:first-child{ border-top-right-radius:12px; }
-.jm-dt table.dataTable thead th:last-child{ border-top-left-radius:12px; }
+/* ---------- الجدول العادي (تقارير بأعمدة كثيرة): هيد نيلي ---------- */
+.jm-dt table.dataTable:not(.jm-cards) thead th{ background:linear-gradient(180deg,#5b52e8,#4f46e5) !important; color:#fff !important; border:0 !important; font-size:13px; font-weight:700; padding:10px 8px; white-space:nowrap; }
+.jm-dt table.dataTable:not(.jm-cards) thead th:first-child{ border-top-right-radius:12px; }
+.jm-dt table.dataTable:not(.jm-cards) thead th:last-child{ border-top-left-radius:12px; }
 .jm-dt table.dataTable thead .dt-column-order{ display:none; }
-.jm-dt table.dataTable tbody td{ border-top:1px solid #eef2f7 !important; vertical-align:middle; }
-.jm-dt table.dataTable.table-striped > tbody > tr:nth-of-type(odd) > *{ box-shadow:none; background-color:#f8fafc; }
-.jm-dt table.dataTable.table-hover > tbody > tr:hover > *{ background-color:var(--jm-primary-l); box-shadow:none; }
-.jm-dt .dt-container .dt-layout-row{ background:transparent !important; }
+.jm-dt table.dataTable:not(.jm-cards) tbody td{ border-top:1px solid #eef2f7 !important; vertical-align:middle; }
+.jm-dt table.dataTable:not(.jm-cards).table-striped > tbody > tr:nth-of-type(odd) > *{ box-shadow:none; background-color:#f8fafc; }
+.jm-dt table.dataTable:not(.jm-cards).table-hover > tbody > tr:hover > *{ background-color:var(--jm-primary-l); box-shadow:none; }
+.jm-dt .dt-container .dt-scroll-body, .jm-dt .dt-container .dt-scroll{ background:#fff; border-radius:14px; }
 
-/* ---- موبايل: كل صف بطاقة (اسم الحقل من عنوان العمود عن طريق jmDT.js) ---- */
-@media (max-width: 767.98px){
-  .jm-dt .dt-container .dt-scroll-head{ display:none !important; }
-  .jm-dt .dt-container .dt-scroll-body{ max-height:none !important; height:auto !important; overflow:visible !important; }
-  .jm-dt .dt-container table.dataTable, .jm-dt .dt-container table.dataTable > tbody{ display:block; width:100% !important; }
-  .jm-dt .dt-container table.dataTable > thead, .jm-dt .dt-container table.dataTable > colgroup, .jm-dt .dt-container table.dataTable > tfoot{ display:none !important; }
-  .jm-dt .dt-container table.dataTable > tbody > tr{ display:block; margin:0 0 12px; background:#fff; border:1px solid var(--jm-line); border-radius:var(--jm-radius); box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td{ display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start !important; white-space:normal !important; border:0 !important; border-bottom:1px solid #f1f5f9 !important; padding:10px 14px; width:auto !important; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td:last-child{ border-bottom:0 !important; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td::before{ content:attr(data-label); flex:0 0 36%; max-width:40%; color:var(--jm-muted); font-size:12.5px; font-weight:700; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td[data-label=""]::before{ display:none; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td[data-label=""]:empty{ display:none; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td.dt-empty, .jm-dt .dt-container table.dataTable > tbody > tr > td.dataTables_empty{ display:block; text-align:center !important; }
-  .jm-dt .dt-container table.dataTable > tbody > tr > td.dt-empty::before, .jm-dt .dt-container table.dataTable > tbody > tr > td.dataTables_empty::before{ display:none; }
-  .jm-dt .dt-container .dt-layout-row{ flex-wrap:wrap; gap:6px; }
-  .jm-dt .dt-container .dt-paging{ overflow-x:auto; }
-}
+/* ---------- كل صف كارت (نفس كارت الأمر) ---------- */
+.jm-dt .dt-container .dt-scroll-head:has(+ .dt-scroll-body table.jm-cards){ display:none !important; }
+.jm-dt .dt-container .dt-scroll-body:has(table.jm-cards){ max-height:none !important; height:auto !important; overflow:visible !important; background:transparent; }
+.jm-dt .dt-container .dt-scroll:has(table.jm-cards), .jm-dt .dt-container .dt-scroll-body:has(table.jm-cards){ background:transparent; }
+.jm-dt table.dataTable.jm-cards{ display:block; width:100% !important; border:0 !important; background:transparent !important; margin:0 !important; }
+.jm-dt table.dataTable.jm-cards > thead, .jm-dt table.dataTable.jm-cards > colgroup, .jm-dt table.dataTable.jm-cards > tfoot{ display:none !important; }
+.jm-dt table.dataTable.jm-cards > tbody{ display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:12px; width:100%; }
+.jm-dt table.dataTable.jm-cards > tbody > tr{ display:flex; flex-direction:column; background:#fff !important; border:1px solid var(--jm-line); border-radius:var(--jm-radius); box-shadow:0 1px 3px rgba(15,23,42,.08); overflow:hidden; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td{ display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:start !important; white-space:normal !important; border:0 !important; border-bottom:1px solid #f1f5f9 !important; padding:10px 14px; width:auto !important; background:transparent !important; box-shadow:none !important; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td::before{ content:attr(data-label); flex:0 0 36%; max-width:40%; color:var(--jm-muted); font-size:12.5px; font-weight:700; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td[data-label=""]::before, .jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h::before, .jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-act::before{ display:none; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td:empty{ display:none; }
+/* هيد الكارت */
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h{ background:var(--jm-grad2) !important; color:#fff !important; border-bottom:0 !important; padding:6px 14px; font-size:13.5px; opacity:.95; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h.jm-t{ font-size:18px; font-weight:800; padding-top:14px; padding-bottom:4px; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h:last-of-type, .jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h.jm-hl{ padding-bottom:12px; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h a, .jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h .badge, .jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h i{ color:#fff !important; }
+/* ترتيب الهيد في أول الكارت بدون تحريك العناصر من مكانها */
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h{ order:-1; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-h.jm-t{ order:-2; }
+/* أزرار الكارت */
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.jm-act{ background:#f8fafc !important; justify-content:center; flex-wrap:wrap; gap:8px; border-bottom:0 !important; border-top:1px solid #eef2f7 !important; margin-top:auto; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.dt-empty, .jm-dt table.dataTable.jm-cards > tbody > tr > td.dataTables_empty{ display:block; text-align:center !important; grid-column:1/-1; }
+.jm-dt table.dataTable.jm-cards > tbody > tr > td.dt-empty::before{ display:none; }
+.jm-dt table.dataTable.jm-cards > tbody > tr:has(> td.dt-empty){ grid-column:1/-1; }
