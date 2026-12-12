@@ -6171,6 +6171,7 @@ class RetrnSale_BE {
 						'qty'    		=> (float) ($row['QTY'] ?? 0),
 						'delivered_qty' => (float) (($row['PRO_STATUSE'] ?? '') === 'WAITING' ? ($row['QTY'] ?? 0) : ($row['DELIVERED_QTY'] ?? 0)),
 						'returned_qty'  => (float) $row['RETURNED_QTY'] ?? 0,
+						'price' 		=> (float) (($row['PRICE'] ?? 0) - ($row['DISCOUNT'] ?? 0)),
 						'status' 		=> $row['PRO_STATUSE'] ?? 'UNKNOWN'
 					];
 				}
@@ -7014,6 +7015,29 @@ class RetrnSale_BE {
 	}
 			   
 			   
+	/**
+	 * تسجيل حالة (سليم/تالف) وسبب كل صنف مستلم في مرتجع العميل.
+	 * لا يغيّر المخزون ولا الحسابات. لو الجدول غير موجود (لم يُشغَّل التحديث) يتخطى بدون خطأ.
+	 */
+	private function saveCustomerReturnReasons(array $items, int $userId): void {
+		try {
+			$chk = $this->conn->query("SHOW TABLES LIKE 'customer_return_reasons'");
+			if (!$chk || !$chk->fetchColumn()) { return; }
+			$ins = $this->conn->prepare("INSERT INTO customer_return_reasons (ORDER_ID, PRO_CODE, RETURNED_QTY, ITEM_CONDITION, REASON_ID, COMMENT, CREATED_BY) VALUES (?,?,?,?,?,?,?)");
+			foreach ($items as $row) {
+				if (strtoupper((string)($row['TYPE'] ?? '')) !== 'REFUND') { continue; }
+				$qty = isset($row['productData']['appQty']) && is_numeric($row['productData']['appQty']) ? (float)$row['productData']['appQty'] : 0.0;
+				if ($qty <= 0) { continue; }
+				$cond = (($row['CONDITION'] ?? '') === 'DAMAGED') ? 'DAMAGED' : 'GOOD';
+				$reason = isset($row['REASON_ID']) && (int)$row['REASON_ID'] > 0 ? (int)$row['REASON_ID'] : null;
+				$comment = mb_substr(trim((string)($row['COMMENT'] ?? '')), 0, 200);
+				$ins->execute([(int)$row['ORDER_ID'], trim((string)$row['PRO_CODE']), $qty, $cond, $reason, $comment, $userId]);
+			}
+		} catch (Throwable $e) {
+			$this->logManager->info('تعذر تسجيل أسباب مرتجع العميل: ' . $e->getMessage());
+		}
+	}
+
 	private function returnedOrderSales(){
 		
 		
@@ -7154,6 +7178,7 @@ class RetrnSale_BE {
 	      		
 	        if (!empty($result) && isset($result['status']) && $result['status'] == 'success') {
 	            
+	            $this->saveCustomerReturnReasons($items, (int)$executedBy);
 	            $this->conn->commit();
 	            //$this->conn->rollBack();
 	            return [

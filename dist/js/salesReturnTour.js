@@ -47,6 +47,7 @@
 			'<td class="badge-gry10 w-50"><h5 class="default-Qty" data-max="' + delivered + '">' + qty + '</h5></td>' +
 			'<td class="ExdifQty bg-success w-50"><h5 class="difference-Qty" id="srd-d' + i + '">' + delivered + '</h5></td>' +
 			'<td class="ExappQty bg-danger w-50"><h5 class="approved-Qty" id="srd-a' + i + '">0</h5></td>' +
+			'<td class="jm-rsn" style="display:none"><div class="jm-rsn-t">بيانات المرتجع (مطلوبة)</div><div class="jm-cond"><label class="jm-cond-g"><input type="radio" name="srdc' + i + '" value="GOOD" checked><span>سليم</span></label><label class="jm-cond-d"><input type="radio" name="srdc' + i + '" value="DAMAGED"><span>تالف</span></label></div><select class="jm-rs-sel"><option>— اختر سبب المرتجع —</option><option>المقاس خطاء</option><option>عيوب صناعه</option></select><input type="text" class="jm-rs-note" placeholder="ملاحظة (اختياري)"></td>' +
 			'<td class="p-0"><div class="btn-group1"><button type="button" class="btn" data-op="p" data-i="' + i + '"><i class="fa-solid fa-plus text-primary"></i></button><button type="button" class="btn" data-op="m" data-i="' + i + '"><i class="fa-solid fa-minus text-primary"></i></button></div>' +
 			'<div class="btn-group1"><button type="button" class="btn" data-op="all" data-i="' + i + '"><i class="fa-solid fa-check text-success"></i></button><button type="button" class="btn" data-op="zero" data-i="' + i + '"><i class="fa-solid fa-xmark text-danger"></i></button></div></td></tr>';
 	}
@@ -69,6 +70,7 @@
 		var row = a.closest('tr'), max = parseInt(row.querySelector('.default-Qty').getAttribute('data-max'), 10), cur = parseInt(a.textContent, 10) || 0;
 		if (op === 'p') cur = Math.min(max, cur + 1); else if (op === 'm') cur = Math.max(0, cur - 1); else if (op === 'all') cur = max; else cur = 0;
 		a.textContent = cur; df.textContent = max - cur;
+		var bx = row.querySelector('.jm-rsn'); if (bx) bx.style.display = cur > 0 ? '' : 'none';
 	}
 	function cleanup() { var d = $q('#srDemo'); if (d) d.remove(); }
 	function cardEl(sel) { return $q('#tableOrdersReturn tbody tr ' + sel) || $q('#tableOrdersReturn tbody tr'); }
@@ -83,9 +85,10 @@
 			{ sel: '#srDemo tbody tr:first-child', late: true, icon: 'fa-columns', t: 'اقرأ الكارت', b: '<b>المطلوب</b>: كمية الصنف في الأمر. <b>يبقى مع العميل</b>: اللي مش راجع. <b>مرتجع مستلم</b>: اللي إنت هتستلمه فعلاً، وبتبدأ بصفر.', act: function () { return wait(500); } },
 			{ sel: '#srDemo tbody tr:first-child td:last-child', late: true, hand: '#srDemo tbody tr:first-child [data-op=p]', icon: 'fa-plus', t: 'سجّل اللي وصلك', b: 'اضغط <b>+ واحد</b> مع كل قطعة استلمتها وراجعتها بإيدك. شوف "مرتجع مستلم" بيزيد و"يبقى مع العميل" بيقل.',
 				act: function () { return wait(900).then(function () { demoOp('p', 1); return wait(900); }).then(function () { demoOp('p', 1); return wait(700); }); } },
+			{ sel: '#srDemo tbody tr:first-child .jm-rsn', late: true, icon: 'fa-clipboard-check', t: 'حالة المرتجع وسببه', b: 'أول ما تسجّل قطع مرتجعة بيظهر الصندوق ده. اختار <b>سليم</b> أو <b>تالف</b>، وبعدين <b>سبب المرتجع</b> (مطلوب)، وتقدر تكتب ملاحظة. <b>الحالة والسبب بيتسجلوا للتقارير، والمرتجع بيدخل المخزن في الحالتين.</b>', act: function () { return wait(1200).then(function () { var d = $q('#srDemo tbody tr:first-child .jm-cond-d input'); if (d) d.checked = true; return wait(1200); }).then(function () { var g = $q('#srDemo tbody tr:first-child .jm-cond-g input'); if (g) g.checked = true; return wait(900); }); } },
 			{ sel: '#srDemo tbody tr:last-child td:last-child', late: true, hand: '#srDemo tbody tr:last-child [data-op=all]', icon: 'fa-check-double', t: 'استلام الكل أو صفر', b: 'لو الصنف رجع كله اضغط <b>استلام الكل</b>. ولو ما رجعش خالص أو غلطت اضغط <b>صفر</b>. و"− واحد" بتنقص قطعة.',
 				act: function () { return wait(900).then(function () { demoOp('all', 2); return wait(1000); }).then(function () { demoOp('zero', 2); return wait(700); }); } },
-			{ sel: '#srDemoBtns', late: true, icon: 'fa-save', t: 'التأكيد', b: 'لما تخلص اضغط <b>تأكيد</b>. هيسألك تأكيد أخير، وفيه اختيار <b>إنشاء إذن استلام مرتجعات</b> لو فيه كميات مرتجعة. <b>التجربة دي ما بتحفظش حاجة.</b>', act: function () { return wait(1500); } }
+			{ sel: '#srDemoBtns', late: true, icon: 'fa-save', t: 'التأكيد', b: 'لما تخلص اضغط <b>تأكيد</b>. هيسألك تأكيد أخير فيه عدد القطع وقيمتها، وبعد الحفظ بتظهر لك رسالة بالملخص. المرتجع بيدخل المخزن وتتسجل له الحسابات تلقائيًا. <b>التجربة دي ما بتحفظش حاجة.</b>', act: function () { return wait(1500); } }
 		];
 		return S.filter(function (s) { return s.late || vis($q(s.sel)); });
 	}

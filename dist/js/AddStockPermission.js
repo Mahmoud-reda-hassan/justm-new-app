@@ -945,7 +945,8 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		}
 
 		let objrq = {
-				checkbox : ((qty_returned + qty_rejected) > 0 && ptype == 1) ? true:false,
+				lines: parsed.exLines || [],
+				units: ExqtyApp,
 				odata: orderId,
 				oapp: objApprov,
 				orej: objReject,
@@ -967,6 +968,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		qtyApp = qtyDef = err = 0;
 		let objExApprov = objExReject = {}, 
 			ExqtyApp = ExqtyDef = Exerr = 0;
+		var exMissing = 0, exLines = [];
 			
 		document.querySelectorAll(".table-swel tbody tr").forEach(tr => {
 			let oid = tr.dataset.oid;
@@ -1024,12 +1026,28 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			ExqtyApp += ExReturnedQty;
 
 			if (ExReturnedQty <= ExDeliveredQty && ExReturnedQty >= 0 && Excode != 'null') {
+				var rsel = tr.querySelector('.jm-rs-sel'), rnote = tr.querySelector('.jm-rs-note'), rcond = tr.querySelector('.jm-cond input:checked');
+				var reasonId = (rsel && rsel.value) ? rsel.value : '';
+				var condV = rcond ? rcond.value : 'GOOD';
+				if (ExReturnedQty > 0) {
+					if (jmReturnReasons.length && !reasonId) { exMissing++; tr.classList.add('jm-r-short'); } else { tr.classList.remove('jm-r-short'); }
+					exLines.push({
+						name: (tr.querySelector('.tdproName') || {}).innerText || '',
+						qty: ExReturnedQty,
+						val: ExReturnedQty * (parseFloat(tr.dataset.price) || 0),
+						cond: condV,
+						reason: (rsel && rsel.selectedIndex > 0) ? rsel.options[rsel.selectedIndex].text : ''
+					});
+				}
 				shipp_products.push({
 					'ORDER_ID'	  : Exoid,
 					'PRO_CODE'    : Excode,
 					'productData' : {'appQty' : ExReturnedQty, 'defqty' : ExOrderQty, 'recqty' : ExDeliveredQty },
 					'DELIVERY_ID' : did,
-					'TYPE'		  : 'REFUND' 
+					'TYPE'		  : 'REFUND',
+					'REASON_ID'   : reasonId,
+					'CONDITION'   : condV,
+					'COMMENT'     : rnote ? rnote.value.trim() : ''
 				});
 				
 				objExApprov[Excode] = {
@@ -1045,8 +1063,24 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			}
 		});
 		
-		return { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, Exerr, err,shipp_products };
+		return { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, Exerr, err,shipp_products, exMissing, exLines };
 	};
+
+	// ===== بيانات المرتجع: حالة (سليم/تالف) + سبب (من نفس أسباب الرفض) =====
+	var jmReturnReasons = [];
+	function jmReasonOpts() {
+		var h = '<option value="">— اختر سبب المرتجع —</option>';
+		jmReturnReasons.forEach(function (r) { h += '<option value="' + r.ID + '">' + String(r.REASON).replace(/</g, '&lt;') + '</option>'; });
+		return h;
+	}
+	function jmRsnSync() {
+		document.querySelectorAll('.table-swel-ex tbody tr').forEach(function (tr) {
+			var q = parseFloat((tr.querySelector('.approved-Qty') || {}).innerText) || 0;
+			var box = tr.querySelector('.jm-rsn');
+			if (box) box.style.display = q > 0 ? '' : 'none';
+		});
+	}
+	$(document).on('click', '.swal2-html-container .btn', function () { setTimeout(jmRsnSync, 0); });
 
 	//تجهيز بيانات المنتجات لعرضها على العميل
 	function renderProductsTable(data_products) {
@@ -1077,7 +1111,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			   //	<--<td class="badge-gry10 w-50"><h5 class="Exdefault-Qty" data-maxqty=12"${prod.qty}" id="default-qty-${prod.code}" >${prod.qty}</h5></td>-->
 			   
 				html += `
-					<tr data-oid="${prod.oid}" data-code="${prod.code}" data-default="${prod.qty}" data-delivered="${prod.delivered_qty}" data-difference="${difference}" data-did="${prod.did}">
+					<tr data-oid="${prod.oid}" data-code="${prod.code}" data-default="${prod.qty}" data-delivered="${prod.delivered_qty}" data-difference="${difference}" data-did="${prod.did}" data-price="${prod.price||0}">
 						<td class="text-nowrap productname text-left">
 							<div class="proname">
 								<div class=" tdrest tdproName">${prod.name}</div>
@@ -1087,6 +1121,15 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 						<td class="badge-gry10 w-50"><h5 class="default-Qty" data-maxqty="${prod.delivered_qty}" id="max-qty-${index}-${prod.code}">${prod.qty}</h5></td>
 						<td class="ExdifQty bg-success w-50"><h5 class="difference-Qty" data-code="${prod.code}" id="difference-qty-${index}-${prod.code}">${difference}</h5></td>
 						<td class="ExappQty bg-danger w-50"><h5 class="approved-Qty" data-code="${prod.code}" id="approved-qty-${index}-${prod.code}">${prod.returned_qty}</h5></td>
+						<td class="jm-rsn" style="display:none">
+							<div class="jm-rsn-t"><i class="fas fa-clipboard-check"></i> بيانات المرتجع (مطلوبة)</div>
+							<div class="jm-cond">
+								<label class="jm-cond-g"><input type="radio" name="jmc-${index}" value="GOOD" checked><span>سليم</span></label>
+								<label class="jm-cond-d"><input type="radio" name="jmc-${index}" value="DAMAGED"><span>تالف</span></label>
+							</div>
+							<select class="jm-rs-sel">${jmReasonOpts()}</select>
+							<input type="text" class="jm-rs-note" maxlength="200" placeholder="ملاحظة (اختياري)">
+						</td>
 						<td class="p-0">
 							<div class="btn-group1" style="margin:-1px;">
 								<button type="button" class="btn" onclick="increaseQty(${prod.code},${index})">
@@ -1142,7 +1185,8 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 				Swal.showLoading();
 				let rowCount = 0;
 				$(".swal2-cancel").hide();
-				loadOrderDetails(orderId).done(response => {
+				var jmRsnReq = $.ajax({url: urlship, type: 'GET', dataType: 'json', data: {CONTROL: 'getRejectionReasons'}}).then(function (r) { jmReturnReasons = Array.isArray(r) ? r : []; }, function () { jmReturnReasons = []; return $.Deferred().resolve(); });
+				$.when(jmRsnReq).always(function () { return loadOrderDetails(orderId).done(response => {
 
 					if (response.type == "success") {
 						
@@ -1157,10 +1201,11 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 						Swal.hideLoading();
 					}
 					rowCount = $('.swal2-html-container tbody tr').length;
+					jmRsnSync();
 					
 				}).fail(() => { 
 					Swal.fire('نأسف', 'حدث خطأ غير معروف أثناء التنفيذ', 'error');
-				});
+				}); });
 				
 			
 			},
@@ -1171,51 +1216,35 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 					Swal.showValidationMessage('لا يمكن تسليم كمية أكثر من المطلوب أو أقل من الصفر');
 					return false;
 				}
+				if (parsed.exMissing > 0) {
+					Swal.showValidationMessage('اختر سبب المرتجع لكل صنف مستلم (الأصناف المميزة بالأحمر)');
+					var bad = document.querySelector('.table-swel-ex tr.jm-r-short');
+					if (bad) bad.scrollIntoView({block: 'center', behavior: 'smooth'});
+					return false;
+				}
 				return createShipmentObject(orderId, parsed);
 			}
 		}).then(result => {
 			if (result.isConfirmed) {
 			   
+				var jmLn = result.value.lines || [], jmTot = 0, jmU = 0;
+				jmLn.forEach(function (l) { jmTot += l.val; jmU += l.qty; });
+				var jmHtml = '<div><p>سوف يتم ' + result.value.reapp + '؟</p>';
+				if (jmU > 0) {
+					jmHtml += '<div class="jm-sum"><b>' + jmU + '</b> قطعة · قيمتها <b>' + jmTot.toFixed(2) + '</b></div>' +
+						'<div class="jm-sum-n">هتدخل المخزن وتتسجل في الحسابات (قيد مرتجع) مباشرة.</div>';
+				}
+				jmHtml += '</div>';
 				Swal.fire({
 					title: 'تأكيد',
 					icon: 'question',
-					html: `<div><p>سوف يتم ${result.value.reapp}؟</p></div>`,
-					input: 'checkbox',
-					inputPlaceholder: 'انشاء اذن استلام مرتجعات',
-					inputValidator: () => {},
+					html: jmHtml,
 					showCancelButton: true,
 					confirmButtonText: 'حفظ',
 					cancelButtonText: 'إلغاء',
-					didOpen : ()=> {
-						if(result.value.checkbox){
-							$(".swal2-container label").show();
-						}else{
-							$(".swal2-container label").hide();
-						}
-						const checkbox = Swal.getInput();
-						const confirmBtn = Swal.getConfirmButton();
-					
-						// اللون الافتراضي (رمادي مثلاً)
-						confirmBtn.style.backgroundColor = '#7066e0'; // رمادي
-						confirmBtn.style.borderColor = '#7066e0';
-					
-						// عند تغيير حالة الـ checkbox
-						checkbox.addEventListener('change', () => {
-						  if (checkbox.checked) {
-							confirmBtn.textContent = 'إنشاء';
-							confirmBtn.style.backgroundColor = '#28a745'; // أخضر
-							confirmBtn.style.borderColor = '#28a745';
-						  } else {
-							confirmBtn.textContent = 'تأكيد';
-							confirmBtn.style.backgroundColor = '#7066e0'; // أزرق
-							confirmBtn.style.borderColor = '#7066e0';
-						  }
-						});
-					},
 					preConfirm: () => {
 						let data = orderId[Object.keys(orderId)[0]];
 						data.items = result.value.shipp;
-						const isChecked = Swal.getInput().checked;
 						
 						return {
 							CONTROL: "returnedOrderSales",
@@ -1229,7 +1258,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 								ptype: result.value.utype
 							},
 							exchange: result.value.exchange,
-							ShipApproved: isChecked, // ✅ القيمة تعتمد على الـ checkbox
+							ShipApproved: false,
 							urlControl: Go
 						};
 					}
@@ -1248,27 +1277,21 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 									//oid = orderId[key]['oid'];
 									saveShipApproved(finalData).done(response => { 
 										Swal.hideLoading();
-										responseMsg(response);
-										
-										if (response[0] =='success' && ptype === 1 && Go === "OrdersCustody" ) {
-											
-												Swal.fire({
-													title: response[1],
-													icon: response[0],
-													html: response[2],
-													//showCancelButton: true,
-													showDenyButton : response[4],
-													confirmButtonText: 'إغلاق',
-													denyButtonText: 'إنشاء إذن أستلام مخزنى',
-													
-												}).then(resp => {
-													if (resp.isDenied) {
-														
-													//	const ordata =  odata[oid];
-														//ShipmentApproved(ordata);
-													}
-													updateOrders(true);
-												});
+										if (response[0] === 'success') {
+											var okLn = result.value.lines || [], tq = 0, tv = 0, lh = '';
+											okLn.forEach(function (l) {
+												tq += l.qty; tv += l.val;
+												lh += '<div class="jm-ok-r"><b>' + String(l.name).replace(/</g, '&lt;') + '</b><span>' + l.qty + ' قطعة · ' +
+													(l.cond === 'DAMAGED' ? '<em class="jm-bad">تالف</em>' : '<em class="jm-good">سليم</em>') +
+													(l.reason ? ' · ' + String(l.reason).replace(/</g, '&lt;') : '') + '</span></div>';
+											});
+											Swal.fire({
+												title: 'تم استلام المرتجع',
+												icon: 'success',
+												html: '<div class="jm-ok"><div class="jm-ok-t"><div><small>القطع</small><b>' + tq + '</b></div><div><small>القيمة</small><b>' + tv.toFixed(2) + '</b></div></div>' +
+													lh + '<div class="jm-ok-n">دخلت المخزن وتسجلت في الحسابات (قيد مرتجع).</div></div>',
+												confirmButtonText: 'إغلاق'
+											}).then(function () { updateOrders(true); });
 										} else {
 											responseMsg(response);
 											updateOrders(true);
