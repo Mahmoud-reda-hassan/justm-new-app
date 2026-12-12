@@ -2019,7 +2019,7 @@ function jmLoadProducts(cb) {
 	}).fail(function () { cb([]); });
 }
 function jmOpenProductSheet() {
-	var all = [], cur = null, picks = {}, cat = '', added = 0;
+	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
@@ -2043,6 +2043,7 @@ function jmOpenProductSheet() {
 	}
 	function renderList() {
 		$list.empty();
+		try { $ov.find('.jm-pv-bk').toggle(!!cur); $ov.find('.jm-ps-bar').toggle(!cur); } catch (e) {}
 		if (cur) {
 			var $li = $('<li class="jm-ps-it on"></li>');
 			$li.append(jmItemHtml(cur, true)).on('click', function () { cur = null; picks = {}; renderList(); renderVars(); });
@@ -2066,11 +2067,12 @@ function jmOpenProductSheet() {
 	$q.on('input', function () { cur = null; picks = {}; renderVars(); renderList(); });
 	$cat.on('change', function () { cat = this.value; cur = null; picks = {}; renderVars(); renderList(); });
 	// نافذة مستقلة (بدون SweetAlert): شاشة كاملة على الموبايل وصندوق كبير على الكمبيوتر
-	var $ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة المحدد</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
+	$ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-bk" style="display:none">→ رجوع للمنتجات</button><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة المحدد</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
 	$ov.find('.jm-pv-bd').append($w);
 	function close() { $('body').removeClass('jm-pv-open'); $ov.remove(); $(document).off('keydown.jmpv'); }
 	$ov.on('click', function (e) { if (e.target === this) close(); });
 	$ov.find('.jm-pv-x, .jm-pv-cl').on('click', close);
+	$ov.find('.jm-pv-bk').on('click', function () { cur = null; picks = {}; renderVars(); renderList(); });
 	$(document).on('keydown.jmpv', function (e) { if (e.key === 'Escape') close(); });
 	$ov.find('.jm-pv-add').on('click', function () {
 		if (!cur) { try { Toast_fire(['w', 'اختر منتجًا أولًا']); } catch (e) {} return; }
