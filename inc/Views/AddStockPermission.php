@@ -278,3 +278,5 @@
 	
 		})
 	</script>
+<script src="/dist/js/stockAddUX.js?v=<?php echo is_file(__DIR__.'/../../dist/js/stockAddUX.js') ? filemtime(__DIR__.'/../../dist/js/stockAddUX.js') : 0; ?>"></script>
+<script src="/dist/js/stockAddTour.js?v=<?php echo is_file(__DIR__.'/../../dist/js/stockAddTour.js') ? filemtime(__DIR__.'/../../dist/js/stockAddTour.js') : 0; ?>"></script>

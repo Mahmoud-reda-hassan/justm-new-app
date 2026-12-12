@@ -415,3 +415,10 @@ body.jm-pv-open{ overflow:hidden; }
 #dtbl.jm-cards td .jm-in{ height:40px; }
 #dtbl.jm-cards > tbody > tr > td:nth-child(1){ direction:rtl !important; text-align:right !important; }
 #dtbl.jm-cards > tbody > tr > td:nth-child(2), #dtbl.jm-cards > tbody > tr > td:nth-child(2) *{ text-align:right !important; }
+
+/* ---------- إذن الإضافة: تفاصيل إضافية + حالة فاضية ---------- */
+.jm-more-btn{ width:100%; border:1.5px dashed #a5b4fc; background:#eef2ff; color:#3730a3; border-radius:12px; padding:10px; font-weight:800; font-size:13.5px; margin:4px 0 6px; }
+.jm-add-empty{ display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:26px 16px; margin:8px 0; border:2px dashed #c7d2fe; border-radius:16px; background:#f8faff; color:#64748b; font-size:13.5px; line-height:1.7; }
+.jm-add-empty i{ font-size:34px; color:#818cf8; }
+.jm-add-empty b{ color:#3730a3; font-size:16px; }
+#dtbl_wrapper .dt-empty, #dtbl td.dt-empty, #dtbl .dataTables_empty{ display:none !important; }
