@@ -517,3 +517,7 @@ tr.jm-r-short .jm-rs-sel{ border-color:#ef4444; }
 .jm-ok-r span{ color:#64748b; font-size:12px; }
 .jm-ok-r em{ font-style:normal; font-weight:800; }
 .jm-ok-r .jm-good{ color:#16a34a; } .jm-ok-r .jm-bad{ color:#dc2626; }
+
+/* صرف لحساب أمر بيع: نخفي الأزرار المعطّلة (التي لا وظيفة لها) ونبقي الفعّال فقط */
+#tableList #table td.jm-act td:has(> .disble), #tableList #table td.jm-act td:has(> button[disabled]), #tableList #table td.jm-act td:has(> a.disabled){ display:none !important; }
+#tableList #table td.jm-act td:has(> .btn:not(.disble):not([disabled])) .btn{ width:100%; }
