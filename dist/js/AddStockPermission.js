@@ -2024,7 +2024,7 @@ function jmOpenProductSheet() {
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
 	var $q = $('<input type="search" class="jm-ps-q" placeholder="بحث باسم المنتج">');
 	$bar.append($cat, $q);
-	var $list = $('<ul class="jm-ps-list"></ul>');
+	var $list = $('<ul class="jm-ps-list products-list product-list-in-card pl-2 pr-2" dir="rtl"></ul>');
 	var $vars = $('<div class="jm-ps-vars"></div>');
 	$w.append($bar, $list, $vars);
 	function renderVars() {
@@ -2043,7 +2043,7 @@ function jmOpenProductSheet() {
 	function renderList() {
 		$list.empty();
 		if (cur) {
-			var $li = $('<li class="jm-ps-it on"></li>');
+			var $li = $('<li class="item proitem jm-ps-it on"></li>');
 			$li.append(jmItemHtml(cur, true)).on('click', function () { cur = null; picks = {}; renderList(); renderVars(); });
 			$list.append($li); return;
 		}
@@ -2052,12 +2052,16 @@ function jmOpenProductSheet() {
 			if (cat && String(p.CAT_NAME) !== cat) return;
 			if (t && String(p.PRO_NAME).toLowerCase().indexOf(t) < 0) return;
 			if (n++ >= 60) return;
-			$('<li class="jm-ps-it"></li>').append(jmItemHtml(p, false)).on('click', function () { cur = p; picks = {}; renderList(); renderVars(); }).appendTo($list);
+			$('<li class="item proitem jm-ps-it"></li>').append(jmItemHtml(p, false)).on('click', function () { cur = p; picks = {}; renderList(); renderVars(); }).appendTo($list);
 		});
 		if (!n) $list.append($('<li class="jm-ps-empty"></li>').text('لا يوجد منتج مطابق'));
 	}
 	function jmItemHtml(p, change) {
-		return '<img src="' + jmEsc(p.PRO_IMG_LINK || '/img/default-150x150.png') + '" alt="" onerror="this.style.visibility=\'hidden\'"><span class="jm-ps-in"><b>' + jmEsc(p.PRO_NAME) + '</b><small>' + jmEsc(p.CAT_NAME || '') + '</small></span>' + (change ? '<span class="jm-ps-chg">✎ تغيير</span>' : '');
+		return '<div class="product-img float-left" style="margin-left:5px;"><img src="' + jmEsc(p.PRO_IMG_LINK || '/img/default-150x150.png') + '" alt="Product Image" class="img-size-50" onerror="this.src=\'/img/default-150x150.png\'"></div>' +
+			'<div class="product-info-left"><a href="javascript:void(0)" class="product-title text-right">' + jmEsc(p.PRO_NAME) +
+			'<span class="badge badge-warning float-right" style="font-size:12px">' + jmEsc(p.MINPRICE) + ' - ' + jmEsc(p.MAXPRICE) + ' ج.م</span></a>' +
+			'<span class="product-description mb-0 pb-0 pt-2" style="font-size:12px;">' + jmEsc(p.CAT_NAME || '') + '</span></div>' +
+			(change ? '<span class="jm-ps-chg">✎ تغيير</span>' : '');
 	}
 	$q.on('input', function () { cur = null; picks = {}; renderVars(); renderList(); });
 	$cat.on('change', function () { cat = this.value; cur = null; picks = {}; renderVars(); renderList(); });
