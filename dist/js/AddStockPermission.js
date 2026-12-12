@@ -1937,12 +1937,12 @@ setInterval(function () {
 //=================== إضافة الأصناف بالباركودات (اختيار الصنف ← قائمة باركودات وصفات ← تحديد ← تُضاف للجدول والكمية في الجدول) ===================
 function jmEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
 function jmVariantsOf(sel) {
-	var out = [], codes = (sel.product && sel.product['CODES']) || [];
+	var out = [], seen = {}, codes = (sel.product && sel.product['CODES']) || [];
 	Object.keys(codes).forEach(function (k) {
 		var c = codes[k];
 		if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return; } }
 		if (Array.isArray(c)) c = c[0];
-		if (c && c.PRO_CODE) out.push(c);
+		if (c && c.PRO_CODE && !seen[c.PRO_CODE]) { seen[c.PRO_CODE] = 1; out.push(c); }
 	});
 	return out;
 }
@@ -2014,7 +2014,7 @@ function jmOpenProductSheet() {
 	function renderVars() {
 		$vars.empty(); if (!cur) return;
 		var vs = jmVariantsOf(cur);
-		$vars.append($('<div class="jm-ps-cur"></div>').text('المنتج: ' + cur.text));
+		
 		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
 		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
 		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
@@ -2027,11 +2027,15 @@ function jmOpenProductSheet() {
 	}
 	function renderList() {
 		$list.empty();
+		if (cur) {
+			// بعد اختيار المنتج: يظهر المنتج المختار فقط (اضغط عليه لتغييره) ليأخذ الباركودات المساحة كاملة
+			$('<button type="button" class="jm-ps-p on"></button>').text(cur.text + '  ✎ تغيير').on('click', function () { cur = null; picks = {}; renderList(); renderVars(); }).appendTo($list);
+			return;
+		}
 		found.forEach(function (p) {
-			$('<button type="button" class="jm-ps-p"></button>').text(p.name).toggleClass('on', !!(cur && cur.id == p.id)).on('click', function () {
+			$('<button type="button" class="jm-ps-p"></button>').text(p.name).on('click', function () {
 				cur = { id: p.id, text: p.name, product: { OPTION_GROUP: p.OPTION_GROUP, CODES: p.CODES } }; picks = {};
 				renderList(); renderVars();
-				setTimeout(function () { var el = $vars[0]; if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
 			}).appendTo($list);
 		});
 		if (!found.length) $list.append($('<div class="jm-ps-empty"></div>').text($.trim($q.val()) ? 'لا يوجد منتج بهذا الاسم' : 'اكتب اسم المنتج للبحث'));
@@ -2040,7 +2044,7 @@ function jmOpenProductSheet() {
 		var t = $.trim($q.val());
 		$.getJSON(urlApi, { CONTROL: 'Productlist', query: t }, function (r) { found = $.isArray(r) ? r.slice(0, 40) : []; renderList(); }).fail(function () { found = []; renderList(); });
 	}
-	$q.on('input', function () { clearTimeout(timer); timer = setTimeout(search, 350); });
+	$q.on('input', function () { cur = null; picks = {}; renderVars(); clearTimeout(timer); timer = setTimeout(search, 350); });
 	Swal.fire({
 		title: 'اختيار المنتج', html: $w[0], showCancelButton: true, confirmButtonText: 'إضافة المحدد', cancelButtonText: 'إغلاق', customClass: { popup: 'jm-ps-pop' },
 		didOpen: function () { search(); setTimeout(function () { $q.trigger('focus'); }, 100); },

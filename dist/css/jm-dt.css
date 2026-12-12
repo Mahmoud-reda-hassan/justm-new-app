@@ -361,10 +361,11 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-ps{ text-align:right; }
 .jm-ps-q{ width:100%; height:46px; border:1.5px solid #c7d2fe; border-radius:12px; padding:0 14px; font-size:15px; margin-bottom:8px; }
 .jm-ps-q:focus{ outline:0; border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.2); }
-.jm-ps-list{ display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto; margin-bottom:8px; }
+.jm-ps-list{ display:flex; flex-direction:column; gap:6px; flex:none; max-height:38vh; overflow-y:auto; margin-bottom:8px; }
 .jm-ps-p{ text-align:right; padding:10px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-weight:700; font-size:14px; color:#334155; }
 .jm-ps-p.on{ background:var(--jm-grad,linear-gradient(135deg,#4f46e5,#7c3aed)); color:#fff; border-color:transparent; }
 .jm-ps-cur{ font-weight:800; color:#3730a3; margin:6px 2px; font-size:14px; }
 .jm-ps-empty{ color:#64748b; text-align:center; padding:12px; font-size:13px; }
-.jm-ps-vars{ max-height:34vh; overflow-y:auto; }
+.jm-ps-vars{ max-height:42vh; overflow-y:auto; }
+.jm-ps-p{ flex:none; }
 .jm-ps-pop{ width:min(94vw,520px) !important; }
