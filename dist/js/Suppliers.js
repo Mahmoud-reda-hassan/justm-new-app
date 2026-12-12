@@ -666,3 +666,10 @@ $(document).ready(function () {
 	});
 });
  
+
+// أي إضافة/تعديل/حذف في شاشة الموردين: نمسح النسخة المحفوظة لقائمة الموردين ليُجلب الجديد في المرة القادمة
+$(document).ajaxSuccess(function (e, xhr, opts) {
+	if (opts && /post/i.test(opts.type || opts.method || '')) {
+		try { localStorage.removeItem('jmSupList'); sessionStorage.removeItem('jmSupListS'); } catch (x) {}
+	}
+});
