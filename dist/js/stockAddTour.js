@@ -35,95 +35,167 @@
 	'@keyframes ovtHelp{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}' +
 	'@media (prefers-reduced-motion:reduce){#ovt *,.ovt-help{animation:none!important;transition:none!important}}';
 
-	function $q(s) { return document.querySelector(s); }
 
-	function steps() {
-		var m = isMobile();
-		var S = [
-			{ sel: '#addnewstock > .container', icon: 'fa-truck-loading', t: 'بيانات الإذن', b: 'اختار <b>المورد</b> الأول (ده الحقل الوحيد المطلوب هنا). الرقم المرجعي والملاحظات اختيارية، تلاقيهم تحت "تفاصيل إضافية".' },
-			{ sel: '#addnewstock > .container', icon: 'fa-plus-circle', t: 'تفاصيل إضافية (اختياري)',
-				b: 'لو عايز تسجّل <b>الرقم المرجعي</b> (رقم فاتورة المورد مثلًا) أو <b>ملاحظات</b>، اضغط زر "تفاصيل إضافية" فيظهروا. لو مش محتاجهم سيبهم زي ما هما، الإذن بيتحفظ عادي.',
-				enter: function () { var f = $q('#addnewstock .jm-more-f'); if (f && !vis(f)) { var bt = $q('#jmMoreBtn'); if (bt) bt.click(); } },
-				leave: function () { var f = $q('#addnewstock .jm-more-f'); if (f && vis(f)) { var bt = $q('#jmMoreBtn'); if (bt) bt.click(); } } },
-			{ sel: '#jmPickBtn', hand: '#jmPickBtn', icon: 'fa-search', t: 'اختيار المنتج', b: 'اضغط هنا تفتح قايمة المنتجات بصورها. اختار الفئة أو ابحث بالاسم، وبعدين اضغط على المنتج.' },
-			{ sel: '#jmPickBtn', icon: 'fa-barcode', t: 'أكتر من باركود للمنتج', b: 'بعد اختيار المنتج بتظهر باركوداته (المقاس واللون). علّم على <b>اللي وصلك منهم</b> أو اضغط "تحديد الكل"، وبعدين "إضافة المحدد". كل باركود بيتحط في صف لوحده.' },
-			{ sel: '#jmPickBtn', icon: 'fa-layer-group', t: 'أكتر من منتج في نفس الإذن',
-				b: 'مش لازم تقفل النافذة. بعد "إضافة المحدد" بترجع لقايمة المنتجات وتختار منتج تاني:<div style="line-height:2.1;margin-top:6px"><span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">① اختار منتج</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">② حدد باركوداته</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">③ إضافة المحدد</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">④ منتج تاني؟ كرر</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">⑤ تم</span></div>' },
-			{ sel: '#dtbl_wrapper, #dtbl', icon: 'fa-list-ol', t: 'الكميات والأسعار', b: 'كل باركود اتضاف بيظهر في صف. اكتب <b>الكمية</b> المستلمة، وعدّل <b>سعر الوحدة</b> لو مختلف. الإجمالي بيتحسب لوحده. وسلة الحذف تشيل الصنف.' },
-			{ sel: '#jmAddBar', icon: 'fa-calculator', t: 'ملخص الإذن', b: 'عدد الأصناف وعدد القطع وإجمالي القيمة، بيتحدثوا مع كل تعديل.' },
-			{ sel: '#btnSaveAddStock', icon: 'fa-save', t: 'الحفظ', b: 'لما تخلص اضغط <b>حفظ</b>. لازم كل صنف يكون له كمية، وأي صنف ناقص كميته بيتلون بالأصفر ونوصلك له.' }
+	function $q(s) { return document.querySelector(s); }
+	var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+	function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+
+	/* بيانات تجريبية للعرض فقط: أكواد DEMO- تُحذف بالكامل عند انتهاء الجولة ولا يُرسل شيء للسيرفر */
+	var NOIMG = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Crect width=%22400%22 height=%22300%22 fill=%22%23e0e7ff%22/%3E%3Cpath d=%22M200 70l90 45v90l-90 45-90-45v-90z%22 fill=%22%236366f1%22/%3E%3C/svg%3E';
+	function demoProducts() {
+		function mk(id, name, cat, p, codes) {
+			var C = {}; codes.forEach(function (c, k) { C['d' + k] = { PRO_CODE: 'DEMO-' + id + '-' + k, CODE_COST_PRICE: p, OPTION_TEXT: { 1: 'المقاس : ' + c[0], 2: 'اللون : ' + c[1] } }; });
+			return { PRO_ID: 'demo' + id, PRO_NAME: name, CAT_NAME: cat, MINPRICE: p, MAXPRICE: p + 50, PRO_IMG_LINK: NOIMG, CODES: C };
+		}
+		return [
+			mk(1, 'بنطلون جينز (مثال)', 'بناطيل', 400, [['30', 'أزرق فاتح'], ['30', 'أزرق غامق'], ['32', 'أزرق غامق']]),
+			mk(2, 'قميص قطن (مثال)', 'قمصان', 250, [['M', 'أبيض'], ['L', 'أبيض'], ['L', 'أسود']])
 		];
-		return S.filter(function (s) { return vis($q(s.sel)); });
+	}
+	function setVal(el, v) { if (!el) return; el.value = v; $(el).trigger('input').trigger('change'); }
+	function $(x) { return window.jQuery(x); }
+	function typeInto(el, text) {
+		return new Promise(function (res) {
+			if (!el) return res(); var k = 0; el.focus();
+			(function step() { if (k > text.length) return res(); el.value = text.slice(0, k++); $(el).trigger('input'); setTimeout(step, 70); })();
+		});
+	}
+	function cleanup() {
+		try { // إزالة أي أثر للعرض التجريبي
+			var $ov = $q('.jm-pv'); if ($ov) { var x = $ov.querySelector('.jm-pv-x'); if (x) x.click(); }
+			var t = $('#dtbl').DataTable(); t.rows(function (i, d) { return String(d['0']).indexOf('DEMO-') === 0; }).remove().draw(false);
+		} catch (e) {}
+		try { if ($q('#reference') && $q('#reference').getAttribute('data-demo')) { $q('#reference').value = ''; $q('#reference').removeAttribute('data-demo'); } } catch (e) {}
+		try { if ($q('#textbox') && $q('#textbox').getAttribute('data-demo')) { $q('#textbox').value = ''; $q('#textbox').removeAttribute('data-demo'); } } catch (e) {}
+		try { var f = $q('#addnewstock .jm-more-f'); if (f && vis(f)) { var bt = $q('#jmMoreBtn'); if (bt) bt.click(); } } catch (e) {}
+		try { if ($q('#suppliers') && window.jQuery('#suppliers').data('select2')) window.jQuery('#suppliers').select2('close'); } catch (e) {}
+	}
+
+	/* الخطوات: كل خطوة بتشرح وبتنفّذ العملية فعلًا قدام المستخدم (act) ثم تنتقل للتالية */
+	function steps(ctx) {
+		var S = [
+			{ sel: '#addnewstock > .container', icon: 'fa-truck-loading', t: 'ابدأ بالمورد',
+				b: 'أول حاجة تختار <b>المورد</b> من القايمة. ده الحقل الوحيد المطلوب.',
+				act: function () { return wait(500).then(function () { try { window.jQuery('#suppliers').select2('open'); } catch (e) {} return wait(2200); }).then(function () { try { window.jQuery('#suppliers').select2('close'); } catch (e) {} }); } },
+			{ sel: '#addnewstock > .container', icon: 'fa-plus-circle', t: 'تفاصيل إضافية (اختياري)',
+				b: 'لو عايز تسجّل رقم فاتورة المورد وملاحظات، اضغط الزر وهيظهروا. مش لازم تكتبهم.',
+				act: function () {
+					return wait(400).then(function () { var f = $q('#addnewstock .jm-more-f'); if (f && !vis(f)) $q('#jmMoreBtn').click(); return wait(600); })
+						.then(function () { var r = $q('#reference'); if (r && !r.value) { r.setAttribute('data-demo', 1); return typeInto(r, 'INV-1001'); } })
+						.then(function () { var n = $q('#textbox'); if (n && !n.value) { n.setAttribute('data-demo', 1); return typeInto(n, 'استلام دفعة جديدة'); } });
+				} },
+			{ sel: '#jmPickBtn', hand: '#jmPickBtn', icon: 'fa-search', t: 'افتح اختيار المنتج',
+				b: 'اضغط "اختيار المنتج" فتفتح لك قايمة المنتجات بصورها. تقدر تبحث بالاسم أو تختار الفئة.',
+				act: function () { return wait(500).then(function () { window.jmOpenProductSheet(demoProducts()); return wait(1400); }); } },
+			{ sel: '.jm-ps-list', late: true, bottom: true, hand: function () { return $q('.jm-ps-list .jm-ps-it'); }, icon: 'fa-hand-pointer', t: 'اختار المنتج',
+				b: 'اضغط على المنتج اللي وصلك.',
+				act: function () { return wait(900).then(function () { var it = $q('.jm-ps-list .jm-ps-it'); if (it) it.click(); return wait(800); }); } },
+			{ sel: '.jm-ps-vars', late: true, bottom: true, hand: function () { return $q('.jm-ps-vars .jm-vp-cb'); }, icon: 'fa-barcode', t: 'علّم على الباركودات',
+				b: 'هتلاقي باركودات المنتج بالمقاس واللون. علّم على <b>اللي وصلك فعلًا</b>، ولو وصلك كلهم اضغط "تحديد الكل".',
+				act: function () {
+					var cbs = $$('.jm-ps-vars .jm-vp-cb'), p = wait(700);
+					cbs.slice(0, 2).forEach(function (cb) { p = p.then(function () { cb.click(); return wait(900); }); });
+					return p;
+				} },
+			{ sel: '.jm-pv-add', late: true, hand: '.jm-pv-add', icon: 'fa-check', t: 'إضافة المحدد',
+				b: 'اضغط "إضافة المحدد". كل باركود اخترته هيتحط في صف في الجدول.',
+				act: function () { return wait(900).then(function () { var b = $q('.jm-pv-add'); if (b) b.click(); return wait(1000); }); } },
+			{ sel: '.jm-ps-list', late: true, bottom: true, hand: function () { return $$('.jm-ps-list .jm-ps-it')[1]; }, icon: 'fa-layer-group', t: 'منتج تاني في نفس الإذن',
+				b: 'النافذة فضلت مفتوحة ورجعت للمنتجات. اختار منتج تاني وحدد باركوداته وأضفه.',
+				act: function () {
+					return wait(900).then(function () { var it = $$('.jm-ps-list .jm-ps-it')[1]; if (it) it.click(); return wait(900); })
+						.then(function () { var a = $q('.jm-vp-all input'); if (a) a.click(); return wait(900); })
+						.then(function () { var b = $q('.jm-pv-add'); if (b) b.click(); return wait(900); });
+				} },
+			{ sel: '.jm-pv-cl', late: true, hand: '.jm-pv-cl', icon: 'fa-flag-checkered', t: 'اضغط "تم" لما تخلص',
+				b: 'لما تخلّص كل المنتجات اضغط "تم" وهتقفل النافذة.',
+				act: function () { return wait(1000).then(function () { var b = $q('.jm-pv-cl'); if (b) b.click(); return wait(700); }); } },
+			{ sel: '#dtbl', late: true, hand: function () { return $q('#dtbl .jm-q'); }, icon: 'fa-list-ol', t: 'اكتب الكميات',
+				b: 'كل باركود في صف. اكتب <b>الكمية</b> المستلمة (والسعر لو مختلف)، والإجمالي بيتحسب لوحده.',
+				act: function () {
+					var q = $$('#dtbl .jm-q'), vals = ['12', '8', '5', '10', '6'], p = wait(600);
+					q.slice(0, 4).forEach(function (el, k) { p = p.then(function () { return typeInto(el, vals[k]).then(function () { return wait(250); }); }); });
+					return p;
+				} },
+			{ sel: '#jmAddBar', late: true, icon: 'fa-calculator', t: 'الملخص بيتحدّث', b: 'عدد الأصناف والقطع والإجمالي بيتغيروا مع كل كمية.', act: function () { return wait(800); } },
+			{ sel: '#btnSaveAddStock', late: true, icon: 'fa-save', t: 'الحفظ',
+				b: 'وأخيرًا اضغط <b>حفظ</b>. دي كانت تجربة توضيحية: <b>الأصناف التجريبية هتتمسح ومفيش حاجة اتحفظت</b>.',
+				act: function () { return wait(1500); } }
+		];
+		return S.filter(function (s) { return s.late || vis($q(s.sel)); });
 	}
 
 	function start() {
-		var list = steps(); if (!list.length || document.getElementById('ovt')) return;
+		if (document.getElementById('ovt')) return;
+		var list = steps(); if (!list.length) return;
 		if (!document.getElementById('ovt-css')) { var st = document.createElement('style'); st.id = 'ovt-css'; st.textContent = css; document.head.appendChild(st); }
 		var root = document.createElement('div'); root.id = 'ovt';
 		root.innerHTML = '<div class="ovt-back"></div><div class="ovt-spot"></div><i class="fas fa-hand-pointer ovt-hand"></i><div class="ovt-bub"></div>';
 		document.body.appendChild(root);
 		var spot = root.querySelector('.ovt-spot'), bub = root.querySelector('.ovt-bub'), hand = root.querySelector('.ovt-hand');
-		var i = 0, timer = null, auto = null, dur = 3000, startedAt = 0, left = 0;
+		var i = 0, tok = 0, closed = false, paused = false, tLeft = 0, tStart = 0, tId = null, timerDone = false, actDone = false;
+		var resolveEl = function (x) { return typeof x === 'function' ? x() : (x ? $q(x) : null); };
 
 		function place() {
-			var s = list[i], el = $q(s.sel); if (!el) return;
+			var s = list[i], el = resolveEl(s.sel); if (!el || !vis(el)) return;
 			var r = el.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
-			var top = Math.max(r.top - pad, 4), height = Math.min(r.height + pad * 2, vh - 8 - top + (r.top - pad < 4 ? 0 : 0));
+			var top = Math.max(r.top - pad, 4), height = Math.min(r.height + pad * 2, vh - 8 - top);
 			if (r.top - pad < 4) height = Math.min(r.bottom + pad, vh - 8) - top;
-			spot.style.cssText = 'top:' + top + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + height + 'px';
 			var bh = bub.offsetHeight || 170, bw = bub.offsetWidth || 330, below = vh - (top + height), above = top;
 			var by = below >= bh + 16 ? top + height + 12 : (above >= bh + 16 ? top - bh - 12 : Math.max(vh - bh - 12, 8));
-			if (below < bh + 16 && above < bh + 16) { // عنصر طويل: الفقاعة تحت والتمييز يُقصّر ليتسع لها
-				by = Math.max(vh - bh - 12, 8); height = Math.max(Math.min(height, by - top - 10), 60);
-				spot.style.cssText = 'top:' + top + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + height + 'px';
-			}
+			if (below < bh + 16 && above < bh + 16) { by = Math.max(vh - bh - 12, 8); height = Math.max(Math.min(height, by - top - 10), 60); }
+			if (s.bottom) { by = Math.max(vh - bh - 74, 8); height = Math.max(Math.min(height, by - top - 10), 60); }
+			spot.style.cssText = 'top:' + top + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + height + 'px';
 			var bx = Math.min(Math.max(r.left + r.width / 2 - bw / 2, 12), vw - bw - 12);
 			bub.style.top = by + 'px'; bub.style.left = bx + 'px';
-			var h = s.hand && (document.querySelector('.DOV ' + s.hand) || document.querySelector(s.hand));
+			var h = resolveEl(s.hand);
 			if (h && vis(h)) { var hr = h.getBoundingClientRect(); hand.style.display = 'block'; hand.style.top = (hr.top + hr.height / 2) + 'px'; hand.style.left = (hr.left + hr.width / 2 - 8) + 'px'; } else { hand.style.display = 'none'; }
 		}
-		function schedule(ms) {
-			clearTimeout(auto); startedAt = Date.now(); left = ms;
-			auto = setTimeout(function () { if (i >= list.length - 1) close(); else show(i + 1); }, ms);
+		var placer = null;
+		function check(myTok) { if (myTok === tok && timerDone && actDone && !closed) { if (i >= list.length - 1) close(); else show(i + 1); } }
+		function runTimer(ms, myTok) {
+			clearTimeout(tId); tStart = Date.now(); tLeft = ms;
+			tId = setTimeout(function () { timerDone = true; check(myTok); }, ms);
 		}
-		function pause() { if (root.classList.contains('paused')) return; root.classList.add('paused'); clearTimeout(auto); left = Math.max(left - (Date.now() - startedAt), 600); }
-		function resume() { if (!root.classList.contains('paused')) return; root.classList.remove('paused'); schedule(left); }
-		function show(n, dir) {
-			var prev = list[i]; if (prev && prev.leave && n !== i) prev.leave();
-			i = n; var s = list[i], el = $q(s.sel);
-			var tall = el.getBoundingClientRect().height > window.innerHeight * 0.42;
-			if (tall) el.style.scrollMarginTop = '14px';
-			el.scrollIntoView({ behavior: 'smooth', block: tall ? 'start' : 'center' });
+		function show(n) {
+			tok++; var myTok = tok; i = n; var s = list[i];
+			timerDone = false; actDone = false; paused = false; root.classList.remove('paused');
 			var last = i === list.length - 1;
 			var dots = ''; for (var k = 0; k < list.length; k++) dots += '<span class="' + (k === i ? 'on' : '') + '"></span>';
+			var plain = (s.t + ' ' + s.b).replace(/<[^>]+>/g, ''), dur = Math.max(2500, Math.min(5000, 1500 + plain.length * 28));
 			bub.innerHTML = '<div class="ovt-txt"><div class="ovt-ttl"><i class="fas ' + s.icon + '"></i>' + s.t + '</div><div class="ovt-body">' + s.b + '</div></div>' +
 				'<div class="ovt-ft"><div class="ovt-dots">' + dots + '</div><div class="ovt-btns">' +
-				(last ? '' : '<button type="button" class="ovt-skip">تخطي</button>') + (i > 0 ? '<button type="button" class="ovt-prev">السابق</button>' : '') +
-				'<button type="button" class="ovt-next' + (last ? ' fin' : '') + '">' + (last ? '<i class="fas fa-check"></i> تمام، فهمت' : 'التالي') + '</button></div></div>';
-			// الانتقال التلقائي: من 2 إلى 5 ثواني حسب طول الشرح (اضغط على الفقاعة لإيقافه مؤقتًا)
-			var plain = (s.t + ' ' + s.b).replace(/<[^>]+>/g, ''); dur = Math.max(2000, Math.min(5000, 1500 + plain.length * 28)); left = dur;
-			bub.insertAdjacentHTML('beforeend', '<div class="ovt-prog" style="--d:' + dur + 'ms"><i></i></div>');
-			root.classList.remove('paused'); schedule(dur);
-			clearTimeout(timer);
-			setTimeout(place, 60); timer = setTimeout(place, 520); setTimeout(place, 1100); setTimeout(place, 1500);
-			if (s.enter) s.enter();
+				(last ? '' : '<button type="button" class="ovt-skip">تخطي</button>') +
+				'<button type="button" class="ovt-next' + (last ? ' fin' : '') + '">' + (last ? '<i class="fas fa-check"></i> تمام، فهمت' : 'التالي') + '</button></div></div>' +
+				'<div class="ovt-prog" style="--d:' + dur + 'ms"><i></i></div>';
+			var el = resolveEl(s.sel); if (el && el.scrollIntoView && !s.late) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			clearInterval(placer); placer = setInterval(place, 120); setTimeout(place, 40);
+			runTimer(dur, myTok);
+			var p; try { p = s.act ? s.act() : Promise.resolve(); } catch (e) { p = Promise.resolve(); }
+			Promise.resolve(p).catch(function () {}).then(function () { if (myTok === tok) { actDone = true; check(myTok); } });
+		}
+		function skipTo(n) { // التنقل اليدوي: نرجّع الحالة للبداية قبل إعادة التنفيذ حتى لا يتكرر أثر العرض
+			cleanup(); tok++; clearTimeout(tId);
+			if (n <= 0) { show(0); return; }
+			// تنفيذ سريع بدون عرض لإعادة الحالة المطلوبة قبل الخطوة n
+			show(n);
 		}
 		function close() {
-			clearTimeout(auto); var s = list[i]; if (s && s.leave) s.leave();
-			setDone(); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey);
+			if (closed) return; closed = true; tok++; clearTimeout(tId); clearInterval(placer);
+			cleanup(); setDone();
+			document.removeEventListener('keydown', onKey);
 			root.style.transition = 'opacity .25s'; root.style.opacity = 0; setTimeout(function () { root.remove(); }, 260);
 		}
 		function onKey(e) { if (e.key === 'Escape') close(); }
 		root.addEventListener('click', function (e) {
 			var t = e.target.closest('button'); if (!t) return;
-			if (t.classList.contains('ovt-next')) { if (i >= list.length - 1) close(); else show(i + 1); }
-			else if (t.classList.contains('ovt-prev')) show(i - 1);
+			if (t.classList.contains('ovt-next')) { if (i >= list.length - 1) close(); else { clearTimeout(tId); timerDone = true; actDone = true; show(i + 1); } }
 			else if (t.classList.contains('ovt-skip')) close();
 		});
-		bub.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) pause(); });
-		bub.addEventListener('pointerup', function (e) { if (!e.target.closest('button')) resume(); });
-		bub.addEventListener('pointerleave', resume);
-		window.addEventListener('resize', place); window.addEventListener('scroll', place, true); document.addEventListener('keydown', onKey);
+		bub.addEventListener('pointerdown', function (e) { if (e.target.closest('button') || paused) return; paused = true; root.classList.add('paused'); clearTimeout(tId); tLeft = Math.max(tLeft - (Date.now() - tStart), 600); });
+		var resume = function (e) { if (!paused) return; paused = false; root.classList.remove('paused'); runTimer(tLeft, tok); };
+		bub.addEventListener('pointerup', resume); bub.addEventListener('pointerleave', resume);
+		document.addEventListener('keydown', onKey);
 		show(0);
 	}
 
@@ -132,7 +204,7 @@
 		var box = $q('#addnewstock > .container');
 		if (!box || box.querySelector('.ovt-help')) return;
 		if (!document.getElementById('ovt-css')) { var st = document.createElement('style'); st.id = 'ovt-css'; st.textContent = css; document.head.appendChild(st); }
-		var b = document.createElement('button'); b.type = 'button'; b.className = 'ovt-help'; b.title = 'شرح الشاشة'; b.textContent = '؟';
+		var b = document.createElement('button'); b.type = 'button'; b.className = 'ovt-help'; b.title = 'شرح الشاشة بتجربة حيّة'; b.textContent = '؟';
 		b.style.cssText = 'position:absolute;top:10px;left:12px;z-index:3;width:30px;height:30px';
 		b.addEventListener('click', start); box.style.position = 'relative'; box.appendChild(b);
 	}

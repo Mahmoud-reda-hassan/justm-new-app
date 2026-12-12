@@ -2018,7 +2018,7 @@ function jmLoadProducts(cb) {
 		cb(jmProdCache);
 	}).fail(function () { cb([]); });
 }
-function jmOpenProductSheet() {
+function jmOpenProductSheet(demoList) {
 	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
@@ -2088,7 +2088,7 @@ function jmOpenProductSheet() {
 	});
 	$('body').addClass('jm-pv-open').append($ov);
 	$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));
-	jmLoadProducts(function (arr) {
+	(demoList ? function (cb) { cb(demoList); } : jmLoadProducts)(function (arr) {
 		all = arr; var seen = {};
 		arr.forEach(function (p) { if (p.CAT_NAME && !seen[p.CAT_NAME]) { seen[p.CAT_NAME] = 1; $cat.append($('<option></option>').val(p.CAT_NAME).text(p.CAT_NAME)); } });
 		renderList();
