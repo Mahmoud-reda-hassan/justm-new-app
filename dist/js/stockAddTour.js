@@ -2,7 +2,7 @@
 (function () {
 	'use strict';
 	if (window.__saTour) return; window.__saTour = true;
-	var KEY = 'saAddTourDone_v1';
+	var KEY = 'saAddTourDone_v2';
 	var isMobile = function () { return window.matchMedia('(max-width: 991.98px)').matches; };
 	var done = function () { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
 	var setDone = function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
@@ -204,8 +204,8 @@
 		var box = $q('#addnewstock > .container');
 		if (!box || box.querySelector('.ovt-help')) return;
 		if (!document.getElementById('ovt-css')) { var st = document.createElement('style'); st.id = 'ovt-css'; st.textContent = css; document.head.appendChild(st); }
-		var b = document.createElement('button'); b.type = 'button'; b.className = 'ovt-help'; b.title = 'شرح الشاشة بتجربة حيّة'; b.textContent = '؟';
-		b.style.cssText = 'position:absolute;top:10px;left:12px;z-index:3;width:30px;height:30px';
+		var b = document.createElement('button'); b.type = 'button'; b.className = 'ovt-help'; b.title = 'شرح الشاشة بتجربة حيّة'; b.innerHTML = '<i class="fas fa-play-circle"></i> شرح الشاشة';
+		b.style.cssText = 'position:absolute;top:8px;left:10px;z-index:3;width:auto;height:32px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;color:#fff;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.5)';
 		b.addEventListener('click', start); box.style.position = 'relative'; box.appendChild(b);
 	}
 	var wasVisible = false;
