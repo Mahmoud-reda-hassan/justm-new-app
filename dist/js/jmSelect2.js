@@ -13,14 +13,14 @@ function jmSupplierSelect($el, onReady) {
 	}
 	// عرض فوري من نسخة محفوظة بالمتصفح، وتحديثها بالخلفية (بدون انتظار السيرفر)
 	var KEY = 'jmSupList', cached = null, fresh = false;
-	try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); fresh = (Date.now() - (+localStorage.getItem(KEY + 'T') || 0)) < 600000; } catch (e) {}
+	try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); fresh = !!sessionStorage.getItem(KEY + 'S'); } catch (e) {}
 	var conv = function (d) { return (Array.isArray(d) ? d : []).map(function (x) { return { id: x.id, text: x.name }; }); };
 	if (cached && cached.length) { init(cached, false); if (fresh) { return; } }
 	else { $el.prop('disabled', true).empty().append('<option>جاري تحميل الموردين...</option>'); }
 	var req = $.getJSON(urlApi, { CONTROL: 'supplierslist', query: '' });
 	req.done(function (d) {
 		var list = conv(d);
-		try { localStorage.setItem(KEY, JSON.stringify(list)); localStorage.setItem(KEY + 'T', Date.now()); } catch (e) {}
+		try { localStorage.setItem(KEY, JSON.stringify(list)); sessionStorage.setItem(KEY + 'S', '1'); } catch (e) {}
 		if (!cached || !cached.length) { init(list, false); return; }
 		if (JSON.stringify(list) !== JSON.stringify(cached)) {
 			var v = $el.val();
