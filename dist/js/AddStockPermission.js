@@ -1938,9 +1938,7 @@ function jmLoadProducts(cb) {
 	function done(list) { jmProdCache = list; var q = jmProdCacheReq; jmProdCacheReq = null; q.forEach(function (f) { f(jmProdCache); }); }
 	function pick(r) { return (r && r.PRODUCT) ? $.map(r.PRODUCT, function (p) { return p; }) : null; }
 	// نسخة خفيفة أسرع؛ وإن فشلت نرجع للأصلية
-	$.getJSON(urlApi, { CONTROL: 'ProductsPicker' }).done(function (r) {
-		var l = pick(r); if (l) { done(l); return; } full();
-	}).fail(full);
+	full();
 	function full() {
 		$.getJSON(urlApi, { CONTROL: 'ProductsData', start: 0 }).done(function (r) { done(pick(r) || []); }).fail(function () { jmProdCacheReq = null; cb([]); });
 	}
