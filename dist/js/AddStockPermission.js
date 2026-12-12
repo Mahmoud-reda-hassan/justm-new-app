@@ -2019,7 +2019,7 @@ function jmLoadProducts(cb) {
 	}).fail(function () { cb([]); });
 }
 function jmOpenProductSheet() {
-	var all = [], cur = null, picks = {}, cat = '';
+	var all = [], cur = null, picks = {}, cat = '', added = 0;
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
@@ -2077,7 +2077,12 @@ function jmOpenProductSheet() {
 		var vs = jmVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
 		vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
 		if (!sel.length) { try { Toast_fire(['w', 'حدد باركودًا واحدًا على الأقل']); } catch (e) {} return; }
-		jmAddRows(cur.PRO_NAME, sel); close();
+		var n = jmAddRows(cur.PRO_NAME, sel); added += n;
+		// الرجوع لاختيار منتج تاني (النافذة تفضل مفتوحة)
+		cur = null; picks = {}; renderVars(); renderList();
+		$ov.find('.jm-pv-bd').scrollTop(0);
+		$ov.find('.jm-pv-cl').text('تم (' + added + ' مضاف)').addClass('jm-pv-done');
+		try { Toast_fire(['s', 'تمت إضافة ' + n + ' صنف — اختر منتجًا آخر أو اضغط تم']); } catch (e) {}
 	});
 	$('body').addClass('jm-pv-open').append($ov);
 	$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));

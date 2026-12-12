@@ -400,3 +400,6 @@ body.jm-pv-open{ overflow:hidden; }
   .jm-pv-box{ max-width:880px; height:min(86vh,760px); border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(15,23,42,.35); }
   .jm-pv-bd .jm-ps-list{ grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+.jm-pv-cl.jm-pv-done{ background:var(--jm-grad,linear-gradient(135deg,#4f46e5,#7c3aed)); color:#fff; }
+.jm-pv{ z-index:2050; }
