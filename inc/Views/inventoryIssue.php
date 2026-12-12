@@ -1,6 +1,16 @@
 <?php 
   //اذن صرف مخزنى
 ?>
+<script>document.body.classList.add("jm-dt","jm-lite","jm-keep");</script>
+<div id="jmWiz" class="jm-wiz" dir="rtl">
+	<div class="jm-wiz-bar"><span class="jm-wiz-fill"></span></div>
+	<div class="jm-wiz-steps">
+		<span class="jm-ws on" data-s="1"><i>1</i>نوع الإذن</span>
+		<span class="jm-ws" data-s="2"><i>2</i>المخزن</span>
+		<span class="jm-ws" data-s="3"><i>3</i>الأمر</span>
+		<span class="jm-ws" data-s="4"><i>4</i>الصرف</span>
+	</div>
+</div>
 <div id="SelectOrderType" class="warehouse container my-5 form-section">
     <h4 class="text-center mb-4">أختار نوع أذن الصرف</h4>
     <div class="row">
@@ -69,7 +79,7 @@
 		    <div class="row">
 		        <div class="col-12 mt-0">
 		            <div class="form-group">
-		                <label for="textbox" class="mb-1 mt-0">سبب الهالك / ملاحظات (مطلوب)</label>
+		                <label for="textbox" class="mb-1 mt-0">سبب الهالك / ملاحظات <span style="color:#dc2626">*</span></label>
 		                <textarea id="textbox" class="form-control pb-0 pt-0 textbox required" rows="5" placeholder="اكتب ملاحظاتك هنا..."></textarea>
 		            </div>
 		        </div>
@@ -82,6 +92,7 @@
 				    <div class="row pb-2">
 				        <!-- حقل اختيار الصنف -->
 				        <div id="proName" class="col-md-4 col-12 p-1 zindexselect2">
+				            <button type="button" id="jmPickBtn" class="btn btn-block jm-pickbtn"><i class="fas fa-search"></i> اختيار المنتج (بحث واختيار الباركودات)</button>
 				            <select id="itemName" class="form-control itemName" placeholder="كود/اسم الصنف" oninput="focusNext('quantity')">
 				                <!-- إضافة خيارات -->
 				            </select>
@@ -111,7 +122,11 @@
 							});
 						});
 				</script>
-				<table id="dtbl" class="table table-hover table-bordered table-striped  text-nowarp  w-100 col-sm-12 p-0 m-0">
+				<div id="jmScrapBar" class="jm-recv-bar">
+					<div class="jm-recv-txt"><b id="jmScrapN">0</b> صنف · <b id="jmScrapQ">0</b> قطعة</div>
+				</div>
+				<div id="jmScrapEmpty" class="jm-add-empty"><i class="fas fa-trash-can"></i><b>لسه ما أضفتش أصناف</b><span>اضغط "اختيار المنتج"، حدد الباركودات، وبعدين اكتب كمية كل صنف هالك.</span></div>
+				<table id="dtbl" data-jm-mode="cards" data-jm-head="2,1" class="table table-hover w-100 p-0 m-0">
 				    <thead>
 				        <tr>
 				            <th>كود الصنف</th>
@@ -128,3 +143,4 @@
         </div>
 </div>
 	
+<script src="/dist/js/jmProductPicker.js?v=<?php echo is_file(__DIR__.'/../../dist/js/jmProductPicker.js') ? filemtime(__DIR__.'/../../dist/js/jmProductPicker.js') : 0; ?>"></script>

@@ -424,23 +424,23 @@ body.jm-pv-open{ overflow:hidden; }
 #dtbl_wrapper .dt-empty, #dtbl td.dt-empty, #dtbl .dataTables_empty{ display:none !important; }
 
 /* ---------- استلام مرتجعات أمر البيع (قائمة الأوامر) ---------- */
-#tableOrdersReturn .jm-oid{ font-weight:900; font-size:18px; }
-#tableOrdersReturn .jm-hs{ background:rgba(255,255,255,.22); color:#fff; border-radius:99px; padding:3px 12px; font-size:12.5px; font-weight:800; white-space:nowrap; }
-#tableOrdersReturn .jm-bd-w{ background:#fef3c7; color:#92400e; border-radius:99px; padding:2px 10px; font-size:11.5px; font-weight:800; margin-inline-start:8px; }
-#tableOrdersReturn .jm-rt{ display:flex; flex-direction:column; gap:5px; text-align:right; white-space:normal; }
-#tableOrdersReturn .jm-rt-nm{ font-weight:800; font-size:15px; color:#0f172a; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-#tableOrdersReturn .jm-rt-ph a{ color:#15803d; font-weight:800; direction:ltr; }
-#tableOrdersReturn .jm-rt-ln{ font-size:13px; color:#475569; }
-#tableOrdersReturn .jm-rt i{ color:#6366f1; margin-inline-end:4px; width:14px; text-align:center; }
+:is(#tableOrdersReturn,#table) .jm-oid{ font-weight:900; font-size:18px; }
+:is(#tableOrdersReturn,#table) .jm-hs{ background:rgba(255,255,255,.22); color:#fff; border-radius:99px; padding:3px 12px; font-size:12.5px; font-weight:800; white-space:nowrap; }
+:is(#tableOrdersReturn,#table) .jm-bd-w{ background:#fef3c7; color:#92400e; border-radius:99px; padding:2px 10px; font-size:11.5px; font-weight:800; margin-inline-start:8px; }
+:is(#tableOrdersReturn,#table) .jm-rt{ display:flex; flex-direction:column; gap:5px; text-align:right; white-space:normal; }
+:is(#tableOrdersReturn,#table) .jm-rt-nm{ font-weight:800; font-size:15px; color:#0f172a; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+:is(#tableOrdersReturn,#table) .jm-rt-ph a{ color:#15803d; font-weight:800; direction:ltr; }
+:is(#tableOrdersReturn,#table) .jm-rt-ln{ font-size:13px; color:#475569; }
+:is(#tableOrdersReturn,#table) .jm-rt i{ color:#6366f1; margin-inline-end:4px; width:14px; text-align:center; }
 /* أزرار الإجراءات (جدول داخلي من السيرفر): تتحول لصف أزرار */
-#tableOrdersReturn td.jm-act table, #tableOrdersReturn td.jm-act tbody, #tableOrdersReturn td.jm-act tr{ display:contents !important; }
-#tableOrdersReturn td.jm-act td{ display:block; flex:1 1 120px; padding:0 !important; background:transparent !important; border:0 !important; }
-#tableOrdersReturn td.jm-act td .btn{ width:100%; }
-#tableOrdersReturn td.jm-act td .btn a{ font-size:12.5px !important; font-weight:800; color:#334155; pointer-events:none; }
-#tableOrdersReturn td.jm-act .btn.disabled, #tableOrdersReturn td.jm-act .btn:disabled{ opacity:.45; }
-#tableOrdersReturn td.jm-act .btn:not(:has(> span))::after{ content:none !important; }
-#tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn{ background:linear-gradient(135deg,#16a34a,#15803d) !important; border:0 !important; }
-#tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn i, #tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn a{ color:#fff !important; }
+:is(#tableOrdersReturn,#table) td.jm-act table, :is(#tableOrdersReturn,#table) td.jm-act tbody, :is(#tableOrdersReturn,#table) td.jm-act tr{ display:contents !important; }
+:is(#tableOrdersReturn,#table) td.jm-act td{ display:block; flex:1 1 120px; padding:0 !important; background:transparent !important; border:0 !important; }
+:is(#tableOrdersReturn,#table) td.jm-act td .btn{ width:100%; }
+:is(#tableOrdersReturn,#table) td.jm-act td .btn a{ font-size:12.5px !important; font-weight:800; color:#334155; pointer-events:none; }
+:is(#tableOrdersReturn,#table) td.jm-act .btn.disabled, :is(#tableOrdersReturn,#table) td.jm-act .btn:disabled{ opacity:.45; }
+:is(#tableOrdersReturn,#table) td.jm-act .btn:not(:has(> span))::after{ content:none !important; }
+:is(#tableOrdersReturn,#table) td.jm-act td:has(:is(.returnProduct,.btnDelevered):not(.text-secondary)) .btn{ background:linear-gradient(135deg,#16a34a,#15803d) !important; border:0 !important; }
+:is(#tableOrdersReturn,#table) td.jm-act td:has(:is(.returnProduct,.btnDelevered):not(.text-secondary)) .btn i, :is(#tableOrdersReturn,#table) td.jm-act td:has(:is(.returnProduct,.btnDelevered):not(.text-secondary)) .btn a{ color:#fff !important; }
 
 /* ---------- نافذة استلام المرتجعات: كروت بدل الجدول ---------- */
 body.jm-dt .swal2-html-container h4.refhide, body.jm-dt .swal2-html-container .bg-danger.refhide{ background:linear-gradient(135deg,#ef4444,#dc2626) !important; color:#fff; border-radius:12px; padding:10px 14px; font-size:16px; font-weight:800; margin:0 0 10px !important; }
@@ -471,3 +471,24 @@ body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:n
 body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(1) .btn:nth-child(2)::after{ content:"− واحد"; }
 body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(2) .btn:nth-child(1)::after{ content:"استلام الكل"; }
 body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(2) .btn:nth-child(2)::after{ content:"صفر"; }
+
+/* ---------- إذن صرف الهوالك ---------- */
+#tblScrapPro #itemForm > .row > div:not(#proName){ display:none !important; }
+#tblScrapPro #itemForm #proName{ flex:0 0 100%; max-width:100%; }
+#tblScrapPro #itemForm #proName .select2-container, #tblScrapPro #itemForm #proName > select{ display:none !important; }
+#tblScrapPro > .container{ background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(15,23,42,.08); padding:12px; margin-bottom:12px; max-width:none; }
+#tblScrapPro > .container label{ font-weight:700; font-size:13px; color:#475569; }
+#tblScrapPro > .container .form-control{ border-radius:10px; border:1.5px solid #e2e8f0; }
+#tblScrapPro > .card{ border:0 !important; border-radius:16px; box-shadow:0 2px 10px rgba(15,23,42,.08); }
+#tblScrapPro #dtbl.jm-cards > tbody{ display:flex !important; flex-direction:column; gap:8px; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr{ display:grid !important; grid-template-columns:minmax(0,1fr) 110px 40px; grid-template-areas:"nm nm dl" "cd qt dl"; align-items:end; column-gap:8px; row-gap:4px; padding:8px 10px; border-radius:12px; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td{ display:block !important; padding:0 !important; border:0 !important; background:transparent !important; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(1){ grid-area:cd; align-self:center; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(2){ grid-area:nm; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(3){ grid-area:qt; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(4){ grid-area:dl; align-self:center; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(3)::before{ display:block !important; content:"الكمية"; font-size:10px; font-weight:700; color:var(--jm-muted); }
+#tblScrapPro #dtbl.jm-cards td.jm-act .btn{ width:34px !important; min-height:34px; height:34px !important; padding:0 !important; border-radius:10px !important; background:#fff1f2 !important; border:1px solid #fda4af !important; }
+#tblScrapPro #dtbl.jm-cards td.jm-act .btn > i{ color:#be123c !important; font-size:14px !important; }
+#tblScrapPro #dtbl.jm-cards td.jm-act .btn::after{ content:none !important; }
+#tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(4)::before, #tblScrapPro #dtbl.jm-cards > tbody > tr > td:nth-child(1)::before{ display:none !important; }
