@@ -41,9 +41,14 @@
 		var m = isMobile();
 		var S = [
 			{ sel: '#addnewstock > .container', icon: 'fa-truck-loading', t: 'بيانات الإذن', b: 'اختار <b>المورد</b> الأول (ده الحقل الوحيد المطلوب هنا). الرقم المرجعي والملاحظات اختيارية، تلاقيهم تحت "تفاصيل إضافية".' },
-			{ sel: '#jmMoreBtn', hand: '#jmMoreBtn', icon: 'fa-plus-circle', t: 'تفاصيل إضافية', b: 'الرقم المرجعي (رقم فاتورة المورد مثلًا) والملاحظات اختيارية. اضغط هنا لو عايز تكتبهم.' },
-			{ sel: '#jmPickBtn', hand: '#jmPickBtn', icon: 'fa-search', t: 'اختيار المنتج', b: 'اضغط هنا تفتح لك قايمة المنتجات بصورها. اختار الفئة أو ابحث بالاسم، وبعدين اضغط على المنتج.' },
-			{ sel: '#jmPickBtn', icon: 'fa-barcode', t: 'اختيار الباركودات', b: 'بعد اختيار المنتج بتظهر لك باركوداته (المقاس واللون). <b>حدد أكتر من باركود</b> مرة واحدة أو "تحديد الكل"، واضغط "إضافة المحدد". تقدر ترجع وتختار منتج تاني من غير ما تقفل النافذة، ولما تخلص اضغط "تم".' },
+			{ sel: '#addnewstock > .container', icon: 'fa-plus-circle', t: 'تفاصيل إضافية (اختياري)',
+				b: 'لو عايز تسجّل <b>الرقم المرجعي</b> (رقم فاتورة المورد مثلًا) أو <b>ملاحظات</b>، اضغط زر "تفاصيل إضافية" فيظهروا. لو مش محتاجهم سيبهم زي ما هما، الإذن بيتحفظ عادي.',
+				enter: function () { var f = $q('#addnewstock .jm-more-f'); if (f && !vis(f)) { var bt = $q('#jmMoreBtn'); if (bt) bt.click(); } },
+				leave: function () { var f = $q('#addnewstock .jm-more-f'); if (f && vis(f)) { var bt = $q('#jmMoreBtn'); if (bt) bt.click(); } } },
+			{ sel: '#jmPickBtn', hand: '#jmPickBtn', icon: 'fa-search', t: 'اختيار المنتج', b: 'اضغط هنا تفتح قايمة المنتجات بصورها. اختار الفئة أو ابحث بالاسم، وبعدين اضغط على المنتج.' },
+			{ sel: '#jmPickBtn', icon: 'fa-barcode', t: 'أكتر من باركود للمنتج', b: 'بعد اختيار المنتج بتظهر باركوداته (المقاس واللون). علّم على <b>اللي وصلك منهم</b> أو اضغط "تحديد الكل"، وبعدين "إضافة المحدد". كل باركود بيتحط في صف لوحده.' },
+			{ sel: '#jmPickBtn', icon: 'fa-layer-group', t: 'أكتر من منتج في نفس الإذن',
+				b: 'مش لازم تقفل النافذة. بعد "إضافة المحدد" بترجع لقايمة المنتجات وتختار منتج تاني:<div style="line-height:2.1;margin-top:6px"><span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">① اختار منتج</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">② حدد باركوداته</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">③ إضافة المحدد</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">④ منتج تاني؟ كرر</span> ← <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;margin:2px 0;font-weight:800;font-size:12.5px">⑤ تم</span></div>' },
 			{ sel: '#dtbl_wrapper, #dtbl', icon: 'fa-list-ol', t: 'الكميات والأسعار', b: 'كل باركود اتضاف بيظهر في صف. اكتب <b>الكمية</b> المستلمة، وعدّل <b>سعر الوحدة</b> لو مختلف. الإجمالي بيتحسب لوحده. وسلة الحذف تشيل الصنف.' },
 			{ sel: '#jmAddBar', icon: 'fa-calculator', t: 'ملخص الإذن', b: 'عدد الأصناف وعدد القطع وإجمالي القيمة، بيتحدثوا مع كل تعديل.' },
 			{ sel: '#btnSaveAddStock', icon: 'fa-save', t: 'الحفظ', b: 'لما تخلص اضغط <b>حفظ</b>. لازم كل صنف يكون له كمية، وأي صنف ناقص كميته بيتلون بالأصفر ونوصلك له.' }
