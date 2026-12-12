@@ -27,6 +27,8 @@
 	'#ovt .ovt-next.fin{background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 4px 10px rgba(22,163,74,.35)}' +
 	'#ovt .ovt-hand{position:absolute;font-size:30px;color:#4f46e5;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 5px rgba(0,0,0,.4));z-index:2;transition:top .45s ease,left .45s ease;animation:ovtTap 1s ease-in-out infinite;pointer-events:none;display:none}' +
 	'.ovt-help{margin-inline-start:auto;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-weight:800;line-height:1;cursor:pointer;animation:ovtHelp 2.2s ease-in-out 1s 2}' +
+	'#ovt .ovt-prog{height:4px;background:#e0e7ff;border-radius:99px;margin-top:10px;overflow:hidden}#ovt .ovt-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:99px;animation:ovtProg var(--d,3s) linear forwards}#ovt.paused .ovt-prog i{animation-play-state:paused}' +
+	'@keyframes ovtProg{to{width:100%}}' +
 	'@keyframes ovtFade{from{opacity:0}}@keyframes ovtPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.07)}}' +
 	'@keyframes ovtPopIn{from{opacity:0;transform:scale(.85) translateY(10px)}}@keyframes ovtSlide{from{opacity:0;transform:translateX(14px)}}' +
 	'@keyframes ovtTap{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-4px,-10px) scale(.92)}}' +
@@ -39,6 +41,7 @@
 		var m = isMobile();
 		var S = [
 			{ sel: '#addnewstock > .container', icon: 'fa-truck-loading', t: 'بيانات الإذن', b: 'اختار <b>المورد</b> الأول (ده الحقل الوحيد المطلوب هنا). الرقم المرجعي والملاحظات اختيارية، تلاقيهم تحت "تفاصيل إضافية".' },
+			{ sel: '#jmMoreBtn', hand: '#jmMoreBtn', icon: 'fa-plus-circle', t: 'تفاصيل إضافية', b: 'الرقم المرجعي (رقم فاتورة المورد مثلًا) والملاحظات اختيارية. اضغط هنا لو عايز تكتبهم.' },
 			{ sel: '#jmPickBtn', hand: '#jmPickBtn', icon: 'fa-search', t: 'اختيار المنتج', b: 'اضغط هنا تفتح لك قايمة المنتجات بصورها. اختار الفئة أو ابحث بالاسم، وبعدين اضغط على المنتج.' },
 			{ sel: '#jmPickBtn', icon: 'fa-barcode', t: 'اختيار الباركودات', b: 'بعد اختيار المنتج بتظهر لك باركوداته (المقاس واللون). <b>حدد أكتر من باركود</b> مرة واحدة أو "تحديد الكل"، واضغط "إضافة المحدد". تقدر ترجع وتختار منتج تاني من غير ما تقفل النافذة، ولما تخلص اضغط "تم".' },
 			{ sel: '#dtbl_wrapper, #dtbl', icon: 'fa-list-ol', t: 'الكميات والأسعار', b: 'كل باركود اتضاف بيظهر في صف. اكتب <b>الكمية</b> المستلمة، وعدّل <b>سعر الوحدة</b> لو مختلف. الإجمالي بيتحسب لوحده. وسلة الحذف تشيل الصنف.' },
@@ -55,7 +58,7 @@
 		root.innerHTML = '<div class="ovt-back"></div><div class="ovt-spot"></div><i class="fas fa-hand-pointer ovt-hand"></i><div class="ovt-bub"></div>';
 		document.body.appendChild(root);
 		var spot = root.querySelector('.ovt-spot'), bub = root.querySelector('.ovt-bub'), hand = root.querySelector('.ovt-hand');
-		var i = 0, timer = null;
+		var i = 0, timer = null, auto = null, dur = 3000, startedAt = 0, left = 0;
 
 		function place() {
 			var s = list[i], el = $q(s.sel); if (!el) return;
@@ -74,6 +77,12 @@
 			var h = s.hand && (document.querySelector('.DOV ' + s.hand) || document.querySelector(s.hand));
 			if (h && vis(h)) { var hr = h.getBoundingClientRect(); hand.style.display = 'block'; hand.style.top = (hr.top + hr.height / 2) + 'px'; hand.style.left = (hr.left + hr.width / 2 - 8) + 'px'; } else { hand.style.display = 'none'; }
 		}
+		function schedule(ms) {
+			clearTimeout(auto); startedAt = Date.now(); left = ms;
+			auto = setTimeout(function () { if (i >= list.length - 1) close(); else show(i + 1); }, ms);
+		}
+		function pause() { if (root.classList.contains('paused')) return; root.classList.add('paused'); clearTimeout(auto); left = Math.max(left - (Date.now() - startedAt), 600); }
+		function resume() { if (!root.classList.contains('paused')) return; root.classList.remove('paused'); schedule(left); }
 		function show(n, dir) {
 			var prev = list[i]; if (prev && prev.leave && n !== i) prev.leave();
 			i = n; var s = list[i], el = $q(s.sel);
@@ -86,12 +95,16 @@
 				'<div class="ovt-ft"><div class="ovt-dots">' + dots + '</div><div class="ovt-btns">' +
 				(last ? '' : '<button type="button" class="ovt-skip">تخطي</button>') + (i > 0 ? '<button type="button" class="ovt-prev">السابق</button>' : '') +
 				'<button type="button" class="ovt-next' + (last ? ' fin' : '') + '">' + (last ? '<i class="fas fa-check"></i> تمام، فهمت' : 'التالي') + '</button></div></div>';
+			// الانتقال التلقائي: من 2 إلى 5 ثواني حسب طول الشرح (اضغط على الفقاعة لإيقافه مؤقتًا)
+			var plain = (s.t + ' ' + s.b).replace(/<[^>]+>/g, ''); dur = Math.max(2000, Math.min(5000, 1500 + plain.length * 28)); left = dur;
+			bub.insertAdjacentHTML('beforeend', '<div class="ovt-prog" style="--d:' + dur + 'ms"><i></i></div>');
+			root.classList.remove('paused'); schedule(dur);
 			clearTimeout(timer);
 			setTimeout(place, 60); timer = setTimeout(place, 520); setTimeout(place, 1100); setTimeout(place, 1500);
 			if (s.enter) s.enter();
 		}
 		function close() {
-			var s = list[i]; if (s && s.leave) s.leave();
+			clearTimeout(auto); var s = list[i]; if (s && s.leave) s.leave();
 			setDone(); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey);
 			root.style.transition = 'opacity .25s'; root.style.opacity = 0; setTimeout(function () { root.remove(); }, 260);
 		}
@@ -102,6 +115,9 @@
 			else if (t.classList.contains('ovt-prev')) show(i - 1);
 			else if (t.classList.contains('ovt-skip')) close();
 		});
+		bub.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) pause(); });
+		bub.addEventListener('pointerup', function (e) { if (!e.target.closest('button')) resume(); });
+		bub.addEventListener('pointerleave', resume);
 		window.addEventListener('resize', place); window.addEventListener('scroll', place, true); document.addEventListener('keydown', onKey);
 		show(0);
 	}
