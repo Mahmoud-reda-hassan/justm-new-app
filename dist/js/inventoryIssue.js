@@ -1454,8 +1454,18 @@ $(document).ready(function () {
 		    paging: false,
 		    columns: [
 		        { data: "0", title: 'كود الصنف' },
-		        { data: "1", title: 'اسم الصنف', render: function (d, t, row) { return (t === 'display' && jmSupMode && jmSupManual && row && row.m) ? String(d).replace(/<\/div>\s*$/, '<div class="jm-prw"><label>سعر المرتجع</label><input type="number" inputmode="decimal" min="0" step="0.01" class="jm-in jm-pr" placeholder="0.00" value="' + (row.p > 0 ? row.p : '') + '"></div></div>') : d; } },
-		        { data: "2", title: 'الكمية', render: function (d, t, row) { return t === 'display' ? '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + (parseInt(d, 10) > 0 ? parseInt(d, 10) : '') + '">' : d; } },
+		        { data: "1", title: 'اسم الصنف' },
+		        { data: "2", title: 'الكمية', render: function (d, t, row) {
+		        	if (t !== 'display') return d;
+		        	var q = parseInt(d, 10) > 0 ? parseInt(d, 10) : '';
+		        	var inp = '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + q + '">';
+		        	if (!(jmSupMode && row && row.m)) return inp;
+		        	var pr = row.p > 0 ? Number(row.p).toFixed(2) : '—';
+		        	var tile = jmSupManual
+		        		? '<button type="button" class="jm-ptile jm-ptile-e" title="تعديل السعر"><small>سعر الشراء ✎</small><b>' + pr + '</b></button>'
+		        		: '<div class="jm-ptile"><small>سعر الإذن</small><b>' + pr + '</b></div>';
+		        	return '<div class="jm-qp">' + tile + '<div class="jm-step"><button type="button" class="jm-stp" data-d="-1">−</button>' + inp + '<button type="button" class="jm-stp" data-d="1">+</button></div></div>';
+		        } },
 		        { data: "3", title: 'حذف' }
 		    ],
 		    drawCallback: function () { try { jmScrapSummary(); } catch (e) {} },
@@ -1543,6 +1553,7 @@ function jmpAddScrapRows(name, list) {
 			'0': v.PRO_CODE,
 			'1': "<div class='text-nowrap text-left'><div class=''>" + jmpEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmpEsc(v.OPTIONS) + '</a>' : '') + (jmSupMode && jmSupAllow[v.PRO_CODE] ? '<div class="jm-maxhint">متاح للإرجاع: <b>' + jmSupAllow[v.PRO_CODE].max + '</b></div>' : '') + "</div>",
 			'2': 0,
+			'g': name,
 			'm': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].max : 0,
 			'p': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].price : 0,
 			'3': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
@@ -1580,7 +1591,7 @@ $(document).on('focus', '#dtbl .jm-in', function () { var el = this; setTimeout(
 var jmSupMode = false, jmSupAllow = {}, jmSupLoading = false, jmSupManual = false;
 function jmSupReset() {
 	if (!jmSupMode) return;
-	jmSupMode = false; jmSupAllow = {}; jmSupManual = false;
+	jmSupMode = false; jmSupAllow = {}; jmSupManual = false; $('#tblScrapPro').removeClass('jm-sup');
 	$('#jmPriceMode input[value=receipts]').prop('checked', true);
 	$('#jmSupRow').hide(); try { $('#jmSupSel').val(null).trigger('change'); } catch (e) {}
 	$('#jmNoteLbl').html('سبب الهالك / ملاحظات <span style="color:#dc2626">*</span>');
@@ -1592,7 +1603,7 @@ function jmSupReset() {
 function SupplierReturn() {
 	jmSupMode = true; jmSupAllow = {}; jmSupManual = false;
 	$('#jmPriceMode input[value=receipts]').prop('checked', true); $('#jmPMHint').text(JM_PM_HINT.receipts);
-	$('#tblScrapPro').show();
+	$('#tblScrapPro').addClass('jm-sup').show();
 	$('#jmSupRow').show();
 	$('#jmNoteLbl').text('ملاحظات (اختياري)');
 	$('#textbox').removeClass('required is-invalid').val('').attr('placeholder', 'مثال: بضاعة معيبة / زيادة عن الحاجة');
@@ -1628,14 +1639,39 @@ function jmSupLoad() {
 	}).fail(function () { Toast_fire(['e', 'تعذر تحميل منتجات المورد']); })
 	.always(function () { jmSupLoading = false; });
 }
-var JM_PM_HINT = { receipts: 'كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).', manual: 'اكتب سعر المرتجع لكل صنف. السعر المقترح هو آخر سعر شراء، وتقدر تغيّره.' };
+var JM_PM_HINT = { receipts: 'كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).', manual: 'اضغط على سعر أي صنف لتغييره (لهذا الباركود أو لكل باركودات الصنف). السعر المقترح هو آخر سعر شراء.' };
 $(document).on('change', '#jmPriceMode input', function () {
 	jmSupManual = this.value === 'manual'; $('#jmPMHint').text(JM_PM_HINT[this.value]);
 	try { $('#dtbl').DataTable().rows().invalidate().draw(false); } catch (e) {}
 });
-$(document).on('input change', '#dtbl .jm-pr', function () {
-	var t = $('#dtbl').DataTable(), d = t.row($(this).closest('tr')).data(); if (!d) return;
-	d['p'] = parseFloat(this.value) || 0; $(this).toggleClass('is-invalid', !(d['p'] > 0));
+// تعديل سعر الصنف: يفتح نافذة، ويطبَّق على الباركود الحالي أو كل باركودات نفس الصنف
+$(document).on('click', '#dtbl .jm-ptile-e', async function () {
+	var t = $('#dtbl').DataTable(), row = t.row($(this).closest('tr')), d = row.data(); if (!d) return;
+	var same = 0; t.rows().every(function () { if (this.data()['g'] === d['g']) same++; });
+	var r = await Swal.fire({
+		title: 'سعر المرتجع',
+		html: '<div style="text-align:right"><div style="font-weight:800;margin-bottom:8px">' + jmpEsc(d['g']) + ' <small style="color:#64748b">(' + jmpEsc(d['0']) + ')</small></div>' +
+			'<input id="jmNewPrice" type="number" inputmode="decimal" min="0" step="0.01" class="swal2-input" style="margin:0 0 10px;width:100%" value="' + (d['p'] > 0 ? d['p'] : '') + '" placeholder="السعر">' +
+			'<label style="display:block;margin:4px 0"><input type="radio" name="jmScope" value="one" checked> الباركود الحالي فقط</label>' +
+			'<label style="display:block;margin:4px 0"><input type="radio" name="jmScope" value="all"> كل باركودات هذا الصنف (' + same + ')</label></div>',
+		showCancelButton: true, confirmButtonText: 'تطبيق', cancelButtonText: 'إلغاء', focusConfirm: false,
+		didOpen: function () { var el = document.getElementById('jmNewPrice'); if (el) { el.focus(); el.select(); } },
+		preConfirm: function () {
+			var v = parseFloat(document.getElementById('jmNewPrice').value);
+			if (!(v > 0)) { Swal.showValidationMessage('اكتب سعراً أكبر من صفر'); return false; }
+			return { v: Math.round(v * 100) / 100, all: $('input[name=jmScope]:checked').val() === 'all' };
+		}
+	});
+	if (!r.isConfirmed) return;
+	t.rows().every(function () { var x = this.data(); if (x['g'] === d['g'] && (r.value.all || x['0'] === d['0'])) { x['p'] = r.value.v; } });
+	t.rows().invalidate().draw(false);
+});
+$(document).on('click', '#dtbl .jm-stp', function () {
+	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), d = t.row($tr).data(); if (!d) return;
+	var cur = parseInt(d['2'], 10) || 0, nx = cur + parseInt($(this).attr('data-d'), 10);
+	if (nx < 0) nx = 0;
+	if (d['m'] > 0 && nx > d['m']) { nx = d['m']; Toast_fire(['w', 'وصلت للحد الأقصى المتاح للإرجاع (' + d['m'] + ')']); }
+	d['2'] = nx; $tr.find('.jm-q').val(nx > 0 ? nx : ''); $tr.toggleClass('jm-r-short', !(nx > 0)); jmScrapSummary();
 });
 async function saveSupplierReturn() {
 	var sid = $('#jmSupSel').val();
@@ -1648,7 +1684,7 @@ async function saveSupplierReturn() {
 		if (jmSupManual) { var pr = parseFloat(d['p']); if (!(pr > 0)) { badPrice = true; return; } it.PRICE = pr; est += pr * q; }
 		items.push(it);
 	});
-	if (badPrice) { $('#dtbl .jm-pr').filter(function () { return !(parseFloat(this.value) > 0); }).addClass('is-invalid').first().trigger('focus'); Toast_fire(['e', 'اكتب سعر المرتجع لكل صنف']); return false; }
+	if (badPrice) { $('#dtbl tbody tr').each(function () { var x = t.row(this).data(); $(this).toggleClass('jm-r-short', !!x && !(parseFloat(x['p']) > 0)); }); Toast_fire(['e', 'حدد سعر المرتجع لكل صنف (اضغط على السعر)']); return false; }
 	if (bad) { jmMarkMissingQty(); Toast_fire(['e', 'تأكد من الكميات: أكبر من صفر ولا تتخطى المتاح للإرجاع']); return false; }
 	if (!items.length) { Swal.fire({ icon: 'warning', title: 'لا يوجد منتجات مسجلة', text: 'يرجى إضافة منتجات قبل الحفظ' }); return false; }
 	var qsum = 0; items.forEach(function (x) { qsum += x.QTY; });
