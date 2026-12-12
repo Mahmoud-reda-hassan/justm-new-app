@@ -814,6 +814,12 @@ class ordersList_BE {
                     }
                 } else if($request['CONTROL'] == "DirectSale"){
                     $globalwhere[] = "EXISTS_ID = 11";
+                    // فلتر الصرف: قيد التسليم (الافتراضي) / تم التسليم
+                    if (($request['jmFlt'] ?? '') === 'done') {
+                        $globalwhere[] = "ORDER_STATUS IN(3,4,6,7)";
+                    } else {
+                        $globalwhere[] = "ORDER_STATUS IN(0,1,2)";
+                    }
                 } else if($request['CONTROL'] == "SupportAfterSales"){
                     $globalwhere[] = "((ORDER_STATUS = 3 AND ORDER_SUCCESS = 1 ) OR (ORDER_STATUS = 4) OR (ORDER_STATUS = 5))";
                 } else if($request['CONTROL'] == "SupportOrders"){

@@ -206,17 +206,17 @@ function DirectSale(){
 	if ($.fn.DataTable.isDataTable('#table')) {
 		$('#table').DataTable().destroy();
 		$('#tableList .table-container #table').remove();
-		$('#tableList .table-container').append(`<table id="table" data-jm-shell="1" data-jm-mode="cards" data-jm-head="1,2" class="table table-hover w-100 p-0 m-0"></table>`);
+		$('#tableList .table-container').append(`<table id="table" data-jm-shell="1" data-jm-mode="cards" data-jm-head="1,2" data-jm-flt-noall="1" data-jm-flt-val="pending" data-jm-flt='[["pending","قيد التسليم"],["done","تم التسليم"]]' class="table table-hover w-100 p-0 m-0"></table>`);
 	}
+	$('#table').attr({'data-jm-shell':'1','data-jm-mode':'cards','data-jm-head':'1,2','data-jm-flt-noall':'1','data-jm-flt-val':'pending','data-jm-flt':'[["pending","قيد التسليم"],["done","تم التسليم"]]'});
 	table = $('#table').DataTable({
 	        autoWidth: false,
 	        ajax: {
 	        	url:`../../inc/controller/viewOrders.control.php`,
 	        	type:'POST',
-	        	data:{'CONTROL':'DirectSale',
-						'ptype':ptype,
-						'st':ost,
-						'url':'' 
+	        	data: function (d) {
+	        		d.CONTROL = 'DirectSale'; d.ptype = ptype; d.st = ost; d.url = '';
+	        		d.jmFlt = $('#table').attr('data-jm-flt-val') || 'pending';
 	        	}
 	        },
 	        processing: true,
