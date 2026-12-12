@@ -12,16 +12,15 @@ function jmSupplierSelect($el, onReady) {
 		if (onReady && !init.done) { init.done = 1; onReady(); }
 	}
 	// عرض فوري من نسخة محفوظة بالمتصفح، وتحديثها بالخلفية (بدون انتظار السيرفر)
-	var KEY = 'jmSupList', cached = null;
-	try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+	var KEY = 'jmSupList', cached = null, fresh = false;
+	try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); fresh = (Date.now() - (+localStorage.getItem(KEY + 'T') || 0)) < 600000; } catch (e) {}
 	var conv = function (d) { return (Array.isArray(d) ? d : []).map(function (x) { return { id: x.id, text: x.name }; }); };
-	if (cached && cached.length) { init(cached, false); }
+	if (cached && cached.length) { init(cached, false); if (fresh) { return; } }
 	else { $el.prop('disabled', true).empty().append('<option>جاري تحميل الموردين...</option>'); }
-	var req = window.jmSupFetch || $.getJSON(urlApi, { CONTROL: 'supplierslist', query: '' });
-	window.jmSupFetch = null;
+	var req = $.getJSON(urlApi, { CONTROL: 'supplierslist', query: '' });
 	req.done(function (d) {
 		var list = conv(d);
-		try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+		try { localStorage.setItem(KEY, JSON.stringify(list)); localStorage.setItem(KEY + 'T', Date.now()); } catch (e) {}
 		if (!cached || !cached.length) { init(list, false); return; }
 		if (JSON.stringify(list) !== JSON.stringify(cached)) {
 			var v = $el.val();
@@ -31,5 +30,3 @@ function jmSupplierSelect($el, onReady) {
 		}
 	}).fail(function () { if (!cached || !cached.length) { init([], true); } });
 }
-// بدء جلب الموردين عند تحميل الصفحة قبل فتح الشاشة
-try { if (typeof urlApi !== 'undefined') { window.jmSupFetch = $.getJSON(urlApi, { CONTROL: 'supplierslist', query: '' }); } } catch (e) {}

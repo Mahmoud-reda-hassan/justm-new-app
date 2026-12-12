@@ -2021,5 +2021,3 @@ function jmOpenProductSheet(demoList) {
 }
 $(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmOpenProductSheet(); });
 
-// تجهيز بيانات المنتجات في الخلفية حتى تفتح نافذة الاختيار فوراً
-setTimeout(function () { try { jmLoadProducts(function () {}); } catch (e) {} }, 1200);
