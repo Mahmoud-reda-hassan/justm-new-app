@@ -177,15 +177,15 @@
 	</div>-->
 	
 	<div id="ordersReturn" class="card ordersReturn form-section"  style="overflow-x:auto;display:none">
-		<div class="card-body p-4">
-			<table id="tableOrdersReturn" class="table table-hover table-bordered! table-striped text-nowrap w-100 col-sm-12 p-0 m-0">
+		<div class="card-body p-2">
+			<table id="tableOrdersReturn" data-jm-shell="1" data-jm-mode="cards" data-jm-head="1,2" class="table table-hover w-100 p-0 m-0">
 				<thead>
 					<tr>
-						<th>رقم الامر</th>
+						<th>رقم الأمر</th>
 						<th>الحالة</th>
-						<th>بيانات العميل</th>
-						<th>تواريخ</th>
-						<th>تعديل</th>
+						<th>العميل</th>
+						<th>التواريخ</th>
+						<th>الإجراءات</th>
 					</tr>
 				</thead>
 				<tbody>

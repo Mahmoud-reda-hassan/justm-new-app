@@ -1629,122 +1629,50 @@ try {
 	        data: {'CONTROL':'SalesReturn','ptype':1},
 	        type: 'POST'
 	    },
-	    autoWidth: true, // تعيين العرض التلقائي إلى false
-	    scrollX: true, // تمكين التمرير الأفقي
-	    scrollY: '600px', // تحديد ارتفاع الجدول
-	    scrollCollapse: true, // تمكين تقليص الجدول عند الحاجة
+	    autoWidth: false,
 	    processing: true,
 	    serverSide: true,
 	    columns: [
-	            { 
-	                data: 'subOid', 
-	                //title: 'الطلب',
-	                className: 'text-center text-nowrap',
+	            { // رقم الأمر (عنوان الكارت) + استبدال
+	                data: 'subOid',
+	                className: 'text-center',
 	                render: (data, type, row) => {
-	                    let badgcolor = " badge-light ";
-	                    badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	
-	                    let orderEx = row['EXCHANGE'] ? 
-	                        `<span class="text-danger badge badge-warning" style="position: absolute;top: 16px;right: -5px;">
-	                        استبدال للأمر: ${row['EXCHANGE_SUPID']}</span>` : "";
-	
+	                    if (type !== 'display') return data;
+	                    let ex = row['EXCHANGE'] ? `<span class="jm-bd jm-bd-w">استبدال للأمر ${row['EXCHANGE_SUPID']}</span>` : '';
+	                    return `<span class="jm-oid">${data}</span>${ex}`;
+	                }
+	            },
+	            { // الحالة
+	                data: 'STA_NAME',
+	                className: 'text-center',
+	                render: (data, type, row) => {
+	                    if (type !== 'display') return data;
+	                    return `<span class="jm-hs">${data}</span>`;
+	                }
+	            },
+	            { // العميل + ملخص المنتجات والموقع
+	                data: 'CLIENT_NAME',
+	                className: 'text-right',
+	                render: (data, type, row) => {
+	                    if (type !== 'display') return data;
 	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        <div class="text-primary"> ${row['subOid']}</div>
-	                        	${orderEx}
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-				            <div class="d-flex justify-content-between m-2">
-	                        	<div class="badge"><i class="fa-regular fa-user"></i> ${row['BUTTONS'][1]}</div>
-	                        </div>
-				            <hr class="mb-1 mt-1">
-				            <div class="d-flex justify-content-between m-2">
-	                        	<div class="badge"><i class="far fa-calendar-plus"></i> ${row['DATE_CREATED']}</div>
-	                        </div>
+	                    <div class="jm-rt">
+	                        <div class="jm-rt-nm"><i class="fas fa-user"></i> ${data} <span class="jm-rt-ph">${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</span></div>
+	                        <div class="jm-rt-ln"><i class="fas fa-shopping-cart"></i> ${row['PRODUCTS_COUNT']} منتج · ${row['PRO_QTY']} قطعة · ${row['PRICE']} ج</div>
+	                        <div class="jm-rt-ln"><i class="fa fa-map-location-dot"></i> ${row["GOV_NAME"]} - ${row["CI_NAME"]}${row['ZName'] ? ' · <i class="fas fa-truck-fast"></i> ' + row['ZName'] : ''}</div>
 	                    </div>`;
 	                }
 	            },
-	            { 
-	                data: 'STA_NAME', 
-	                //title: 'الحاله',
-	                className: 'text-center text-nowrap',
+	            { // التواريخ
+	                data: 'DELIVERY_DATE',
+	                className: 'text-right',
 	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
+	                    if (type !== 'display') return data;
 	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
-	                    	</div>
-	                    </div>`;
-	                }
-	            },
-	            { 
-	                data: 'CLIENT_NAME', 
-	               // title: 'العميل',
-	                className: 'text-left text-nowrap',
-	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
-	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-								<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-	                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge"><i class="fas fa-shopping-cart"></i> المنتجات ${row['PRODUCTS_COUNT']} | الكمية ${row['PRO_QTY']} | التكلفة ${row['PRICE']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2">
-	                            <div class="badge"><i class="fas fa-truck-fast"></i> ${row['ZName']}</div>
-	                            <div class="badge"><i class="fa fa-map-location-dot"></i><span class="text-primary"> ${row["GOV_NAME"]} - ${row["CI_NAME"]} </span></div>
-	                        </div>
-	                    </div>`;
-	                }
-	            },
-	            
-	            { 
-	                data: 'DELIVERY_DATE', 
-	               // title: 'تواريخ',
-	                className: 'text-center text-nowrap',
-	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
-	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-truck-fast"></i> ${data}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-right-from-bracket"></i> ${row['SHIPPING_DATE']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-handshake"></i> ${row['DELIVERED_DATE']}</div>
-	                        </div>
+	                    <div class="jm-rt">
+	                        <div class="jm-rt-ln"><i class="far fa-calendar-plus"></i> إنشاء: ${row['DATE_CREATED']}</div>
+	                        <div class="jm-rt-ln"><i class="fa-solid fa-right-from-bracket"></i> شحن: ${row['SHIPPING_DATE']}</div>
+	                        <div class="jm-rt-ln"><i class="fa-solid fa-handshake"></i> تسليم: ${row['DELIVERED_DATE']}</div>
 	                    </div>`;
 	                }
 	            },
@@ -1835,7 +1763,7 @@ try {
 	        ],
 		    columnDefs: [{
 	            targets: '_all',
-	            className: 'mdc-data-table__cell text-nowrap text-center'
+	            className: 'mdc-data-table__cell'
 	        }],
 	        headerCallback: function(thead, data, start, end, display) {
 	            $(thead).addClass('bg-secondary');

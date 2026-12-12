@@ -422,3 +422,52 @@ body.jm-pv-open{ overflow:hidden; }
 .jm-add-empty i{ font-size:34px; color:#818cf8; }
 .jm-add-empty b{ color:#3730a3; font-size:16px; }
 #dtbl_wrapper .dt-empty, #dtbl td.dt-empty, #dtbl .dataTables_empty{ display:none !important; }
+
+/* ---------- استلام مرتجعات أمر البيع (قائمة الأوامر) ---------- */
+#tableOrdersReturn .jm-oid{ font-weight:900; font-size:18px; }
+#tableOrdersReturn .jm-hs{ background:rgba(255,255,255,.22); color:#fff; border-radius:99px; padding:3px 12px; font-size:12.5px; font-weight:800; white-space:nowrap; }
+#tableOrdersReturn .jm-bd-w{ background:#fef3c7; color:#92400e; border-radius:99px; padding:2px 10px; font-size:11.5px; font-weight:800; margin-inline-start:8px; }
+#tableOrdersReturn .jm-rt{ display:flex; flex-direction:column; gap:5px; text-align:right; white-space:normal; }
+#tableOrdersReturn .jm-rt-nm{ font-weight:800; font-size:15px; color:#0f172a; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+#tableOrdersReturn .jm-rt-ph a{ color:#15803d; font-weight:800; direction:ltr; }
+#tableOrdersReturn .jm-rt-ln{ font-size:13px; color:#475569; }
+#tableOrdersReturn .jm-rt i{ color:#6366f1; margin-inline-end:4px; width:14px; text-align:center; }
+/* أزرار الإجراءات (جدول داخلي من السيرفر): تتحول لصف أزرار */
+#tableOrdersReturn td.jm-act table, #tableOrdersReturn td.jm-act tbody, #tableOrdersReturn td.jm-act tr{ display:contents !important; }
+#tableOrdersReturn td.jm-act td{ display:block; flex:1 1 120px; padding:0 !important; background:transparent !important; border:0 !important; }
+#tableOrdersReturn td.jm-act td .btn{ width:100%; }
+#tableOrdersReturn td.jm-act td .btn a{ font-size:12.5px !important; font-weight:800; color:#334155; pointer-events:none; }
+#tableOrdersReturn td.jm-act .btn.disabled, #tableOrdersReturn td.jm-act .btn:disabled{ opacity:.45; }
+#tableOrdersReturn td.jm-act .btn:not(:has(> span))::after{ content:none !important; }
+#tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn{ background:linear-gradient(135deg,#16a34a,#15803d) !important; border:0 !important; }
+#tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn i, #tableOrdersReturn td.jm-act td:has(.returnProduct:not(.text-secondary)) .btn a{ color:#fff !important; }
+
+/* ---------- نافذة استلام المرتجعات: كروت بدل الجدول ---------- */
+body.jm-dt .swal2-html-container h4.refhide, body.jm-dt .swal2-html-container .bg-danger.refhide{ background:linear-gradient(135deg,#ef4444,#dc2626) !important; color:#fff; border-radius:12px; padding:10px 14px; font-size:16px; font-weight:800; margin:0 0 10px !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex{ display:block !important; width:100% !important; font-size:14px !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex thead{ display:none !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex tbody{ display:flex !important; flex-direction:column; gap:10px; background:transparent !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex tbody tr{ display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; background:#fff !important; border:1.5px solid #e2e8f0; border-radius:14px; padding:10px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+body.jm-dt .swal2-html-container table.table-swel-ex tbody tr > td{ display:block !important; border:0 !important; padding:0 !important; background:transparent; width:auto !important; text-align:center; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.productname{ grid-column:1/-1; text-align:right !important; white-space:normal !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex .tdproName{ font-weight:800; font-size:15px; color:#0f172a; }
+body.jm-dt .swal2-html-container table.table-swel-ex .tdproOption{ color:#64748b !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.badge-gry10, body.jm-dt .swal2-html-container table.table-swel-ex td.ExdifQty, body.jm-dt .swal2-html-container table.table-swel-ex td.ExappQty{ border-radius:10px; padding:6px 4px !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.badge-gry10{ background:#f1f5f9 !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.ExdifQty{ background:#dcfce7 !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.ExappQty{ background:#fee2e2 !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.badge-gry10::before{ content:"المطلوب"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.ExdifQty::before{ content:"يبقى مع العميل"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td.ExappQty::before{ content:"مرتجع مستلم"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td[class]::before{ display:block; font-size:11px; font-weight:700; color:#64748b; }
+body.jm-dt .swal2-html-container table.table-swel-ex td h5{ margin:0; font-size:20px; font-weight:900; color:#0f172a; }
+body.jm-dt .swal2-html-container table.table-swel-ex tbody tr > td:last-child{ grid-column:1/-1; display:flex !important; gap:8px; justify-content:center; }
+body.jm-dt .swal2-html-container table.table-swel-ex .btn-group1{ display:flex; flex:1; gap:6px; margin:0 !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex .btn-group1 .btn{ flex:1; height:42px; border:1.5px solid #c7d2fe; background:#eef2ff; border-radius:11px; padding:0; }
+body.jm-dt .swal2-html-container table.table-swel-ex .btn-group1 .btn i{ font-size:16px; }
+body.jm-dt .swal2-html-container table.table-swel-ex .btn-group1 .btn{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; height:48px !important; }
+body.jm-dt .swal2-html-container table.table-swel-ex .btn-group1 .btn::after{ font-size:11px; font-weight:800; color:#3730a3; }
+body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(1) .btn:nth-child(1)::after{ content:"+ واحد"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(1) .btn:nth-child(2)::after{ content:"− واحد"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(2) .btn:nth-child(1)::after{ content:"استلام الكل"; }
+body.jm-dt .swal2-html-container table.table-swel-ex td:last-child .btn-group1:nth-child(2) .btn:nth-child(2)::after{ content:"صفر"; }
