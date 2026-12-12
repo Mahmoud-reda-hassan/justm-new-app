@@ -1,6 +1,6 @@
 const urlinv	= `../../inc/controller/inventory.control.php`,
-urlship = "../../inc/controller/shipment.control.php",
-inventoriesData =  sendRequestGET(`${urlApi}?CONTROL=getdropWarehouse`);
+urlship = "../../inc/controller/shipment.control.php";
+var jmStoresCache = {};
 var row,
 formCategory = false,
 formProduct = false,
@@ -14,6 +14,7 @@ async function getInventoryData(orderType) {
     const controller = new AbortController(); // لإنشاء كائن التحكم في الإلغاء
     const signal = controller.signal;
     orderType = orderType == 2 ? orderType : 1;
+    if (jmStoresCache[orderType]) { displayStores(jmStoresCache[orderType], 'SelectInventory'); return; }
     // تحديد المهلة الزمنية (5 ثوانٍ)
     const timeout = setTimeout(() => controller.abort(), 25000);
 
@@ -22,6 +23,7 @@ async function getInventoryData(orderType) {
         clearTimeout(timeout); // إيقاف المهلة إذا وصل الرد في الوقت المحدد
         if (!response.ok) throw new Error("خطأ في جلب البيانات");
         let stores = await response.json();
+        jmStoresCache[orderType] = stores;
         displayStores(stores, 'SelectInventory');
     } catch (error) {
         if (error.name === "AbortError") {
