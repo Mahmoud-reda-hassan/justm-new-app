@@ -1461,7 +1461,7 @@ $(document).ready(function () {
 		        	var inp = '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + q + '">';
 		        	if (!(jmSupMode && row && row.m)) return inp;
 		        	var pr = row.p > 0 ? Number(row.p).toFixed(2) : '—';
-		        	var tile = '<button type="button" class="jm-ptile jm-ptile-e' + (row.pc ? ' jm-pchg' : '') + '" title="تعديل السعر"><small>' + (row.pc ? 'سعر معدّل ✎' : 'سعر الشراء ✎') + '</small><b>' + pr + '</b></button>';
+		        	var tile = '<div class="jm-ptile"><small>آخر سعر شراء</small><b>' + pr + '</b></div>';
 		        	return '<div class="jm-qp">' + tile + '<div class="jm-step"><button type="button" class="jm-stp" data-d="-1">−</button>' + inp + '<button type="button" class="jm-stp" data-d="1">+</button></div></div>';
 		        } },
 		        { data: "3", title: 'حذف' }
@@ -1635,28 +1635,6 @@ function jmSupLoad() {
 	}).fail(function () { Toast_fire(['e', 'تعذر تحميل منتجات المورد']); })
 	.always(function () { jmSupLoading = false; });
 }
-// تعديل سعر الصنف: يفتح نافذة، ويطبَّق على الباركود الحالي أو كل باركودات نفس الصنف
-$(document).on('click', '#dtbl .jm-ptile-e', async function () {
-	var t = $('#dtbl').DataTable(), row = t.row($(this).closest('tr')), d = row.data(); if (!d) return;
-	var same = 0; t.rows().every(function () { if (this.data()['g'] === d['g']) same++; });
-	var r = await Swal.fire({
-		title: 'سعر المرتجع',
-		html: '<div style="text-align:right"><div style="font-weight:800;margin-bottom:8px">' + jmpEsc(d['g']) + ' <small style="color:#64748b">(' + jmpEsc(d['0']) + ')</small></div>' +
-			'<input id="jmNewPrice" type="number" inputmode="decimal" min="0" step="0.01" class="swal2-input" style="margin:0 0 10px;width:100%" value="' + (d['p'] > 0 ? d['p'] : '') + '" placeholder="السعر">' +
-			'<label style="display:block;margin:4px 0"><input type="radio" name="jmScope" value="one" checked> الباركود الحالي فقط</label>' +
-			'<label style="display:block;margin:4px 0"><input type="radio" name="jmScope" value="all"> كل باركودات هذا الصنف (' + same + ')</label></div>',
-		showCancelButton: true, confirmButtonText: 'تطبيق', cancelButtonText: 'إلغاء', focusConfirm: false,
-		didOpen: function () { var el = document.getElementById('jmNewPrice'); if (el) { el.focus(); el.select(); } },
-		preConfirm: function () {
-			var v = parseFloat(document.getElementById('jmNewPrice').value);
-			if (!(v > 0)) { Swal.showValidationMessage('اكتب سعراً أكبر من صفر'); return false; }
-			return { v: Math.round(v * 100) / 100, all: $('input[name=jmScope]:checked').val() === 'all' };
-		}
-	});
-	if (!r.isConfirmed) return;
-	t.rows().every(function () { var x = this.data(); if (x['g'] === d['g'] && (r.value.all || x['0'] === d['0'])) { x['p'] = r.value.v; x['pc'] = 1; } });
-	t.rows().invalidate().draw(false);
-});
 $(document).on('click', '#dtbl .jm-stp', function () {
 	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), d = t.row($tr).data(); if (!d) return;
 	var cur = parseInt(d['2'], 10) || 0, nx = cur + parseInt($(this).attr('data-d'), 10);
@@ -1667,18 +1645,17 @@ $(document).on('click', '#dtbl .jm-stp', function () {
 async function saveSupplierReturn() {
 	var sid = $('#jmSupSel').val();
 	if (!sid) { Toast_fire(['e', 'اختر المورد أولاً']); return false; }
-	var t = $('#dtbl').DataTable(), items = [], bad = false, chg = 0;
+	var t = $('#dtbl').DataTable(), items = [], bad = false;
 	t.rows().every(function () {
 		var d = this.data(), q = parseInt(d['2'], 10);
 		if (isNaN(q) || q <= 0 || (d['m'] > 0 && q > d['m'])) { bad = true; return; }
 		var it = { PRO_CODE: d['0'], QTY: q };
-		if (d['pc'] && d['p'] > 0) { it.PRICE = d['p']; chg++; }
 		items.push(it);
 	});
 	if (bad) { jmMarkMissingQty(); Toast_fire(['e', 'تأكد من الكميات: أكبر من صفر ولا تتخطى المتاح للإرجاع']); return false; }
 	if (!items.length) { Swal.fire({ icon: 'warning', title: 'لا يوجد منتجات مسجلة', text: 'يرجى إضافة منتجات قبل الحفظ' }); return false; }
 	var qsum = 0; items.forEach(function (x) { qsum += x.QTY; });
-	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + (chg ? ' (<b>' + chg + '</b> صنف بسعر عدّلته، والباقي بأسعار أذون الاستلام)' : ' بأسعار أذون الاستلام') + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
+	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + ' بأسعار أذون الاستلام' + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
 	if (!ok.isConfirmed) return false;
 	try {
 		let response = await sendRequest(urlinv, { CONTROL: 'setSupplierReturn', STO_ID: orderIssueStoId, SUPPLIER_ID: sid, COMMENT: $('#textbox').val(), PRODUCTS: items });

@@ -618,17 +618,11 @@ class inventory_BE {
 			if ($stoId <= 0) { throw new Exception("المخزن غير محدد."); }
 			if ($supplierId <= 0) { throw new Exception("اختر المورد أولاً."); }
 			if (!is_array($products) || !$products) { throw new Exception("لا توجد منتجات في الإذن."); }
-			$want = []; $manualPrice = [];
+			$want = [];
 			foreach ($products as $p) {
 				$code = trim((string)($p['PRO_CODE'] ?? '')); $q = (float)($p['QTY'] ?? 0);
 				if ($code === '' || $q <= 0 || floor($q) != $q) { throw new Exception("كمية غير صحيحة للمنتج $code."); }
 				$want[$code] = ($want[$code] ?? 0) + $q;
-				// سعر يحدده المستخدم (اختياري): لو غير موجود يُحاسب كل جزء بسعر أمر الشراء المصدر
-				if (isset($p['PRICE']) && $p['PRICE'] !== '') {
-					$pr = (float)$p['PRICE'];
-					if ($pr <= 0) { throw new Exception("سعر المرتجع للمنتج $code غير صحيح."); }
-					$manualPrice[$code] = round($pr, 2);
-				}
 			}
 			$this->conn->beginTransaction();
 			$this->conn->exec("SET innodb_lock_wait_timeout = 5");
@@ -668,7 +662,7 @@ class inventory_BE {
 					if ($rem <= 0) { continue; }
 					$take = min($rem, $left);
 					$byOrder[(int)$ln['ORDER_ID']][] = [
-						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => isset($manualPrice[$code]) ? $manualPrice[$code] : (float)$ln['PURCHASE_UNIT_PRICE'],
+						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => (float)$ln['PURCHASE_UNIT_PRICE'], // سعر أمر الشراء المصدر دائماً (لا تعديل للسعر)
 						'QTY_SUPPLIED' => (float)$ln['QTY_SUPPLIED'], 'QTY_RETURN' => $take, 'QTY' => $take
 					];
 					$left -= $take;
