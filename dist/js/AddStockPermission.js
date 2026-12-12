@@ -2064,23 +2064,26 @@ function jmOpenProductSheet() {
 	}
 	$q.on('input', function () { cur = null; picks = {}; renderVars(); renderList(); });
 	$cat.on('change', function () { cat = this.value; cur = null; picks = {}; renderVars(); renderList(); });
-	Swal.fire({
-		title: 'اختيار المنتج', html: $w[0], showCancelButton: true, confirmButtonText: 'إضافة المحدد', cancelButtonText: 'إغلاق', customClass: { popup: 'jm-ps-pop' },
-		didOpen: function () {
-			$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));
-			jmLoadProducts(function (arr) {
-				all = arr; var seen = {};
-				arr.forEach(function (p) { if (p.CAT_NAME && !seen[p.CAT_NAME]) { seen[p.CAT_NAME] = 1; $cat.append($('<option></option>').val(p.CAT_NAME).text(p.CAT_NAME)); } });
-				renderList();
-			});
-		},
-		preConfirm: function () {
-			if (!cur) { Swal.showValidationMessage('اختر منتجًا أولًا'); return false; }
-			var vs = jmVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
-			vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
-			if (!sel.length) { Swal.showValidationMessage('حدد باركودًا واحدًا على الأقل'); return false; }
-			return sel;
-		}
-	}).then(function (r) { if (r.isConfirmed) { jmAddRows(cur.PRO_NAME, r.value); } });
+	// نافذة مستقلة (بدون SweetAlert): شاشة كاملة على الموبايل وصندوق كبير على الكمبيوتر
+	var $ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة المحدد</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
+	$ov.find('.jm-pv-bd').append($w);
+	function close() { $('body').removeClass('jm-pv-open'); $ov.remove(); $(document).off('keydown.jmpv'); }
+	$ov.on('click', function (e) { if (e.target === this) close(); });
+	$ov.find('.jm-pv-x, .jm-pv-cl').on('click', close);
+	$(document).on('keydown.jmpv', function (e) { if (e.key === 'Escape') close(); });
+	$ov.find('.jm-pv-add').on('click', function () {
+		if (!cur) { try { Toast_fire(['w', 'اختر منتجًا أولًا']); } catch (e) {} return; }
+		var vs = jmVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
+		vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
+		if (!sel.length) { try { Toast_fire(['w', 'حدد باركودًا واحدًا على الأقل']); } catch (e) {} return; }
+		jmAddRows(cur.PRO_NAME, sel); close();
+	});
+	$('body').addClass('jm-pv-open').append($ov);
+	$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));
+	jmLoadProducts(function (arr) {
+		all = arr; var seen = {};
+		arr.forEach(function (p) { if (p.CAT_NAME && !seen[p.CAT_NAME]) { seen[p.CAT_NAME] = 1; $cat.append($('<option></option>').val(p.CAT_NAME).text(p.CAT_NAME)); } });
+		renderList();
+	});
 }
 $(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmOpenProductSheet(); });

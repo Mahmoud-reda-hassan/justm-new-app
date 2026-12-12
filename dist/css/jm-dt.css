@@ -381,3 +381,22 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-ps-empty{ list-style:none; color:#64748b; text-align:center; padding:12px; font-size:13px; }
 .jm-ps-vars{ max-height:40vh; overflow-y:auto; }
 .jm-ps-pop{ width:min(94vw,520px) !important; }
+
+/* ---------- نافذة اختيار المنتج المستقلة (بدون SweetAlert) ---------- */
+body.jm-pv-open{ overflow:hidden; }
+.jm-pv{ position:fixed; inset:0; z-index:2050; background:rgba(15,23,42,.55); display:flex; align-items:stretch; justify-content:center; }
+.jm-pv-box{ background:#f1f5f9; width:100%; display:flex; flex-direction:column; min-height:0; }
+.jm-pv-hd{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; color:#fff; background:var(--jm-grad,linear-gradient(135deg,#4f46e5,#7c3aed)); font-size:17px; }
+.jm-pv-x{ background:rgba(255,255,255,.2); border:0; color:#fff; width:36px; height:36px; border-radius:50%; font-size:24px; line-height:1; }
+.jm-pv-bd{ flex:1; min-height:0; overflow-y:auto; padding:12px; }
+.jm-pv-bd .jm-ps-list{ max-height:none; overflow:visible; }
+.jm-pv-bd .jm-ps-vars{ max-height:none; overflow:visible; }
+.jm-pv-bd .jm-ps-bar{ position:sticky; top:-12px; z-index:2; background:#f1f5f9; padding:12px 0 8px; margin:-12px 0 0; }
+.jm-pv-ft{ display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#fff; box-shadow:0 -3px 12px rgba(15,23,42,.12); }
+.jm-pv-add{ flex:2; height:48px; border:0; border-radius:14px; color:#fff; font-weight:800; font-size:15px; background:linear-gradient(135deg,#16a34a,#15803d); }
+.jm-pv-cl{ flex:1; height:48px; border:0; border-radius:14px; font-weight:800; font-size:15px; background:#e2e8f0; color:#334155; }
+@media (min-width:768px){
+  .jm-pv{ align-items:center; padding:24px; }
+  .jm-pv-box{ max-width:880px; height:min(86vh,760px); border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(15,23,42,.35); }
+  .jm-pv-bd .jm-ps-list{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
