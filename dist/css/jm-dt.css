@@ -550,3 +550,6 @@ tr.jm-r-short .jm-rs-sel{ border-color:#ef4444; }
 #tblScrapPro.jm-sup .jm-step .jm-q{ flex:1; min-width:0; border:0 !important; border-radius:0 !important; text-align:center; height:44px !important; font-size:17px; font-weight:800; box-shadow:none; }
 #tblScrapPro.jm-sup button.jm-ptile-e.jm-pchg{ background:#fef9c3; border-color:#facc15; }
 #tblScrapPro.jm-sup button.jm-ptile-e.jm-pchg b{ color:#854d0e; }
+
+/* التنبيه السريع (toast) لا يعتم الصفحة: الخلفية الداكنة للنوافذ فقط */
+body:is(.jm-dt,.jm-ui).swal2-toast-shown .swal2-container, body:is(.jm-dt,.jm-ui).swal2-toast-shown .swal2-container.swal2-backdrop-show{ background:transparent !important; }
