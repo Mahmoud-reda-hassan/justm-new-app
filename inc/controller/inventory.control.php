@@ -204,7 +204,7 @@ if($http_RQM === "GET") {
 			case 'setSupplierReturn':
 				try{
 					http_response_code(200);
-					echo json_encode($backEnd->supplierReturnSave($_POST['STO_ID'] ?? 0, $_POST['SUPPLIER_ID'] ?? 0, $_POST['COMMENT'] ?? '', $_POST['PRODUCTS'] ?? [], ($_POST['PRICE_MODE'] ?? '') === 'manual' ? 'manual' : 'receipts'));
+					echo json_encode($backEnd->supplierReturnSave($_POST['STO_ID'] ?? 0, $_POST['SUPPLIER_ID'] ?? 0, $_POST['COMMENT'] ?? '', $_POST['PRODUCTS'] ?? []));
 				}catch (Exception $e) {
 	                http_response_code(500);
 	                echo json_encode(['error' => $e->getMessage()]);

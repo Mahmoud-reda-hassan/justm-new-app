@@ -611,22 +611,22 @@ class inventory_BE {
 	 * الكمية تُخصم من أوامر شراء المورد الأحدث أولاً، وكل أمر مصدر ينشأ له مرتجعه بنفس سعر شرائه،
 	 * فتبقى التسويات والقيود كما هي في صرف مرتجع أمر الشراء.
 	 */
-	public function supplierReturnSave($stoId, $supplierId, $comment, $products, $priceMode = 'receipts') {
+	public function supplierReturnSave($stoId, $supplierId, $comment, $products) {
 		$stoId = (int)$stoId; $supplierId = (int)$supplierId;
 		$branchId = $_SESSION['BRANCH_ID']; $userActionId = $_SESSION['USER_ID'];
 		try {
 			if ($stoId <= 0) { throw new Exception("المخزن غير محدد."); }
 			if ($supplierId <= 0) { throw new Exception("اختر المورد أولاً."); }
 			if (!is_array($products) || !$products) { throw new Exception("لا توجد منتجات في الإذن."); }
-			$manual = ($priceMode === 'manual');
 			$want = []; $manualPrice = [];
 			foreach ($products as $p) {
 				$code = trim((string)($p['PRO_CODE'] ?? '')); $q = (float)($p['QTY'] ?? 0);
 				if ($code === '' || $q <= 0 || floor($q) != $q) { throw new Exception("كمية غير صحيحة للمنتج $code."); }
 				$want[$code] = ($want[$code] ?? 0) + $q;
-				if ($manual) {
-					$pr = (float)($p['PRICE'] ?? 0);
-					if ($pr <= 0) { throw new Exception("حدد سعر المرتجع للمنتج $code."); }
+				// سعر يحدده المستخدم (اختياري): لو غير موجود يُحاسب كل جزء بسعر أمر الشراء المصدر
+				if (isset($p['PRICE']) && $p['PRICE'] !== '') {
+					$pr = (float)$p['PRICE'];
+					if ($pr <= 0) { throw new Exception("سعر المرتجع للمنتج $code غير صحيح."); }
 					$manualPrice[$code] = round($pr, 2);
 				}
 			}
@@ -668,7 +668,7 @@ class inventory_BE {
 					if ($rem <= 0) { continue; }
 					$take = min($rem, $left);
 					$byOrder[(int)$ln['ORDER_ID']][] = [
-						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => $manual ? $manualPrice[$code] : (float)$ln['PURCHASE_UNIT_PRICE'],
+						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => isset($manualPrice[$code]) ? $manualPrice[$code] : (float)$ln['PURCHASE_UNIT_PRICE'],
 						'QTY_SUPPLIED' => (float)$ln['QTY_SUPPLIED'], 'QTY_RETURN' => $take, 'QTY' => $take
 					];
 					$left -= $take;
@@ -679,7 +679,7 @@ class inventory_BE {
 			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
 			$acc = new AccountingEvents($this->conn);
 			$note = trim((string)$comment) !== '' ? trim((string)$comment) : 'مرتجع للمورد';
-			$grand = 0.0; $docs = 0;
+			$grand = 0.0; $docs = 0; $srcOrders = [];
 			foreach ($byOrder as $orderId => $prods) {
 				$total = 0.0;
 				foreach ($prods as $pr) { $total += $pr['PURCHASE_UNIT_PRICE'] * $pr['QTY']; }
@@ -690,10 +690,10 @@ class inventory_BE {
 				if (!$this->finance->Add_invoice($retId, 'PURCHASES', $total, 0, 0, 0)) { throw new Exception("لم يتم تأكيد حفظ فاتورة المرتجع."); }
 				$this->InventoryManager->processInventory('refundpurchises', [$retId], $userActionId, $branchId, null, $stoId);
 				$acc->supplierReturn((int)$retId, $supplierId, $stoId, (float)$total);
-				$grand += $total; $docs++;
+				$grand += $total; $docs++; $srcOrders[] = $orderId;
 			}
 			$this->conn->commit();
-			return ['success', 'تم الحفظ', 'تم صرف المرتجع للمورد بقيمة ' . number_format($grand, 2) . ' (على ' . $docs . ' أمر شراء)', []];
+			return ['success', 'تم الحفظ', 'تم صرف المرتجع للمورد بقيمة ' . number_format($grand, 2) . ' (على أمر/أوامر الشراء رقم: ' . implode('، ', $srcOrders) . ')', []];
 		} catch (PDOException $e) {
 			if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
 			return ['error', 'خطأ', 'حدث خطأ أثناء تنفيذ عملية الحفظ: ' . $e->getMessage(), []];

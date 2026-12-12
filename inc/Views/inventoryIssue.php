@@ -84,12 +84,7 @@
 		                <small class="text-muted">المنتجات المتاحة هي اللي اتورّدت من المورد ده بس، وبكمية لا تتخطى اللي لسه في المخزن.</small>
 		            </div>
 		            <div class="form-group">
-		                <label class="mb-1 mt-0">سعر المرتجع</label>
-		                <div class="jm-cond" id="jmPriceMode">
-		                    <label class="jm-cond-g"><input type="radio" name="jmPM" value="receipts" checked><span>حسب أذون الاستلام</span></label>
-		                    <label class="jm-cond-d jm-pm-m"><input type="radio" name="jmPM" value="manual"><span>أحدد السعر بنفسي</span></label>
-		                </div>
-		                <small class="text-muted" id="jmPMHint">كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).</small>
+		                <small class="text-muted" id="jmPMHint">اضغط على سعر أي صنف لتغييره (لهذا الباركود أو لكل باركودات الصنف). لو سبته زي ما هو، كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).</small>
 		            </div>
 		        </div>
 		        <div class="col-12 mt-0">

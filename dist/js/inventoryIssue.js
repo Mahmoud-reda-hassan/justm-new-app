@@ -1461,9 +1461,7 @@ $(document).ready(function () {
 		        	var inp = '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + q + '">';
 		        	if (!(jmSupMode && row && row.m)) return inp;
 		        	var pr = row.p > 0 ? Number(row.p).toFixed(2) : '—';
-		        	var tile = jmSupManual
-		        		? '<button type="button" class="jm-ptile jm-ptile-e" title="تعديل السعر"><small>سعر الشراء ✎</small><b>' + pr + '</b></button>'
-		        		: '<div class="jm-ptile"><small>سعر الإذن</small><b>' + pr + '</b></div>';
+		        	var tile = '<button type="button" class="jm-ptile jm-ptile-e' + (row.pc ? ' jm-pchg' : '') + '" title="تعديل السعر"><small>' + (row.pc ? 'سعر معدّل ✎' : 'سعر الشراء ✎') + '</small><b>' + pr + '</b></button>';
 		        	return '<div class="jm-qp">' + tile + '<div class="jm-step"><button type="button" class="jm-stp" data-d="-1">−</button>' + inp + '<button type="button" class="jm-stp" data-d="1">+</button></div></div>';
 		        } },
 		        { data: "3", title: 'حذف' }
@@ -1588,11 +1586,10 @@ $(document).on('keydown', '#dtbl .jm-q', function (e) {
 });
 $(document).on('focus', '#dtbl .jm-in', function () { var el = this; setTimeout(function () { try { el.select(); } catch (e) {} }, 0); });
 //=================== صرف مرتجع لمورد (على نفس شاشة الهالك) ===================
-var jmSupMode = false, jmSupAllow = {}, jmSupLoading = false, jmSupManual = false;
+var jmSupMode = false, jmSupAllow = {}, jmSupLoading = false;
 function jmSupReset() {
 	if (!jmSupMode) return;
-	jmSupMode = false; jmSupAllow = {}; jmSupManual = false; $('#tblScrapPro').removeClass('jm-sup');
-	$('#jmPriceMode input[value=receipts]').prop('checked', true);
+	jmSupMode = false; jmSupAllow = {}; $('#tblScrapPro').removeClass('jm-sup');
 	$('#jmSupRow').hide(); try { $('#jmSupSel').val(null).trigger('change'); } catch (e) {}
 	$('#jmNoteLbl').html('سبب الهالك / ملاحظات <span style="color:#dc2626">*</span>');
 	$('#textbox').addClass('required').attr('placeholder', 'اكتب ملاحظاتك هنا...');
@@ -1601,8 +1598,7 @@ function jmSupReset() {
 	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
 }
 function SupplierReturn() {
-	jmSupMode = true; jmSupAllow = {}; jmSupManual = false;
-	$('#jmPriceMode input[value=receipts]').prop('checked', true); $('#jmPMHint').text(JM_PM_HINT.receipts);
+	jmSupMode = true; jmSupAllow = {}; 
 	$('#tblScrapPro').addClass('jm-sup').show();
 	$('#jmSupRow').show();
 	$('#jmNoteLbl').text('ملاحظات (اختياري)');
@@ -1639,11 +1635,6 @@ function jmSupLoad() {
 	}).fail(function () { Toast_fire(['e', 'تعذر تحميل منتجات المورد']); })
 	.always(function () { jmSupLoading = false; });
 }
-var JM_PM_HINT = { receipts: 'كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).', manual: 'اضغط على سعر أي صنف لتغييره (لهذا الباركود أو لكل باركودات الصنف). السعر المقترح هو آخر سعر شراء.' };
-$(document).on('change', '#jmPriceMode input', function () {
-	jmSupManual = this.value === 'manual'; $('#jmPMHint').text(JM_PM_HINT[this.value]);
-	try { $('#dtbl').DataTable().rows().invalidate().draw(false); } catch (e) {}
-});
 // تعديل سعر الصنف: يفتح نافذة، ويطبَّق على الباركود الحالي أو كل باركودات نفس الصنف
 $(document).on('click', '#dtbl .jm-ptile-e', async function () {
 	var t = $('#dtbl').DataTable(), row = t.row($(this).closest('tr')), d = row.data(); if (!d) return;
@@ -1663,7 +1654,7 @@ $(document).on('click', '#dtbl .jm-ptile-e', async function () {
 		}
 	});
 	if (!r.isConfirmed) return;
-	t.rows().every(function () { var x = this.data(); if (x['g'] === d['g'] && (r.value.all || x['0'] === d['0'])) { x['p'] = r.value.v; } });
+	t.rows().every(function () { var x = this.data(); if (x['g'] === d['g'] && (r.value.all || x['0'] === d['0'])) { x['p'] = r.value.v; x['pc'] = 1; } });
 	t.rows().invalidate().draw(false);
 });
 $(document).on('click', '#dtbl .jm-stp', function () {
@@ -1676,22 +1667,21 @@ $(document).on('click', '#dtbl .jm-stp', function () {
 async function saveSupplierReturn() {
 	var sid = $('#jmSupSel').val();
 	if (!sid) { Toast_fire(['e', 'اختر المورد أولاً']); return false; }
-	var t = $('#dtbl').DataTable(), items = [], bad = false, badPrice = false, est = 0;
+	var t = $('#dtbl').DataTable(), items = [], bad = false, chg = 0;
 	t.rows().every(function () {
 		var d = this.data(), q = parseInt(d['2'], 10);
 		if (isNaN(q) || q <= 0 || (d['m'] > 0 && q > d['m'])) { bad = true; return; }
 		var it = { PRO_CODE: d['0'], QTY: q };
-		if (jmSupManual) { var pr = parseFloat(d['p']); if (!(pr > 0)) { badPrice = true; return; } it.PRICE = pr; est += pr * q; }
+		if (d['pc'] && d['p'] > 0) { it.PRICE = d['p']; chg++; }
 		items.push(it);
 	});
-	if (badPrice) { $('#dtbl tbody tr').each(function () { var x = t.row(this).data(); $(this).toggleClass('jm-r-short', !!x && !(parseFloat(x['p']) > 0)); }); Toast_fire(['e', 'حدد سعر المرتجع لكل صنف (اضغط على السعر)']); return false; }
 	if (bad) { jmMarkMissingQty(); Toast_fire(['e', 'تأكد من الكميات: أكبر من صفر ولا تتخطى المتاح للإرجاع']); return false; }
 	if (!items.length) { Swal.fire({ icon: 'warning', title: 'لا يوجد منتجات مسجلة', text: 'يرجى إضافة منتجات قبل الحفظ' }); return false; }
 	var qsum = 0; items.forEach(function (x) { qsum += x.QTY; });
-	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + (jmSupManual ? ' بقيمة <b>' + est.toFixed(2) + '</b> (السعر اللي حددته)' : ' بأسعار أذون الاستلام') + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
+	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + (chg ? ' (<b>' + chg + '</b> صنف بسعر عدّلته، والباقي بأسعار أذون الاستلام)' : ' بأسعار أذون الاستلام') + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
 	if (!ok.isConfirmed) return false;
 	try {
-		let response = await sendRequest(urlinv, { CONTROL: 'setSupplierReturn', PRICE_MODE: jmSupManual ? 'manual' : 'receipts', STO_ID: orderIssueStoId, SUPPLIER_ID: sid, COMMENT: $('#textbox').val(), PRODUCTS: items });
+		let response = await sendRequest(urlinv, { CONTROL: 'setSupplierReturn', STO_ID: orderIssueStoId, SUPPLIER_ID: sid, COMMENT: $('#textbox').val(), PRODUCTS: items });
 		responseMsg(response);
 		if (response[0] === 'success') { jmSupLoad(); $('#textbox').val(''); }
 	} catch (error) {
