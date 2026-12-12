@@ -28,6 +28,8 @@ function jmpLoadProducts(cb) {
 function jmPickerOpen(opts) {
 	opts = opts || {}; var demoList = opts.demo || null;
 	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
+	// opts.allow: {PRO_CODE: ...} تحصر الباركودات المتاحة (مثل مرتجع المورد)، opts.varNote(v) نص صغير يظهر بدل السعر
+	function vsOf(p) { var v = jmpVariantsOf({ product: { CODES: p.CODES } }); return opts.allow ? v.filter(function (x) { return opts.allow[x.PRO_CODE]; }) : v; }
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
@@ -38,13 +40,13 @@ function jmPickerOpen(opts) {
 	$w.append($bar, $list, $vars);
 	function renderVars() {
 		$vars.empty(); if (!cur) return;
-		var vs = jmpVariantsOf({ product: { CODES: cur.CODES } });
+		var vs = vsOf(cur);
 		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
 		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
 		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
 		$vars.append($all);
 		vs.forEach(function (v, i) {
-			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmpEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmpEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmpEsc(v.PURCHASE_PRICE || 0) + '</span></label>');
+			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmpEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmpEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + (opts.varNote ? jmpEsc(opts.varNote(v)) : jmpEsc(v.PURCHASE_PRICE || 0)) + '</span></label>');
 			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; });
 			$vars.append($r);
 		});
@@ -68,7 +70,7 @@ function jmPickerOpen(opts) {
 	}
 	function jmItemHtml(p, change) {
 		var pr = (p.MINPRICE == null || p.MINPRICE === '') ? '' : (p.MINPRICE === p.MAXPRICE ? jmpEsc(p.MINPRICE) : jmpEsc(p.MINPRICE) + ' - ' + jmpEsc(p.MAXPRICE)) + ' ج.م';
-		var nc = p.CODES ? Object.keys(p.CODES).length : 0;
+		var nc = opts.allow ? vsOf(p).length : (p.CODES ? Object.keys(p.CODES).length : 0);
 		return '<div class="jm-sh-img"><img src="' + jmpEsc(p.PRO_IMG_LINK || JMP_NOIMG) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=JMP_NOIMG">' + (nc > 1 ? '<span class="jm-sh-n">' + nc + ' باركود</span>' : '') + '</div>' +
 			'<div class="jm-sh-b"><b>' + jmpEsc(p.PRO_NAME) + '</b><small>' + jmpEsc(p.CAT_NAME || '') + '</small>' + (pr ? '<span class="jm-sh-pr">' + pr + '</span>' : '') + (change ? '<span class="jm-ps-chg">✎ تغيير</span>' : '') + '</div>';
 	}
@@ -84,7 +86,7 @@ function jmPickerOpen(opts) {
 	$(document).on('keydown.jmpv', function (e) { if (e.key === 'Escape') close(); });
 	$ov.find('.jm-pv-add').on('click', function () {
 		if (!cur) { try { Toast_fire(['w', 'اختر منتجًا أولًا']); } catch (e) {} return; }
-		var vs = jmpVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
+		var vs = vsOf(cur), sel = [];
 		vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
 		if (!sel.length) { try { Toast_fire(['w', 'حدد باركودًا واحدًا على الأقل']); } catch (e) {} return; }
 		var n = (opts.onAdd ? opts.onAdd(cur.PRO_NAME, sel) : 0) || 0; added += n;
@@ -97,9 +99,10 @@ function jmPickerOpen(opts) {
 	$('body').addClass('jm-pv-open').append($ov);
 	$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));
 	(demoList ? function (cb) { cb(demoList); } : jmpLoadProducts)(function (arr) {
-		all = arr; var seen = {};
+		all = opts.allow ? arr.filter(function (p) { return vsOf(p).length; }) : arr; arr = all; var seen = {};
 		arr.forEach(function (p) { if (p.CAT_NAME && !seen[p.CAT_NAME]) { seen[p.CAT_NAME] = 1; $cat.append($('<option></option>').val(p.CAT_NAME).text(p.CAT_NAME)); } });
 		renderList();
+		if (opts.allow && !all.length) { $list.empty().append($('<li class="jm-ps-empty"></li>').text('لا توجد منتجات متاحة للإرجاع لهذا المورد في هذا المخزن')); }
 	});
 }
 

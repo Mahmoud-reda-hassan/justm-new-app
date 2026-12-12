@@ -76,8 +76,9 @@ function displayStores(stores,elementID) {
 			// return orders list
 			DirectSale();
 		}else if(orderIssueType == 1){
-			// return Purchase List and add Return Purchase Order
-			ReturnPurchase();
+			// صرف مرتجع لمورد: نفس شاشة الهالك لكن باختيار المورد ومنتجاته المستلمة منه
+			$('#tableList').hide();
+			SupplierReturn();
 		}
 	})
 }
@@ -100,6 +101,7 @@ function btnBack () {
 	}else if($('#tblScrapPro').is(':visible')){
 		$('#SelectInventory').show();
 		$('#tblScrapPro').hide();
+		if (jmSupMode) { jmSupReset(); }
 	}
 }
 // عرض منتجات الارجاع فى الجدول
@@ -174,7 +176,7 @@ async function addReturnPurchase(d) {
 	 }
 // اذن صرف هالك
 function ScrapInvintory(){
-	
+	jmSupReset();
 	$('#btnSave').show()
 	$('.btn-app-pade #btnSave').attr('onclick',`saveScrap()`);
 	
@@ -1452,8 +1454,8 @@ $(document).ready(function () {
 		    paging: false,
 		    columns: [
 		        { data: "0", title: 'كود الصنف' },
-		        { data: "1", title: 'اسم الصنف' },
-		        { data: "2", title: 'الكمية', render: function (d, t) { return t === 'display' ? '<input type="number" inputmode="numeric" min="0" step="1" class="jm-in jm-q" placeholder="0" value="' + (parseInt(d, 10) > 0 ? parseInt(d, 10) : '') + '">' : d; } },
+		        { data: "1", title: 'اسم الصنف', render: function (d, t, row) { return (t === 'display' && jmSupMode && jmSupManual && row && row.m) ? String(d).replace(/<\/div>\s*$/, '<div class="jm-prw"><label>سعر المرتجع</label><input type="number" inputmode="decimal" min="0" step="0.01" class="jm-in jm-pr" placeholder="0.00" value="' + (row.p > 0 ? row.p : '') + '"></div></div>') : d; } },
+		        { data: "2", title: 'الكمية', render: function (d, t, row) { return t === 'display' ? '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + (parseInt(d, 10) > 0 ? parseInt(d, 10) : '') + '">' : d; } },
 		        { data: "3", title: 'حذف' }
 		    ],
 		    drawCallback: function () { try { jmScrapSummary(); } catch (e) {} },
@@ -1539,8 +1541,10 @@ function jmpAddScrapRows(name, list) {
 		if (have[String(v.PRO_CODE)]) { dup++; return; }
 		t.row.add({
 			'0': v.PRO_CODE,
-			'1': "<div class='text-nowrap text-left'><div class=''>" + jmpEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmpEsc(v.OPTIONS) + '</a>' : '') + "</div>",
+			'1': "<div class='text-nowrap text-left'><div class=''>" + jmpEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmpEsc(v.OPTIONS) + '</a>' : '') + (jmSupMode && jmSupAllow[v.PRO_CODE] ? '<div class="jm-maxhint">متاح للإرجاع: <b>' + jmSupAllow[v.PRO_CODE].max + '</b></div>' : '') + "</div>",
 			'2': 0,
+			'm': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].max : 0,
+			'p': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].price : 0,
 			'3': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
 		}); added++;
 	});
@@ -1549,16 +1553,115 @@ function jmpAddScrapRows(name, list) {
 	setTimeout(function () { var $q = $('#dtbl .jm-q').filter(function () { return !this.value; }).first(); if ($q.length && !$('.jm-pv').length) $q.trigger('focus'); }, 200);
 	return added;
 }
-$(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmPickerOpen({ onAdd: jmpAddScrapRows }); });
+$(document).on('click', '#jmPickBtn', function (e) {
+	e.preventDefault();
+	if (jmSupMode) {
+		if (!$('#jmSupSel').val()) { Toast_fire(['w', 'اختر المورد أولاً']); return; }
+		if (jmSupLoading) { Toast_fire(['i', 'جاري تحميل منتجات المورد...']); return; }
+		jmPickerOpen({ onAdd: jmpAddScrapRows, allow: jmSupAllow, varNote: function (v) { var a = jmSupAllow[v.PRO_CODE]; return a ? 'متاح ' + a.max : ''; } });
+		return;
+	}
+	jmPickerOpen({ onAdd: jmpAddScrapRows });
+});
 $(document).on('input change', '#dtbl .jm-q', function () {
 	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), row = t.row($tr), d = row.data(); if (!d) return;
-	d['2'] = parseInt(this.value, 10) || 0; $tr.toggleClass('jm-r-short', !(d['2'] > 0)); jmScrapSummary();
+	d['2'] = parseInt(this.value, 10) || 0;
+	var over = jmSupMode && d['m'] > 0 && d['2'] > d['m'];
+	$tr.toggleClass('jm-r-short', !(d['2'] > 0) || over);
+	if (over) { Toast_fire(['w', 'الكمية أكبر من المتاح للإرجاع (' + d['m'] + ')']); }
+	jmScrapSummary();
 });
 $(document).on('keydown', '#dtbl .jm-q', function (e) {
 	if (e.key !== 'Enter') return; e.preventDefault();
 	var $all = $('#dtbl .jm-q'), $n = $all.eq($all.index(this) + 1); if ($n.length) $n.trigger('focus'); else $(this).trigger('blur');
 });
 $(document).on('focus', '#dtbl .jm-in', function () { var el = this; setTimeout(function () { try { el.select(); } catch (e) {} }, 0); });
+//=================== صرف مرتجع لمورد (على نفس شاشة الهالك) ===================
+var jmSupMode = false, jmSupAllow = {}, jmSupLoading = false, jmSupManual = false;
+function jmSupReset() {
+	if (!jmSupMode) return;
+	jmSupMode = false; jmSupAllow = {}; jmSupManual = false;
+	$('#jmPriceMode input[value=receipts]').prop('checked', true);
+	$('#jmSupRow').hide(); try { $('#jmSupSel').val(null).trigger('change'); } catch (e) {}
+	$('#jmNoteLbl').html('سبب الهالك / ملاحظات <span style="color:#dc2626">*</span>');
+	$('#textbox').addClass('required').attr('placeholder', 'اكتب ملاحظاتك هنا...');
+	$('#jmScrapEmpty b').text('لسه ما أضفتش أصناف');
+	$('.btn-app-pade #btnSave').attr('onclick', 'saveScrap()');
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+}
+function SupplierReturn() {
+	jmSupMode = true; jmSupAllow = {}; jmSupManual = false;
+	$('#jmPriceMode input[value=receipts]').prop('checked', true); $('#jmPMHint').text(JM_PM_HINT.receipts);
+	$('#tblScrapPro').show();
+	$('#jmSupRow').show();
+	$('#jmNoteLbl').text('ملاحظات (اختياري)');
+	$('#textbox').removeClass('required is-invalid').val('').attr('placeholder', 'مثال: بضاعة معيبة / زيادة عن الحاجة');
+	$('#jmScrapEmpty b').text('اختر المورد ثم أضف الأصناف');
+	$('#btnSave').show();
+	$('.btn-app-pade #btnSave').attr('onclick', 'saveSupplierReturn()');
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+	var $s = $('#jmSupSel');
+	if (!$s.data('select2')) {
+		$s.select2({
+			placeholder: 'اختر المورد', allowClear: true, language: 'ar', width: '100%', dir: 'rtl',
+			ajax: {
+				url: urlApi + '?CONTROL=supplierslist', method: 'GET', dataType: 'json', delay: 250,
+				data: function (p) { return { query: p.term }; },
+				processResults: function (d) { return { results: d.map(function (x) { return { id: x.id, text: x.name }; }) }; },
+				cache: true
+			}
+		});
+		$s.on('change', function () { jmSupLoad(); });
+	} else { $s.val(null).trigger('change'); }
+}
+function jmSupLoad() {
+	var sid = $('#jmSupSel').val();
+	jmSupAllow = {};
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+	if (!sid) return;
+	jmSupLoading = true;
+	$.getJSON(urlinv, { CONTROL: 'supplierReturnable', SUPPLIER_ID: sid, STO_ID: orderIssueStoId }).done(function (r) {
+		jmSupAllow = (r && !Array.isArray(r)) ? r : {};
+		var n = Object.keys(jmSupAllow).length;
+		if (!n) { Toast_fire(['w', 'لا توجد منتجات متاحة للإرجاع لهذا المورد في هذا المخزن']); }
+		else { Toast_fire(['s', n + ' باركود متاح للإرجاع']); }
+	}).fail(function () { Toast_fire(['e', 'تعذر تحميل منتجات المورد']); })
+	.always(function () { jmSupLoading = false; });
+}
+var JM_PM_HINT = { receipts: 'كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).', manual: 'اكتب سعر المرتجع لكل صنف. السعر المقترح هو آخر سعر شراء، وتقدر تغيّره.' };
+$(document).on('change', '#jmPriceMode input', function () {
+	jmSupManual = this.value === 'manual'; $('#jmPMHint').text(JM_PM_HINT[this.value]);
+	try { $('#dtbl').DataTable().rows().invalidate().draw(false); } catch (e) {}
+});
+$(document).on('input change', '#dtbl .jm-pr', function () {
+	var t = $('#dtbl').DataTable(), d = t.row($(this).closest('tr')).data(); if (!d) return;
+	d['p'] = parseFloat(this.value) || 0; $(this).toggleClass('is-invalid', !(d['p'] > 0));
+});
+async function saveSupplierReturn() {
+	var sid = $('#jmSupSel').val();
+	if (!sid) { Toast_fire(['e', 'اختر المورد أولاً']); return false; }
+	var t = $('#dtbl').DataTable(), items = [], bad = false, badPrice = false, est = 0;
+	t.rows().every(function () {
+		var d = this.data(), q = parseInt(d['2'], 10);
+		if (isNaN(q) || q <= 0 || (d['m'] > 0 && q > d['m'])) { bad = true; return; }
+		var it = { PRO_CODE: d['0'], QTY: q };
+		if (jmSupManual) { var pr = parseFloat(d['p']); if (!(pr > 0)) { badPrice = true; return; } it.PRICE = pr; est += pr * q; }
+		items.push(it);
+	});
+	if (badPrice) { $('#dtbl .jm-pr').filter(function () { return !(parseFloat(this.value) > 0); }).addClass('is-invalid').first().trigger('focus'); Toast_fire(['e', 'اكتب سعر المرتجع لكل صنف']); return false; }
+	if (bad) { jmMarkMissingQty(); Toast_fire(['e', 'تأكد من الكميات: أكبر من صفر ولا تتخطى المتاح للإرجاع']); return false; }
+	if (!items.length) { Swal.fire({ icon: 'warning', title: 'لا يوجد منتجات مسجلة', text: 'يرجى إضافة منتجات قبل الحفظ' }); return false; }
+	var qsum = 0; items.forEach(function (x) { qsum += x.QTY; });
+	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + (jmSupManual ? ' بقيمة <b>' + est.toFixed(2) + '</b> (السعر اللي حددته)' : ' بأسعار أذون الاستلام') + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
+	if (!ok.isConfirmed) return false;
+	try {
+		let response = await sendRequest(urlinv, { CONTROL: 'setSupplierReturn', PRICE_MODE: jmSupManual ? 'manual' : 'receipts', STO_ID: orderIssueStoId, SUPPLIER_ID: sid, COMMENT: $('#textbox').val(), PRODUCTS: items });
+		responseMsg(response);
+		if (response[0] === 'success') { jmSupLoad(); $('#textbox').val(''); }
+	} catch (error) {
+		Swal.fire({ icon: 'error', title: 'خطأ في الاتصال', text: 'حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة لاحقًا.' });
+	}
+}
 // شريط الخطوات
 setInterval(function () {
 	var s = 1;

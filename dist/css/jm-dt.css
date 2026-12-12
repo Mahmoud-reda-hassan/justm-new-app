@@ -521,3 +521,16 @@ tr.jm-r-short .jm-rs-sel{ border-color:#ef4444; }
 /* صرف لحساب أمر بيع: نخفي الأزرار المعطّلة (التي لا وظيفة لها) ونبقي الفعّال فقط */
 #tableList #table td.jm-act td:has(> .disble), #tableList #table td.jm-act td:has(> button[disabled]), #tableList #table td.jm-act td:has(> a.disabled){ display:none !important; }
 #tableList #table td.jm-act td:has(> .btn:not(.disble):not([disabled])) .btn{ width:100%; }
+
+/* مرتجع المورد: تلميح المتاح للإرجاع */
+.jm-maxhint{ margin-top:3px; font-size:12px; color:#64748b; }
+.jm-maxhint b{ color:#4f46e5; }
+.jm-prw{ margin-top:6px; display:flex; align-items:center; gap:8px; }
+.jm-prw label{ margin:0; font-size:12px; color:#64748b; font-weight:700; white-space:nowrap; }
+.jm-prw .jm-pr{ max-width:130px; height:38px; }
+#jmPriceMode{ display:flex; gap:8px; margin-bottom:4px; }
+#jmPriceMode label{ flex:1; margin:0; cursor:pointer; }
+#jmPriceMode .jm-pm-m input:checked + span{ background:#e0e7ff; border-color:#4f46e5; color:#3730a3; }
+#dtbl .jm-prw{ display:block !important; margin-top:6px; }
+#dtbl .jm-prw label{ display:block; margin:0 0 2px; font-size:12px; color:#64748b; font-weight:700; }
+#dtbl .jm-prw .jm-pr{ display:block; width:100% !important; max-width:none !important; height:40px; }

@@ -543,6 +543,166 @@ class inventory_BE {
 		}
 	}
 		
+	/**
+	 * المنتجات المتاحة للمرتجع لمورد معيّن: من واقع المستلم منه (أوامر الشراء) ناقص ما سبق إرجاعه،
+	 * بحيث لا تتخطى الكمية رصيد المنتج الفعلي في المخزن المختار.
+	 * @return array [PRO_CODE => ['received','returned','remaining','stock','max']]
+	 */
+	public function supplierReturnable($supplierId, $stoId) {
+		$supplierId = (int)$supplierId; $stoId = (int)$stoId;
+		if ($supplierId <= 0 || $stoId <= 0) { return []; }
+		$st = $this->conn->prepare("
+			SELECT pp.PRO_CODE,
+				SUM(pp.QTY_SUPPLIED) AS RECEIVED,
+				SUM(COALESCE(r.RET,0)) AS RETURNED,
+				SUM(GREATEST(pp.QTY_SUPPLIED - COALESCE(r.RET,0), 0)) AS REMAINING
+			FROM purchases_orders po
+			JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+			LEFT JOIN (
+				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+				FROM purchases_return_orders pro
+				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				GROUP BY pro.REFERANC, prp.PRO_CODE
+			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+			WHERE po.SUPPLIER_ID = ? AND pp.QTY_SUPPLIED > 0
+			GROUP BY pp.PRO_CODE
+			HAVING REMAINING > 0
+		");
+		$st->execute([$supplierId]);
+		$rows = $st->fetchAll(PDO::FETCH_ASSOC);
+		if (!$rows) { return []; }
+		$codes = array_column($rows, 'PRO_CODE');
+		$ph = implode(',', array_fill(0, count($codes), '?'));
+		$sq = $this->conn->prepare("SELECT PRO_CODE, STO_QTY FROM stores_product WHERE STO_ID = ? AND PRO_CODE IN ($ph)");
+		$sq->execute(array_merge([$stoId], $codes));
+		$stock = [];
+		foreach ($sq->fetchAll(PDO::FETCH_ASSOC) as $x) { $stock[$x['PRO_CODE']] = (float)$x['STO_QTY']; }
+		// آخر سعر شراء (من أحدث أمر شراء لسه فيه كمية قابلة للإرجاع) كسعر مقترح
+		$pq = $this->conn->prepare("
+			SELECT pp.PRO_CODE, pp.PURCHASE_UNIT_PRICE
+			FROM purchases_orders po
+			JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+			LEFT JOIN (
+				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+				FROM purchases_return_orders pro
+				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				GROUP BY pro.REFERANC, prp.PRO_CODE
+			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+			WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED - COALESCE(r.RET,0) > 0
+			ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
+		");
+		$pq->execute(array_merge([$supplierId], $codes));
+		$price = [];
+		foreach ($pq->fetchAll(PDO::FETCH_ASSOC) as $x) { if (!isset($price[$x['PRO_CODE']])) { $price[$x['PRO_CODE']] = (float)$x['PURCHASE_UNIT_PRICE']; } }
+		$out = [];
+		foreach ($rows as $r) {
+			$c = $r['PRO_CODE'];
+			$have = $stock[$c] ?? 0;
+			$rem = (float)$r['REMAINING'];
+			$max = floor(min($rem, $have));
+			if ($max <= 0) { continue; }
+			$out[$c] = ['received' => (float)$r['RECEIVED'], 'returned' => (float)$r['RETURNED'], 'remaining' => $rem, 'stock' => $have, 'max' => $max, 'price' => $price[$c] ?? 0];
+		}
+		return $out;
+	}
+
+	/**
+	 * صرف مرتجع لمورد (إذن واحد على مستوى المورد).
+	 * الكمية تُخصم من أوامر شراء المورد الأحدث أولاً، وكل أمر مصدر ينشأ له مرتجعه بنفس سعر شرائه،
+	 * فتبقى التسويات والقيود كما هي في صرف مرتجع أمر الشراء.
+	 */
+	public function supplierReturnSave($stoId, $supplierId, $comment, $products, $priceMode = 'receipts') {
+		$stoId = (int)$stoId; $supplierId = (int)$supplierId;
+		$branchId = $_SESSION['BRANCH_ID']; $userActionId = $_SESSION['USER_ID'];
+		try {
+			if ($stoId <= 0) { throw new Exception("المخزن غير محدد."); }
+			if ($supplierId <= 0) { throw new Exception("اختر المورد أولاً."); }
+			if (!is_array($products) || !$products) { throw new Exception("لا توجد منتجات في الإذن."); }
+			$manual = ($priceMode === 'manual');
+			$want = []; $manualPrice = [];
+			foreach ($products as $p) {
+				$code = trim((string)($p['PRO_CODE'] ?? '')); $q = (float)($p['QTY'] ?? 0);
+				if ($code === '' || $q <= 0 || floor($q) != $q) { throw new Exception("كمية غير صحيحة للمنتج $code."); }
+				$want[$code] = ($want[$code] ?? 0) + $q;
+				if ($manual) {
+					$pr = (float)($p['PRICE'] ?? 0);
+					if ($pr <= 0) { throw new Exception("حدد سعر المرتجع للمنتج $code."); }
+					$manualPrice[$code] = round($pr, 2);
+				}
+			}
+			$this->conn->beginTransaction();
+			$this->conn->exec("SET innodb_lock_wait_timeout = 5");
+			// قفل أوامر المورد لمنع مرتجعين متزامنين على نفس الكميات
+			$lk = $this->conn->prepare("SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ? FOR UPDATE");
+			$lk->execute([$supplierId]);
+			$codes = array_keys($want);
+			$ph = implode(',', array_fill(0, count($codes), '?'));
+			$sk = $this->conn->prepare("SELECT PRO_CODE, STO_QTY FROM stores_product WHERE STO_ID = ? AND PRO_CODE IN ($ph) FOR UPDATE");
+			$sk->execute(array_merge([$stoId], $codes));
+			$stock = [];
+			foreach ($sk->fetchAll(PDO::FETCH_ASSOC) as $x) { $stock[$x['PRO_CODE']] = (float)$x['STO_QTY']; }
+
+			$st = $this->conn->prepare("
+				SELECT pp.ORDER_ID, pp.PRO_CODE, pp.PURCHASE_UNIT_PRICE, pp.QTY_SUPPLIED, COALESCE(r.RET,0) AS RET
+				FROM purchases_orders po
+				JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+				LEFT JOIN (
+					SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+					FROM purchases_return_orders pro
+					JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+					GROUP BY pro.REFERANC, prp.PRO_CODE
+				) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+				WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED > 0
+				ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
+			");
+			$st->execute(array_merge([$supplierId], $codes));
+			$lines = $st->fetchAll(PDO::FETCH_ASSOC);
+
+			$byOrder = []; // ORDER_ID => [products]
+			foreach ($want as $code => $need) {
+				if ($need > ($stock[$code] ?? 0)) { throw new Exception("الكمية المطلوبة للمنتج $code ($need) أكبر من المتاح في المخزن (" . ($stock[$code] ?? 0) . ")."); }
+				$left = $need;
+				foreach ($lines as $ln) {
+					if ($ln['PRO_CODE'] !== $code || $left <= 0) { continue; }
+					$rem = (float)$ln['QTY_SUPPLIED'] - (float)$ln['RET'];
+					if ($rem <= 0) { continue; }
+					$take = min($rem, $left);
+					$byOrder[(int)$ln['ORDER_ID']][] = [
+						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => $manual ? $manualPrice[$code] : (float)$ln['PURCHASE_UNIT_PRICE'],
+						'QTY_SUPPLIED' => (float)$ln['QTY_SUPPLIED'], 'QTY_RETURN' => $take, 'QTY' => $take
+					];
+					$left -= $take;
+				}
+				if ($left > 0) { throw new Exception("الكمية المطلوبة للمنتج $code أكبر من المستلم من هذا المورد ناقص ما سبق إرجاعه."); }
+			}
+
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			$acc = new AccountingEvents($this->conn);
+			$note = trim((string)$comment) !== '' ? trim((string)$comment) : 'مرتجع للمورد';
+			$grand = 0.0; $docs = 0;
+			foreach ($byOrder as $orderId => $prods) {
+				$total = 0.0;
+				foreach ($prods as $pr) { $total += $pr['PURCHASE_UNIT_PRICE'] * $pr['QTY']; }
+				$total = round($total, 2);
+				if ($total <= 0) { throw new Exception("لا يمكن حفظ المرتجع: سعر الشراء صفر في أمر الشراء رقم $orderId."); }
+				$retId = $this->purchase->returnPurchaseOrder($supplierId, $orderId, $total, 0, 'DEFERRED', $note, $prods, true);
+				if (!$retId) { throw new Exception("لم يتم تأكيد حفظ مرتجع أمر الشراء رقم $orderId."); }
+				if (!$this->finance->Add_invoice($retId, 'PURCHASES', $total, 0, 0, 0)) { throw new Exception("لم يتم تأكيد حفظ فاتورة المرتجع."); }
+				$this->InventoryManager->processInventory('refundpurchises', [$retId], $userActionId, $branchId, null, $stoId);
+				$acc->supplierReturn((int)$retId, $supplierId, $stoId, (float)$total);
+				$grand += $total; $docs++;
+			}
+			$this->conn->commit();
+			return ['success', 'تم الحفظ', 'تم صرف المرتجع للمورد بقيمة ' . number_format($grand, 2) . ' (على ' . $docs . ' أمر شراء)', []];
+		} catch (PDOException $e) {
+			if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
+			return ['error', 'خطأ', 'حدث خطأ أثناء تنفيذ عملية الحفظ: ' . $e->getMessage(), []];
+		} catch (Exception $e) {
+			if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
+			return ['error', 'خطأ', 'حدث خطأ: ' . $e->getMessage(), []];
+		}
+	}
+
 	public function SuppliedStock($orderid, $note, $supplierId, $products) {
 		
 		$branch_id 	 = $_SESSION["BRANCH_ID"];

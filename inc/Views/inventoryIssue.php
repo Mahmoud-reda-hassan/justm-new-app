@@ -77,9 +77,24 @@
 <div id="tblScrapPro" class="form-section" style ="display:none">
         <div class="container">
 		    <div class="row">
+		        <div id="jmSupRow" class="col-12 mt-0" style="display:none">
+		            <div class="form-group">
+		                <label for="jmSupSel" class="mb-1 mt-0">المورد <span style="color:#dc2626">*</span></label>
+		                <select id="jmSupSel" class="form-control" style="width:100%"></select>
+		                <small class="text-muted">المنتجات المتاحة هي اللي اتورّدت من المورد ده بس، وبكمية لا تتخطى اللي لسه في المخزن.</small>
+		            </div>
+		            <div class="form-group">
+		                <label class="mb-1 mt-0">سعر المرتجع</label>
+		                <div class="jm-cond" id="jmPriceMode">
+		                    <label class="jm-cond-g"><input type="radio" name="jmPM" value="receipts" checked><span>حسب أذون الاستلام</span></label>
+		                    <label class="jm-cond-d jm-pm-m"><input type="radio" name="jmPM" value="manual"><span>أحدد السعر بنفسي</span></label>
+		                </div>
+		                <small class="text-muted" id="jmPMHint">كل قطعة بتتحاسب بسعر شرائها في إذن الاستلام اللي اتورّدت فيه (الأحدث أولاً).</small>
+		            </div>
+		        </div>
 		        <div class="col-12 mt-0">
 		            <div class="form-group">
-		                <label for="textbox" class="mb-1 mt-0">سبب الهالك / ملاحظات <span style="color:#dc2626">*</span></label>
+		                <label id="jmNoteLbl" for="textbox" class="mb-1 mt-0">سبب الهالك / ملاحظات <span style="color:#dc2626">*</span></label>
 		                <textarea id="textbox" class="form-control pb-0 pt-0 textbox required" rows="5" placeholder="اكتب ملاحظاتك هنا..."></textarea>
 		            </div>
 		        </div>
