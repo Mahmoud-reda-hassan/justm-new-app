@@ -1668,3 +1668,6 @@ setInterval(function () {
 	$w.find('.jm-ws').each(function () { var n = parseInt($(this).attr('data-s'), 10); $(this).toggleClass('on', n === s).toggleClass('done', n < s); });
 	$w.find('.jm-wiz-fill').css('width', (s * 25) + '%');
 }, 250);
+
+// تجهيز بيانات المنتجات في الخلفية حتى تفتح نافذة الاختيار فوراً
+setTimeout(function () { try { jmpLoadProducts(function () {}); } catch (e) {} }, 1200);

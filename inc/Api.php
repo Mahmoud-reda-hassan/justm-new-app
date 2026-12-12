@@ -208,7 +208,7 @@ function orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery) {
 $http_RQM = $_SERVER['REQUEST_METHOD'];
 // طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
 $__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
-if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData'), true) && session_status() === PHP_SESSION_ACTIVE) {
+if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData', 'ProductsPicker', 'supplierslist'), true) && session_status() === PHP_SESSION_ACTIVE) {
 	session_write_close();
 }
 /*=======================================
@@ -1463,6 +1463,11 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		$Products_tbl		= new Products_tbl($db);
 		$Products_tbl->selectProduct();
 	    exit;
+	}
+	if($http_RQM == 'GET'  && !empty($_GET['CONTROL'])  && $_GET['CONTROL']  === 'ProductsPicker' ) {
+		$Products_tbl		= new Products_tbl($db);
+		$Products_tbl->ProductsPicker();
+		exit();
 	}
 	if($http_RQM == 'GET'  && !empty($_GET['CONTROL'])  && $_GET['CONTROL']  === 'ProductsData' ) {	
 		$Products_tbl		= new Products_tbl($db);

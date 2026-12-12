@@ -1621,6 +1621,51 @@ class Products_tbl {
             echo json_encode('error'.$e->getCode() . ' - ' . $e->getMessage());
         }
     }
+    /**
+     * نسخة خفيفة من ProductsData لمنتقي المنتجات (إذن الإضافة / الصرف): الاسم والفئة والصورة والباركودات وخياراتها وسعر التكلفة فقط.
+     * بدون ربط بأوامر البيع أو أرصدة المخازن، فتكون أسرع بكثير. نفس شكل الرد: PRODUCT[id].CODES[code].
+     */
+    public function ProductsPicker() {
+        try {
+            $out = ['PRODUCT' => []];
+            $st = $this->conn->query("SELECT A.PRO_ID, A.PRO_NAME, A.CAT_ID, C.CAT_NAME, A.PRO_IMG_LINK
+                FROM PRODUCTS A LEFT JOIN PRODUCT_CATEGORY C ON C.CAT_ID = A.CAT_ID
+                WHERE A.PRO_VISBLE <> 0 ORDER BY A.PRO_ID");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $out['PRODUCT'][$r['PRO_ID']] = ['PRO_ID' => $r['PRO_ID'], 'PRO_NAME' => $r['PRO_NAME'], 'CAT_ID' => $r['CAT_ID'], 'CAT_NAME' => $r['CAT_NAME'],
+                    'PRO_IMG_LINK' => $r['PRO_IMG_LINK'], 'MINPRICE' => null, 'MAXPRICE' => null, 'CODES' => []];
+            }
+            $st = $this->conn->query("SELECT B.PRODUCT_ID, B.PRO_CODE, B.CODE_COST_PRICE, B.LOWEST_PRICE, B.CODE_PRICE
+                FROM PRODUCT_CODES B JOIN PRODUCTS A ON A.PRO_ID = B.PRODUCT_ID WHERE A.PRO_VISBLE <> 0");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $pid = $r['PRODUCT_ID'];
+                if (!isset($out['PRODUCT'][$pid])) { continue; }
+                $out['PRODUCT'][$pid]['CODES'][$r['PRO_CODE']] = ['PRODUCT_ID' => $pid, 'PRO_CODE' => $r['PRO_CODE'], 'CODE_COST_PRICE' => $r['CODE_COST_PRICE'],
+                    'LOWEST_PRICE' => $r['LOWEST_PRICE'], 'CODE_PRICE' => $r['CODE_PRICE'], 'OPTION_TEXT' => []];
+                $pr = &$out['PRODUCT'][$pid];
+                if ($pr['MAXPRICE'] === null || $r['CODE_PRICE'] > $pr['MAXPRICE']) { $pr['MAXPRICE'] = $r['CODE_PRICE']; }
+                if ($pr['MINPRICE'] === null || $r['LOWEST_PRICE'] < $pr['MINPRICE']) { $pr['MINPRICE'] = $r['LOWEST_PRICE']; }
+                unset($pr);
+            }
+            $st = $this->conn->query("SELECT F.PRODUCT_ID, F.PRO_CODE, C.OPTION_ID AS GROUP_ID, CONCAT(C.OPTION_NAME,' : ',B.VALUE) AS OPTION_TEXT
+                FROM PRODUCT_CODES F
+                JOIN PRODUCTS P ON P.PRO_ID = F.PRODUCT_ID AND P.PRO_VISBLE <> 0
+                JOIN PRODUCT_CODE_JOIN_OPTION A ON F.PRO_CODE = A.PRODUCT_CODE
+                JOIN PRODUCT_OPTION B ON B.ID = A.OPTION_VALUE_ID
+                JOIN PRODUCT_OPTION_GROUP C ON C.OPTION_ID = B.OPTION_ID
+                ORDER BY F.PRO_CODE, B.ID");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                if (isset($out['PRODUCT'][$r['PRODUCT_ID']]['CODES'][$r['PRO_CODE']])) {
+                    $out['PRODUCT'][$r['PRODUCT_ID']]['CODES'][$r['PRO_CODE']]['OPTION_TEXT'][(int)$r['GROUP_ID']] = $r['OPTION_TEXT'];
+                }
+            }
+            http_response_code(200);
+            echo json_encode($out);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode('error' . $e->getCode());
+        }
+    }
     public function chDelOptionRow() {
         $sqlQuery = "SELECT sum(PRO_CODE) AS PRO_CODE
                      FROM  (

@@ -562,13 +562,14 @@ class inventory_BE {
 				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
 				FROM purchases_return_orders pro
 				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
 				GROUP BY pro.REFERANC, prp.PRO_CODE
 			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
 			WHERE po.SUPPLIER_ID = ? AND pp.QTY_SUPPLIED > 0
 			GROUP BY pp.PRO_CODE
 			HAVING REMAINING > 0
 		");
-		$st->execute([$supplierId]);
+		$st->execute([$supplierId, $supplierId]);
 		$rows = $st->fetchAll(PDO::FETCH_ASSOC);
 		if (!$rows) { return []; }
 		$codes = array_column($rows, 'PRO_CODE');
@@ -586,12 +587,13 @@ class inventory_BE {
 				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
 				FROM purchases_return_orders pro
 				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
 				GROUP BY pro.REFERANC, prp.PRO_CODE
 			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
 			WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED - COALESCE(r.RET,0) > 0
 			ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
 		");
-		$pq->execute(array_merge([$supplierId], $codes));
+		$pq->execute(array_merge([$supplierId, $supplierId], $codes));
 		$price = [];
 		foreach ($pq->fetchAll(PDO::FETCH_ASSOC) as $x) { if (!isset($price[$x['PRO_CODE']])) { $price[$x['PRO_CODE']] = (float)$x['PURCHASE_UNIT_PRICE']; } }
 		$out = [];
@@ -644,12 +646,13 @@ class inventory_BE {
 					SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
 					FROM purchases_return_orders pro
 					JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+					WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
 					GROUP BY pro.REFERANC, prp.PRO_CODE
 				) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
 				WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED > 0
 				ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
 			");
-			$st->execute(array_merge([$supplierId], $codes));
+			$st->execute(array_merge([$supplierId, $supplierId], $codes));
 			$lines = $st->fetchAll(PDO::FETCH_ASSOC);
 
 			$byOrder = []; // ORDER_ID => [products]

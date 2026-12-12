@@ -1930,13 +1930,20 @@ $(document).on('input change', '#dtbl .jm-q, #dtbl .jm-pr', function () {
 
 //=================== نافذة اختيار المنتج (نفس نافذة أمر البيع: فئات + بحث + قايمة منتجات بصورها، ثم اختيار أكثر من باركود) ===================
 var JM_NOIMG = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e7f1ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d4fb%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233d9bff%22/%3E%3Cstop offset=%221%22 stop-color=%22%230056b3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22400%22 height=%22300%22 fill=%22url%28%23g%29%22/%3E%3Ccircle cx=%22330%22 cy=%2250%22 r=%2270%22 fill=%22%23fff%22 opacity=%22.35%22/%3E%3Ccircle cx=%2260%22 cy=%22270%22 r=%2290%22 fill=%22%23fff%22 opacity=%22.3%22/%3E%3Cellipse cx=%22200%22 cy=%22232%22 rx=%2295%22 ry=%2212%22 fill=%22%230056b3%22 opacity=%22.15%22/%3E%3Cpath d=%22M110 120 200 78 290 120 290 205 200 245 110 205Z%22 fill=%22url%28%23b%29%22/%3E%3Cpath d=%22M110 120 200 162 290 120 200 78Z%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M200 162 200 245 110 205 110 120Z%22 fill=%22%231f78e0%22 opacity=%22.55%22/%3E%3Cpath d=%22M200 162 200 245 290 205 290 120Z%22 fill=%22%230056b3%22 opacity=%22.35%22/%3E%3Cpath d=%22M155 99 245 141%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.8%22/%3E%3C/svg%3E";
-var jmProdCache = null;
+var jmProdCache = null, jmProdCacheReq = null;
 function jmLoadProducts(cb) {
 	if (jmProdCache) return cb(jmProdCache);
-	$.getJSON(urlApi, { CONTROL: 'ProductsData', start: 0 }, function (r) {
-		jmProdCache = (r && r.PRODUCT) ? $.map(r.PRODUCT, function (p) { return p; }) : [];
-		cb(jmProdCache);
-	}).fail(function () { cb([]); });
+	if (jmProdCacheReq) { jmProdCacheReq.push(cb); return; }
+	jmProdCacheReq = [cb];
+	function done(list) { jmProdCache = list; var q = jmProdCacheReq; jmProdCacheReq = null; q.forEach(function (f) { f(jmProdCache); }); }
+	function pick(r) { return (r && r.PRODUCT) ? $.map(r.PRODUCT, function (p) { return p; }) : null; }
+	// نسخة خفيفة أسرع؛ وإن فشلت نرجع للأصلية
+	$.getJSON(urlApi, { CONTROL: 'ProductsPicker' }).done(function (r) {
+		var l = pick(r); if (l) { done(l); return; } full();
+	}).fail(full);
+	function full() {
+		$.getJSON(urlApi, { CONTROL: 'ProductsData', start: 0 }).done(function (r) { done(pick(r) || []); }).fail(function () { jmProdCacheReq = null; cb([]); });
+	}
 }
 function jmOpenProductSheet(demoList) {
 	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
@@ -2015,3 +2022,6 @@ function jmOpenProductSheet(demoList) {
 	});
 }
 $(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmOpenProductSheet(); });
+
+// تجهيز بيانات المنتجات في الخلفية حتى تفتح نافذة الاختيار فوراً
+setTimeout(function () { try { jmLoadProducts(function () {}); } catch (e) {} }, 1200);
