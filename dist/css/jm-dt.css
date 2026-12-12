@@ -325,7 +325,7 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-in{ width:100%; height:34px; border:1.5px solid #e2e8f0; border-radius:8px; text-align:center; font-weight:800; font-size:15px; padding:0 4px; background:#fff; }
 .jm-in:focus{ outline:0; border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.2); }
 #dtbl.jm-cards > tbody{ display:flex !important; flex-direction:column; gap:8px; }
-#dtbl.jm-cards > tbody > tr{ display:grid !important; grid-template-columns:minmax(0,1fr) 84px 66px auto; grid-template-areas:"nm pr qt dl" "cd tt tt dl"; align-items:center; column-gap:8px; row-gap:2px; padding:8px 10px; border-radius:12px; overflow:hidden; }
+#dtbl.jm-cards > tbody > tr{ display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px; grid-template-areas:"nm nm nm dl" "cd cd cd dl" "pr qt tt dl"; align-items:end; column-gap:8px; row-gap:4px; padding:8px 10px; border-radius:12px; overflow:hidden; }
 #dtbl.jm-cards > tbody > tr > td{ display:block !important; padding:0 !important; border:0 !important; min-width:0; background:transparent !important; order:0 !important; }
 #dtbl.jm-cards > tbody > tr > td::before{ display:none !important; }
 #dtbl.jm-cards > tbody > tr > td:nth-child(1){ grid-area:cd; color:var(--jm-muted) !important; font-size:11.5px; font-weight:600; }
@@ -405,3 +405,13 @@ body.jm-pv-open{ overflow:hidden; }
 .jm-pv{ z-index:2050; }
 
 .jm-pv-bk{ background:rgba(255,255,255,.22); border:0; color:#fff; border-radius:99px; padding:6px 14px; font-weight:800; font-size:13px; margin-inline-start:auto; margin-inline-end:10px; }
+
+#dtbl.jm-cards > tbody > tr > td:nth-child(2), #dtbl.jm-cards > tbody > tr > td:nth-child(2) *{ white-space:normal !important; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(2) > div > div{ font-size:15px; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(2) .badge{ display:block; margin:2px 0 0; font-size:12.5px; line-height:1.4; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(1){ direction:ltr; text-align:right; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(5){ text-align:center; align-self:center; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(6){ align-self:center; }
+#dtbl.jm-cards td .jm-in{ height:40px; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(1){ direction:rtl !important; text-align:right !important; }
+#dtbl.jm-cards > tbody > tr > td:nth-child(2), #dtbl.jm-cards > tbody > tr > td:nth-child(2) *{ text-align:right !important; }
