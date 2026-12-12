@@ -185,16 +185,11 @@ class Suppliers_tbl {
         }
     }
     public function supplierslist () {
-		$serch = isset($_GET['query']) ? $_GET['query'] : "";
-		$query = "SELECT * FROM suppliers WHERE SUP_NAME LIKE '%".$serch."'";
-	
-		$stmt = $this->conn->prepare($query);
-		//$stmt->bindValue(1, $serch, PDO::PARAM_STR);
-		$stmt->execute();
+		$serch = isset($_GET['query']) ? trim((string)$_GET['query']) : "";
+		// بحث يحتوي النص (وليس ينتهي به) + استعلام محضّر + حد أقصى للنتائج لسرعة القائمة
+		$stmt = $this->conn->prepare("SELECT SUP_ID, SUP_NAME FROM suppliers WHERE SUP_NAME LIKE ? ORDER BY SUP_NAME LIMIT 1000");
+		$stmt->execute(['%' . $serch . '%']);
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
-	
-
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
 			$returnData[] = ['id' =>$record['SUP_ID'],'name' => $record['SUP_NAME']];
 		}

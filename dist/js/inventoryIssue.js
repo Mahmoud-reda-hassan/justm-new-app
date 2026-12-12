@@ -1608,17 +1608,9 @@ function SupplierReturn() {
 	$('.btn-app-pade #btnSave').attr('onclick', 'saveSupplierReturn()');
 	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
 	var $s = $('#jmSupSel');
-	if (!$s.data('select2')) {
-		$s.select2({
-			placeholder: 'اختر المورد', allowClear: true, language: 'ar', width: '100%', dir: 'rtl',
-			ajax: {
-				url: urlApi + '?CONTROL=supplierslist', method: 'GET', dataType: 'json', delay: 250,
-				data: function (p) { return { query: p.term }; },
-				processResults: function (d) { return { results: d.map(function (x) { return { id: x.id, text: x.name }; }) }; },
-				cache: true
-			}
-		});
-		$s.on('change', function () { jmSupLoad(); });
+	if (!$s.data('jmInit')) {
+		$s.data('jmInit', 1);
+		jmSupplierSelect($s, function () { $s.on('change', function () { jmSupLoad(); }); });
 	} else { $s.val(null).trigger('change'); }
 }
 function jmSupLoad() {

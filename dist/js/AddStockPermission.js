@@ -1344,38 +1344,7 @@ try {
 	});
 	
 	// حقل اختيار المورد Select2
-    $('#suppliers').select2({
-        placeholder: 'اختر المورد',
-        allowClear: true,
-        language: 'ar', // دعم اللغة
-        selectionCssClass: 'form-control',
-	    width: '100%',
-	    dir: 'rtl',
-        ajax: {
-            url: `${urlApi}?CONTROL=supplierslist`, // المسار إلى ملف PHP
-            method: 'GET',
-            dataType: 'json',
-            delay: 250, // تأخير الطلب لتقليل التحميل
-            
-            data: function(params) {
-                return {
-                    query: params.term // مصطلح البحث
-                };
-            },
-            processResults: function(data) {
-                // معالجة البيانات وإرجاع النتائج إلى Select2
-                return {
-                    results: data.map(function(supplier) {
-                        return {
-                            id: supplier.id, // القيمة
-                            text: supplier.name // النص المعروض
-                        };
-                    })
-                };
-            },
-            cache: true
-        }
-    });
+    (function jmSupInit() { if (window.jmSupplierSelect) { jmSupplierSelect($('#suppliers')); } else { $(window).one('load', jmSupInit); } })();
     
     // حقل اختيار المنتج select2
 	$('#itemName').select2({

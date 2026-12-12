@@ -553,3 +553,21 @@ tr.jm-r-short .jm-rs-sel{ border-color:#ef4444; }
 
 /* التنبيه السريع (toast) لا يعتم الصفحة: الخلفية الداكنة للنوافذ فقط */
 body:is(.jm-dt,.jm-ui).swal2-toast-shown .swal2-container, body:is(.jm-dt,.jm-ui).swal2-toast-shown .swal2-container.swal2-backdrop-show{ background:transparent !important; }
+
+/* ===== Select2 بشكل موحد + لا يظهر فوق القائمة الجانبية ===== */
+body:is(.jm-dt,.jm-ui) .select2-container{ z-index:1030 !important; }
+body:is(.jm-dt,.jm-ui) .select2-container--open .select2-dropdown, body:is(.jm-dt,.jm-ui) .select2-dropdown{ z-index:1030; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-selection--single{ height:48px; border:1.5px solid #c7d2fe; border-radius:14px; background:#fff; display:flex; align-items:center; box-shadow:0 1px 2px rgba(79,70,229,.06); transition:border-color .15s, box-shadow .15s; }
+body:is(.jm-dt,.jm-ui) .select2-container--default.select2-container--focus .select2-selection--single, body:is(.jm-dt,.jm-ui) .select2-container--default.select2-container--open .select2-selection--single{ border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.18); }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-selection--single .select2-selection__rendered{ flex:1; line-height:1.4; padding:0 14px; font-size:16px; font-weight:700; color:#0f172a; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-selection--single .select2-selection__placeholder{ color:#94a3b8; font-weight:600; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-selection--single .select2-selection__arrow{ height:46px; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-selection--single .select2-selection__clear{ font-size:22px; color:#94a3b8; margin:0 6px; }
+body:is(.jm-dt,.jm-ui) .select2-dropdown{ border:1.5px solid #c7d2fe; border-radius:14px; overflow:hidden; box-shadow:0 14px 34px rgba(15,23,42,.18); margin-top:4px; }
+body:is(.jm-dt,.jm-ui) .select2-search--dropdown{ padding:10px; background:#f8fafc; }
+body:is(.jm-dt,.jm-ui) .select2-search--dropdown .select2-search__field{ height:42px; border:1.5px solid #e2e8f0; border-radius:10px; padding:0 12px; font-size:15px; outline:none; }
+body:is(.jm-dt,.jm-ui) .select2-search--dropdown .select2-search__field:focus{ border-color:#6366f1; }
+body:is(.jm-dt,.jm-ui) .select2-results__option{ padding:12px 14px; font-size:15px; font-weight:600; color:#334155; border-bottom:1px solid #f1f5f9; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-results__option--highlighted[aria-selected], body:is(.jm-dt,.jm-ui) .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; }
+body:is(.jm-dt,.jm-ui) .select2-container--default .select2-results__option[aria-selected=true]{ background:#eef2ff; color:#3730a3; }
+body:is(.jm-dt,.jm-ui) .select2-results__options{ max-height:260px; }

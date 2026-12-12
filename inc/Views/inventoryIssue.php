@@ -153,4 +153,5 @@
         </div>
 </div>
 	
+<script src="/dist/js/jmSelect2.js?v=<?php echo is_file(__DIR__.'/../../dist/js/jmSelect2.js') ? filemtime(__DIR__.'/../../dist/js/jmSelect2.js') : 0; ?>"></script>
 <script src="/dist/js/jmProductPicker.js?v=<?php echo is_file(__DIR__.'/../../dist/js/jmProductPicker.js') ? filemtime(__DIR__.'/../../dist/js/jmProductPicker.js') : 0; ?>"></script>
