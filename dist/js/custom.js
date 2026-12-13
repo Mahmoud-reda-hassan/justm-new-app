@@ -2749,8 +2749,20 @@ window.AppBusy = (function () {
 (function () {
 	try {
 		if (window.jQuery) {
+			/* طلبات القراءة (عرض/قوائم/تقارير) لا تُظهر المؤشر؛ الحفظ والحذف وباقي الكتابة فقط. الاسم غير معروف = يعامل ككتابة (يظهر المؤشر) */
+			var READ_RE = /^(get\w*|list\w*|filter\w*|search\w*|view\w*|find\w*|load\w*|count\w*|select\w*|check\w*|Get\w+|List\w+|Orderlist|AllOrderlist|ClientOrderlist|OrdersCustody|ExistsCounts|permissionArray|Productlist\w*|ProAttributes|ProductsData|ProductsPicker|supplierslist|clientPhoneList|supplierReturnable|OrderFilter\w+|orderView|AccountStatement|PublicReport|SalesMovementReport|SuppliersQtyReport|stockShortageReport|inventory(DailyDetails|DailyReport|MovementProducts|ProDailyReport)|Shipping(Report|CustodyReport|UnsettledFinancial|UnsettledWarehouse)|Delegates\w+Report\w*|gl(AccountStatement|AccountsList|CashList|EntryLines|Journal|PartnerSearch|PartnerStatement|Periods|RefTypes|TrialBalance|Valuation|FlagGet|CorrectionFind)|sc(Get|List|Preview|NetPreview|Zones|Couriers|CustodyInfo|FinanceInfo|PendingReturns|ShippingCalc|ShortageLines|ShortageList|ShortagePending|StatementIds|StatementOrders))$/;
+			function ctl(s) {
+				try {
+					var m = /[?&]CONTROL=([^&#]+)/.exec(s.url || ''); if (m) { return decodeURIComponent(m[1]); }
+					var d = s.data;
+					if (typeof d === 'string') { m = /(?:^|&)CONTROL=([^&]+)/.exec(d); return m ? decodeURIComponent(m[1]) : ''; }
+					if (typeof FormData !== 'undefined' && d instanceof FormData) { return String(d.get('CONTROL') || ''); }
+					if (d && typeof d === 'object') { return String(d.CONTROL || ''); }
+				} catch (er) { }
+				return '';
+			}
 			jQuery(document).ajaxSend(function (e, xhr, s) {
-				if (s && s.type && String(s.type).toUpperCase() === 'POST' && s.global !== false) { xhr.__busy = 1; AppBusy.show(); }
+				if (s && s.type && String(s.type).toUpperCase() === 'POST' && s.global !== false && !READ_RE.test(ctl(s))) { xhr.__busy = 1; AppBusy.show(); }
 			}).ajaxComplete(function (e, xhr) {
 				if (xhr && xhr.__busy) { xhr.__busy = 0; AppBusy.hide(); }
 			});
