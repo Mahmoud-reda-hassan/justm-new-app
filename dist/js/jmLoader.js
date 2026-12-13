@@ -202,7 +202,17 @@
 				} catch (e) { /* لا شيء */ }
 			}, 0);
 		}
-		try { var nst = document.createElement('style'); nst.textContent = 'div.dt-processing,div.dataTables_processing{display:none!important}'; document.head.appendChild(nst); } catch (e) {} /* لودر الجدول ملغي: إخفاء مؤشر المعالجة الأصلي */
+/* مؤشر المعالجة الأصلي لمكتبة DataTables يعمل كما هو (يظهر مع الطلب ويختفي مع رسم الجدول) لكن بشكل لودر الموقع */
+		try {
+			var nst = document.createElement('style');
+			nst.textContent =
+				'div.dataTables_processing,div.dt-processing{position:absolute!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:auto!important;min-width:200px!important;height:auto!important;margin:0!important;padding:18px 28px 20px!important;border-radius:18px!important;border:1px solid rgba(99,102,241,.28)!important;background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(238,242,255,.97))!important;box-shadow:0 18px 40px rgba(49,46,129,.3),0 0 0 4px rgba(99,102,241,.08)!important;color:#312e81!important;font:600 15px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif!important;text-align:center!important;direction:rtl!important;z-index:50!important;opacity:1!important}' +
+				'div.dt-processing>div{display:none!important}' +
+				'div.dataTables_processing::after,div.dt-processing::after{content:"";display:block;width:130px;height:4px;border-radius:2px;margin:12px auto 0;background-color:rgba(99,102,241,.2);background-image:linear-gradient(90deg,#6366f1,#22d3ee);background-repeat:no-repeat;background-size:40% 100%;animation:jmdtbar 1.1s ease-in-out infinite}' +
+				'@keyframes jmdtbar{0%{background-position:-60% 0}100%{background-position:160% 0}}' +
+				'body.jm-quiet div.dataTables_processing,body.jm-quiet div.dt-processing{display:none!important}';
+			document.head.appendChild(nst);
+		} catch (e) {}
 		var drawIv = setInterval(function () { if (window.jQuery) { clearInterval(drawIv); jQuery(document).on('draw.dt', '#tbl', afterDraw); } }, 200);
 		/* تشخيص بالعين: أضف ?jmdbg=1 للرابط فيظهر تحت نص اللودر أسماء المفاتيح المسببة له */
 		if (/[?&]jmdbg=1/.test(location.search)) setInterval(function () { if (cap && shown) { cap.textContent = Object.keys(keys).join(' , '); } }, 300);
@@ -237,12 +247,12 @@
 			if (pv && !pgl) { pgl = true; api.show('جارى عرض البيانات…', 'page'); } else if (!pv && pgl) { pgl = false; api.hide('page'); }
 			var dpr = document.querySelectorAll('div.dt-processing, div.dataTables_processing'), dv = false;
 			for (var d = 0; d < dpr.length; d++) { if (dpr[d].style.display !== 'none' && dpr[d].getClientRects().length > 0) { dv = true; break; } }
-			if (document.body.classList.contains('jm-quiet')) { dv = false; } /* كروت الأقسام: شريط رفيع بدل اللودر */
+			dv = false; /* مؤشر المكتبة نفسه هو اللودر (بشكل لودر الموقع) فلا نعرض اللودر ثلاثي الأبعاد */
 			if (dv) { if (!dvS) dvS = Date.now(); } else dvS = 0;
 			if (dv && !dtp && Date.now() - dvS >= 300) { dtp = true; api.show('جارى تحميل البيانات…', 'dtp'); } else if (!dv && dtp) { dtp = false; api.hide('dtp'); }
 			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
 			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
-			if (document.body.classList.contains('jm-quiet')) { tv = false; }
+			tv = false;
 			if (tv) { if (!tvS) tvS = Date.now(); } else tvS = 0;
 			if (tv && !tbl && Date.now() - tvS >= 300) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
 			/* أي مؤشر دوران كبير ظاهر في الصفحة (خارج الأزرار والجداول) يُستبدل باللودر الموحّد */
