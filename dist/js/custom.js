@@ -1081,7 +1081,7 @@ let addressOpti    =[]; //sendRequestGET(`${urlApi}?CONTROL=getSelectOptionCount
                 <span class="badge badge-${textClass}">
                     ${d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-light"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 
@@ -1215,7 +1215,7 @@ console.log(d);
                 <span class="badge badge-${textClass}">
                     ${d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-light"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 

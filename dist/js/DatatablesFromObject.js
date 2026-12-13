@@ -1339,7 +1339,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
+		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
@@ -1844,7 +1844,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
+		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">

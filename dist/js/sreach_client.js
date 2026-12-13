@@ -82,7 +82,7 @@ var clientId = -1
                 <span class="badge badge-${textClass}">
                     ${d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-light"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 
@@ -247,7 +247,7 @@ $(document).ready(function (){
 	                render: (data, type, row) => {
 	                	return`<div class="d-flex justify-content-between m-2" style ="position: relative;">
 	                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
-	                        </div>${row['EXISTS_NAME'] ? `<div class="badge badge-light w-100 mt-1"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>` : ''}`;
+	                        </div>${row['EXISTS_NAME'] ? `<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100 mt-1"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>` : ''}`;
 	                }
 	        	},
 	        	{ 
