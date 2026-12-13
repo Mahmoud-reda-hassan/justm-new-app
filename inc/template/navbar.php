@@ -39,7 +39,7 @@ if ($loginType ==1 && $pageType>0){
       function load(){
         if (window.GlobalSearch) return Promise.resolve();
         return loading = loading || new Promise(function(res, rej){
-          var s = document.createElement('script'); s.src = '/dist/js/globalSearch.js?v=20261210u';
+          var s = document.createElement('script'); s.src = '/dist/js/globalSearch.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/globalSearch.js'); ?>';
           s.onload = res; s.onerror = function(){ loading = null; rej(); }; document.head.appendChild(s);
         });
       }
@@ -85,7 +85,7 @@ if ($loginType ==1 && $pageType>0){
           try {
             if (!localStorage.getItem('scTourNav_v1')) {
               var sc = document.createElement('script');
-              sc.src = '/dist/js/supportTour.js?v=20261210f';
+              sc.src = '/dist/js/supportTour.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/supportTour.js'); ?>';
               sc.onload = function(){ if (window.scTour) window.scTour('nav'); };
               document.head.appendChild(sc);
             }
@@ -111,7 +111,7 @@ if ($loginType ==1 && $pageType>0){
         function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
         ready(function(){
           var sc = document.createElement('script');
-          sc.src = '/dist/js/adminAlerts.js?v=20261210u';
+          sc.src = '/dist/js/adminAlerts.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/adminAlerts.js'); ?>';
           sc.onload = function(){
             function refresh(){ if (document.hidden) return; AdminAlerts.fetchSummary().then(function(d){ AdminAlerts.setBadge(d); }).catch(function(){}); }
             refresh(); setInterval(refresh, 300000);
@@ -122,7 +122,7 @@ if ($loginType ==1 && $pageType>0){
                   tries++;
                   if (localStorage.getItem('scTourNav_v1') || tries > 60) {
                     clearInterval(t);
-                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210x';
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/supportTour.js'); ?>';
                     ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
                     document.head.appendChild(ts);
                   }
@@ -132,9 +132,9 @@ if ($loginType ==1 && $pageType>0){
           };
           document.head.appendChild(sc);
           window.JM_CO = <?php echo json_encode((string)($_SESSION['COMPANY_NAME'] ?? 'Just-M'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>;
-          (function () { if (window.jmDT) return; var jd = document.createElement('script'); jd.src = '/dist/js/jmDT.js?v=20261212i'; document.head.appendChild(jd); })();
-          (function () { if (window.jmLoader || document.getElementById('jm-early-js')) return; var jl = document.createElement('script'); jl.src = '/dist/js/jmLoader.js?v=20261211t'; document.head.appendChild(jl); })();
-          if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261211h'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
+          (function () { if (window.jmDT) return; var jd = document.createElement('script'); jd.src = '/dist/js/jmDT.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/jmDT.js'); ?>'; document.head.appendChild(jd); })();
+          (function () { if (window.jmLoader || document.getElementById('jm-early-js')) return; var jl = document.createElement('script'); jl.src = '/dist/js/jmLoader.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/jmLoader.js'); ?>'; document.head.appendChild(jl); })();
+          if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=<?php echo @filemtime($_SERVER['DOCUMENT_ROOT'].'/dist/js/csCall.js'); ?>'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
           $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
         });
       })();
