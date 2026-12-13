@@ -215,9 +215,7 @@
 				var id = (settings && settings.nTable && (settings.nTable.id || 'tbl')) || 'tbl';
 				if (flag) {
 					procSet[id] = 1;
-					if (!procTm && !keys.dtp && !document.body.classList.contains('jm-quiet')) {
-						procTm = setTimeout(function () { procTm = null; if (procAny()) api.show('جارى تحميل البيانات…', 'dtp'); }, 150);
-					}
+					if (!keys.dtp && !document.body.classList.contains('jm-quiet')) api.show('جارى تحميل البيانات…', 'dtp'); /* يظهر مع بداية الطلب مباشرة */
 				} else {
 					delete procSet[id];
 					if (!procAny()) { if (procTm) { clearTimeout(procTm); procTm = null; } api.hide('dtp'); }
