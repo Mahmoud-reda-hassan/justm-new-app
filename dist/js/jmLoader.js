@@ -207,7 +207,7 @@
 		/* تشخيص بالعين: أضف ?jmdbg=1 للرابط فيظهر تحت نص اللودر أسماء المفاتيح المسببة له */
 		if (/[?&]jmdbg=1/.test(location.search)) setInterval(function () { if (cap && shown) { cap.textContent = Object.keys(keys).join(' , '); } }, 300);
 		var genOn = false;
-		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
+		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false, dvS = 0, tvS = 0;
 		function patchBusy() {
 			if (patched || !window.AppBusy) return; patched = true;
 			var os = AppBusy.show, oh = AppBusy.hide; if (AppBusy.count() > 0) api.show('جاري المعالجة...', 'busy');
@@ -237,12 +237,14 @@
 			if (pv && !pgl) { pgl = true; api.show('جارى عرض البيانات…', 'page'); } else if (!pv && pgl) { pgl = false; api.hide('page'); }
 			var dpr = document.querySelectorAll('div.dt-processing, div.dataTables_processing'), dv = false;
 			for (var d = 0; d < dpr.length; d++) { if (dpr[d].style.display !== 'none' && dpr[d].getClientRects().length > 0) { dv = true; break; } }
-			dv = false; /* لودر الجدول ملغي: لا يظهر اللودر ثلاثي الأبعاد على الداتا تيبل */
-			if (dv && !dtp) { dtp = true; api.show('جارى تحميل البيانات…', 'dtp'); } else if (!dv && dtp) { dtp = false; api.hide('dtp'); }
+			if (document.body.classList.contains('jm-quiet')) { dv = false; } /* كروت الأقسام: شريط رفيع بدل اللودر */
+			if (dv) { if (!dvS) dvS = Date.now(); } else dvS = 0;
+			if (dv && !dtp && Date.now() - dvS >= 300) { dtp = true; api.show('جارى تحميل البيانات…', 'dtp'); } else if (!dv && dtp) { dtp = false; api.hide('dtp'); }
 			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
 			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
-			tv = false;
-			if (tv && !tbl) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
+			if (document.body.classList.contains('jm-quiet')) { tv = false; }
+			if (tv) { if (!tvS) tvS = Date.now(); } else tvS = 0;
+			if (tv && !tbl && Date.now() - tvS >= 300) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
 			/* أي مؤشر دوران كبير ظاهر في الصفحة (خارج الأزرار والجداول) يُستبدل باللودر الموحّد */
 			var gs = document.querySelectorAll('.spinner-border:not(.spinner-border-sm), .spinner-grow:not(.spinner-grow-sm), .fa-spin.fa-2x, .fa-spin.fa-3x, .fa-spin.fa-4x, .fa-spin.fa-5x'), gv = false;
 			for (var gi = 0; gi < gs.length; gi++) {
