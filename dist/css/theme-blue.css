@@ -703,3 +703,9 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-exs::-webkit-scrollbar{ height:6px; } .jm-exs::-webkit-scrollbar-thumb{ background:#c7d2fe; border-radius:6px; }
 .jm-exs.drag{ cursor:grabbing; user-select:none; } .jm-exs.drag .jm-ex{ pointer-events:none; }
 @media (hover:hover) and (pointer:fine){ .jm-exs{ cursor:grab; } }
+
+/* تبديل القسم بالكروت: بدون طبقة تحميل كاملة؛ شريط تقدم رفيع أسفل الكروت */
+body.jm-quiet .table-overlay1, body.jm-quiet div.dt-processing{ display:none !important; }
+.jm-exs{ position:relative; }
+.jm-exs.busy::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:3px; border-radius:3px; background:linear-gradient(90deg,transparent,#4f46e5,#7c3aed,transparent); background-size:40% 100%; background-repeat:no-repeat; animation:jmExBar 1s linear infinite; }
+@keyframes jmExBar{ from{ background-position:-40% 0; } to{ background-position:140% 0; } }
