@@ -163,7 +163,8 @@
 			var h = a.getAttribute('href') || '';
 			if (!h || h.charAt(0) === '#' || /^(javascript|tel|mailto|sms|whatsapp):/i.test(h) || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-toggle') || a.hasAttribute('data-widget')) return;
 			if (a.hostname && a.hostname !== location.hostname) return;
-			api.show('جارى فتح الصفحة…', 'nav'); setTimeout(function () { api.hide('nav'); }, 10000);
+			/* نؤجل القرار لما بعد باقي المعالجات: لو أحدها منع الانتقال (تبديل داخل نفس الصفحة مثل كروت الأقسام) فلا لودر */
+			setTimeout(function () { if (ev.defaultPrevented) return; api.show('جارى فتح الصفحة…', 'nav'); setTimeout(function () { api.hide('nav'); }, 10000); }, 0);
 		}, false);
 		window.addEventListener('pageshow', function (e) { if (e.persisted) { keys = {}; api.hide('nav'); } });
 		/* حارس: لو بيانات الجدول ظاهرة ومفيش طلب للجدول شغال، وطبقات تحميل الجدول لسه ظاهرة أكتر من ~1.5 ثانية → تُخفى */
