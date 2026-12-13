@@ -186,6 +186,20 @@
 				}
 			} catch (e) { /* لا شيء */ }
 		}, 200);
+		/* بعد رسم الجدول مباشرة: لو مفيش جلب بيانات شغال ولا طلب معلّق، نخفي لودر الجدول فورًا (من غير انتظار مهلة الهدوء) */
+		function afterDraw() {
+			setTimeout(function () {
+				try {
+					if (typeof isLoading !== 'undefined' && isLoading) return;
+					var st = jQuery('#tbl').DataTable().settings()[0];
+					if (st && st.jqXHR && st.jqXHR.readyState !== 4) return;
+					if (window.AppBusy && AppBusy.count() > 0) return;
+					jQuery('.table-overlay1').stop(true, true).hide();
+					['tbl', 'dtp', 'gen', 'page'].forEach(function (x) { api.hide(x); });
+				} catch (e) { /* لا شيء */ }
+			}, 0);
+		}
+		var drawIv = setInterval(function () { if (window.jQuery) { clearInterval(drawIv); jQuery(document).on('draw.dt', '#tbl', afterDraw); } }, 200);
 		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
