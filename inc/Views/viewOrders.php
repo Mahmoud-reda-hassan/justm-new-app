@@ -11,6 +11,21 @@
 --------------
 */
 ?>
+<?php
+// شريط كروت أقسام المراجعة والتأكيد (نفس مسميات order_exists)
+if (isset($_GET['Go'], $_GET['ex']) && $_GET['Go'] === 'Orderlist' && in_array((int)$_GET['ex'], array(1,2,3,4,5,6,13), true)) {
+    $jmTabs = array(1=>array('قيد المراجعه','g1','fa-clipboard-check'), 2=>array('مؤجل','g2','fa-clock'), 3=>array('غير متوفر','g3','fa-box-open'),
+        4=>array('العميل لايستجيب','g4','fa-phone-slash'), 13=>array('الغاء لعدم الرد','g5','fa-user-times'), 5=>array('إلغاء امر البيع','g5','fa-ban'), 6=>array('تأكيد الشحن والتوصيل','g6','fa-truck'));
+    $jmU = isset($usm) ? $usm : ((isset($_SESSION['USER_SCRIPT']) && is_array($jmS = unserialize($_SESSION['USER_SCRIPT']))) ? ($jmS['Admin'] ?? array()) : array());
+    echo '<div class="jm-exs">';
+    foreach ($jmTabs as $jmId => $jmT) {
+        if (isset($jmU['orderlist_ex'.$jmId]['View_order_list']) && $jmU['orderlist_ex'.$jmId]['View_order_list'] == 'true') {
+            echo '<a href="?Go=Orderlist&ty=1&ex='.$jmId.'" class="jm-ex '.$jmT[1].((int)$_GET['ex'] === $jmId ? ' on' : '').'"><i class="fas '.$jmT[2].'"></i><span>'.$jmT[0].'</span></a>';
+        }
+    }
+    echo '</div>';
+}
+?>
 <!-- Floating Call Widget -->
 <div id="callWidget" class="call-widget" style="margin-left:-20px; display:none;">
 

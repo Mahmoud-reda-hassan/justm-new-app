@@ -352,6 +352,14 @@ public function app_request($loginType = 0,$pageType = 0){
 	            		} else if ($this->PageType == 1 && isset($_GET["Go"]) && $_GET["Go"] === "OrderFollowUpConfirmation"){
 	            			$this->title= "المراجعه والتأكيد";
 	            			$this->Pagelink = "OrderFollowUpConfirmation";
+	            			// الشاشة تفتح على قائمة "قيد المراجعه" (أو أول قسم مسموح) وفوقها شريط كروت الأقسام
+	            			$jmUs = (isset($_SESSION['USER_SCRIPT'])) ? unserialize($_SESSION['USER_SCRIPT']) : array();
+	            			foreach (array(1,2,3,4,13,5,6) as $jmEx) {
+	            				if (isset($jmUs['Admin']['orderlist_ex'.$jmEx]['View_order_list']) && $jmUs['Admin']['orderlist_ex'.$jmEx]['View_order_list'] == 'true') {
+	            					header("Location: /Admin/?Go=Orderlist&ty=1&ex=".$jmEx);
+	            					exit();
+	            				}
+	            			}
 	            			//array_push($this->js_footer,"filterOrderList.js","viewOrders.js","viewOrderData.js","DatatablesFromObject.js");
 	            		} else if (
 						    isset($_GET["ex"], $_GET["Go"]) &&
@@ -361,11 +369,11 @@ public function app_request($loginType = 0,$pageType = 0){
 							
 						    $titles = [
 						        0  => "طلبات العملاء",
-						        1  => "تأكيد طلبات العملاء",
-						        2  => "الطلبات المؤجلة",
-						        3  => "الطلبات غير المتوفرة",
-						        4  => "العملاء غير المستجيبين",
-						        5  => "أوامر الملغاة بطلب العميل",
+						        1  => "قيد المراجعه",
+						        2  => "مؤجل",
+						        3  => "غير متوفر",
+						        4  => "العميل لايستجيب",
+						        5  => "إلغاء امر البيع",
 						        6  => "تأكيد الشحن والتوصيل",
 						        7  => "قيد التجهيز",
 						        8  => "جاهز للشحن",
@@ -373,7 +381,7 @@ public function app_request($loginType = 0,$pageType = 0){
 						        10 => "طلبات تم شحنها",
 						        11 => "طلبات بيع مباشر",
 						        12 => "تتبع تأكيد الشحن",
-						        13 => "ملغاة لعدم الرد"
+						        13 => "الغاء لعدم الرد"
 						    ];
 						
 						    $ex = (int) $_GET["ex"];

@@ -687,3 +687,11 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-ui .os-lbls span.bad b{ color:#b91c1c; }
 .jm-ui .os-lbls span em{ white-space:nowrap; unicode-bidi:isolate; font-size:9.5px; }
 .jm-ui .os-lbls span em i{ display:block; font-style:normal; }
+
+/* شريط كروت أقسام المراجعة والتأكيد */
+.jm-exs{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
+.jm-ex{ flex:0 0 auto; display:flex; align-items:center; gap:7px; min-width:110px; padding:9px 14px; border-radius:14px; color:#fff !important; font-weight:700; font-size:13px; text-decoration:none !important; box-shadow:0 2px 6px rgba(15,23,42,.12); opacity:.8; }
+.jm-ex.on{ opacity:1; outline:3px solid #4f46e5; outline-offset:2px; }
+.jm-ex.g1{ background:linear-gradient(135deg,#4f46e5,#7c3aed); } .jm-ex.g2{ background:#f59e0b; } .jm-ex.g3{ background:#64748b; }
+.jm-ex.g4{ background:#1e293b; } .jm-ex.g5{ background:#dc2626; } .jm-ex.g6{ background:#16a34a; }
+@media (min-width:992px){ .jm-exs{ flex-wrap:wrap; overflow:visible; } }
