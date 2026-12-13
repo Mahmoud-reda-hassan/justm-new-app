@@ -222,7 +222,14 @@
 				}
 			} catch (x) { /* لا شيء */ }
 		}
-		var procIv = setInterval(function () { if (window.jQuery) { clearInterval(procIv); jQuery(document).on('processing.dt', onProcessing); } }, 100);
+		function attachProc() {
+			if (!window.jQuery) return false;
+			jQuery(document).on('processing.dt', onProcessing);
+			/* لحاق بما بدأ قبل الربط: أي جدول مؤشره الأصلي ظاهر الآن يعتبر قيد المعالجة */
+			try { jQuery('div.dataTables_processing, div.dt-processing').each(function () { if (this.style.display === 'block') { var t = jQuery(this).closest('.dataTables_wrapper, .dt-container').find('table').first(); onProcessing(null, { nTable: t[0] || { id: 'tbl' } }, true); } }); } catch (x) { /* لا شيء */ }
+			return true;
+		}
+		if (!attachProc()) { var procIv = setInterval(function () { if (attachProc()) clearInterval(procIv); }, 10); }
 		var drawIv = setInterval(function () { if (window.jQuery) { clearInterval(drawIv); jQuery(document).on('draw.dt', '#tbl', afterDraw); } }, 200);
 		/* تشخيص بالعين: أضف ?jmdbg=1 للرابط فيظهر تحت نص اللودر أسماء المفاتيح المسببة له */
 		if (/[?&]jmdbg=1/.test(location.search)) setInterval(function () { if (cap && shown) { cap.textContent = Object.keys(keys).join(' , '); } }, 300);
