@@ -67,7 +67,7 @@ class TrafficGuard
 		?? '';
 
 		$sessionId =
-		session_status() === PHP_SESSION_ACTIVE
+		(session_status() === PHP_SESSION_ACTIVE || session_id() !== '')
 		? session_id()
 		: null;
 

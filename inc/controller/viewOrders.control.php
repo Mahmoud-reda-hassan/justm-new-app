@@ -5,7 +5,8 @@ include_once(ABSPATH.'/inc/Databases/dbconn.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/ordersList_BE.php');
 include_once(ABSPATH.'/inc/Classes/secure/TrafficGuard.php');
 
-session_start();
+// قراءة الجلسة فقط ثم تحريرها فوراً: هذا الملف لا يكتب في الجلسة، فلا ينتظر ولا يحجز الطلبات المتوازية
+session_start(['read_and_close' => true]);
 
 
 // تحقق من دعم Brotli في الـ Accept-Encoding
