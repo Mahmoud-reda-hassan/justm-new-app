@@ -171,7 +171,7 @@
 		setInterval(function () {
 			try {
 				if (!window.jQuery || !jQuery.fn.dataTable || !jQuery.fn.dataTable.isDataTable('#tbl')) { return; }
-				var soft = { tbl: 1, dtp: 1, gen: 1, page: 1 }, only = true, any = false;
+				var soft = { tbl: 1, dtp: 1, gen: 1, page: 1, boot: 1 }, only = true, any = false;
 				for (var k in keys) { any = true; if (!soft[k]) { only = false; } }
 				if (!any || !only) { calmSince = 0; return; }
 				var st = jQuery('#tbl').DataTable().settings()[0];
@@ -182,7 +182,8 @@
 				if (Date.now() - calmSince > 500) {
 					calmSince = 0;
 					jQuery('.table-overlay1').stop(true, true).hide();
-					['tbl', 'dtp', 'gen', 'page'].forEach(function (x) { api.hide(x); });
+					bootOn = false;
+					['tbl', 'dtp', 'gen', 'page', 'boot'].forEach(function (x) { api.hide(x); });
 				}
 			} catch (e) { /* لا شيء */ }
 		}, 200);
@@ -195,7 +196,8 @@
 					if (st && st.jqXHR && st.jqXHR.readyState !== 4) return;
 					if (window.AppBusy && AppBusy.count() > 0) return;
 					jQuery('.table-overlay1').stop(true, true).hide();
-					['tbl', 'dtp', 'gen', 'page'].forEach(function (x) { api.hide(x); });
+					bootOn = false;
+					['tbl', 'dtp', 'gen', 'page', 'boot'].forEach(function (x) { api.hide(x); });
 				} catch (e) { /* لا شيء */ }
 			}, 0);
 		}
