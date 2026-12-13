@@ -1412,7 +1412,7 @@ class ordersList_BE {
         $c = array();
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $c[(int)$r['EXISTS_ID']] = (int)$r['C']; }
         foreach ($ok as $e) {
-            $out[$e] = ($c[$e] ?? 0) + ($e == 6 ? ($c[13] ?? 0) : 0); // قائمة تأكيد الشحن تضم 6 و13
+            $out[$e] = $c[$e] ?? 0;
         }
         return $out;
     }
