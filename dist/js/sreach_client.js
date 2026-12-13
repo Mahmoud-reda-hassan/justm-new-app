@@ -78,10 +78,12 @@ var clientId = -1
                 <i class="fas fa-file-invoice text-primary"></i>
                 طلب رقم #${d['subOid']}
             </h5>
-            <span class="badge badge-${textClass}">
-                ${d['STA_NAME']}
-            </span>
-            ${d['EXISTS_NAME'] ? `<span class="badge badge-light mr-1 ml-1"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span>` : ''}
+            <div class="text-center">
+                <span class="badge badge-${textClass}">
+                    ${d['STA_NAME']}
+                </span>
+                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-light"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+            </div>
         </div>
 
         <div class="card-body">
