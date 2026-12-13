@@ -698,3 +698,8 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 
 .jm-ex .jm-exn{ background:rgba(255,255,255,.25); border-radius:99px; padding:1px 8px; font-size:12px; min-width:22px; text-align:center; }
 .jm-ex .jm-exn:empty{ display:none; }
+
+.jm-exs{ scrollbar-width:thin; scrollbar-color:#c7d2fe transparent; }
+.jm-exs::-webkit-scrollbar{ height:6px; } .jm-exs::-webkit-scrollbar-thumb{ background:#c7d2fe; border-radius:6px; }
+.jm-exs.drag{ cursor:grabbing; user-select:none; } .jm-exs.drag .jm-ex{ pointer-events:none; }
+@media (hover:hover) and (pointer:fine){ .jm-exs{ cursor:grab; } }

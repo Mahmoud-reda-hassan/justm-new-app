@@ -22,4 +22,22 @@ window.addEventListener('load', function () { $(document).on('click', '.jm-exs .
 	try { $('.dt-search input, .oj-search input, input[type=search]').val(''); t.search(''); } catch (x) {}
 	t.page(0).ajax.reload(null, true);
 });
+
+	// تحريك الشريط بالماوس: عجلة الماوس أفقياً + السحب بالضغط المستمر (لا يعطل الضغط العادي على الكارت)
+	var $st = $('.jm-exs'), el = $st[0];
+	if (el) {
+		el.addEventListener('wheel', function (ev) {
+			if (el.scrollWidth <= el.clientWidth) return;
+			if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { el.scrollLeft += ev.deltaY * (getComputedStyle(el).direction === 'rtl' ? -1 : 1); ev.preventDefault(); }
+		}, { passive: false });
+		var down = false, moved = false, sx = 0, sl = 0;
+		$st.on('mousedown', function (ev) { if (ev.which !== 1) return; down = true; moved = false; sx = ev.pageX; sl = el.scrollLeft; });
+		$(document).on('mousemove', function (ev) {
+			if (!down) return;
+			var dx = ev.pageX - sx;
+			if (Math.abs(dx) > 5) { moved = true; $st.addClass('drag'); }
+			if (moved) { el.scrollLeft = sl - dx; }
+		}).on('mouseup', function () { down = false; setTimeout(function () { $st.removeClass('drag'); }, 0); });
+		el.addEventListener('click', function (ev) { if (moved) { ev.preventDefault(); ev.stopImmediatePropagation(); moved = false; } }, true);
+	}
 });
