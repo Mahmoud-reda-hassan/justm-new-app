@@ -15,6 +15,11 @@ window.addEventListener('load', function () { $(document).on('click', '.jm-exs .
 	document.title = document.title.replace(/\|[^|]*$/, '| ' + name);
 	$('.content-header h5, .breadcrumb-item.active').first().text(name);
 	try { history.replaceState(null, '', '?Go=Orderlist&ty=1&ex=' + n); } catch (x) {}
+	// تصفير فلاتر القسم السابق حتى لا تبقى مطبقة على القسم الجديد
+	try { store_available = 0; } catch (x) {}
+	try { if (window.ojFilters) { window.ojFilters.fieldSearch = null; window.ojFilters.prod = null; } } catch (x) {}
+	try { $('#tbl thead .column-search, #tbl thead .select-search').val('').trigger('change.select2'); } catch (x) {}
+	try { $('.dt-search input, .oj-search input, input[type=search]').val(''); t.search(''); } catch (x) {}
 	t.page(0).ajax.reload(null, true);
 });
 });
