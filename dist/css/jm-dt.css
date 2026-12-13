@@ -82,8 +82,8 @@ body.jm-dt{
 
 /* ---------- كارت العميل ---------- */
 .jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr{ position:relative; }
-.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td[data-label=""]:not(.jm-h):not(.jm-act){ position:absolute; top:12px; left:12px; z-index:3; padding:0; display:block; color:#fff; font-weight:700; }
-.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td[data-label=""]:not(.jm-h):not(.jm-act) input{ width:18px; height:18px; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td[data-label=""]:not(.jm-h):not(.jm-act):has(input[type=checkbox]){ position:absolute; top:12px; left:12px; z-index:3; padding:0; display:block; color:#fff; font-weight:700; }
+.jm-dt table.dataTable:is(.jm-cards,[data-jm-mode="cards"]) > tbody > tr > td[data-label=""]:not(.jm-h):not(.jm-act):has(input[type=checkbox]) input{ width:18px; height:18px; }
 .jm-dt .jm-av{ display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,.25); border:2px solid rgba(255,255,255,.6); font-size:19px; font-weight:800; margin-inline-end:10px; flex:0 0 auto; }
 .jm-dt td.jm-t:has(.jm-av){ display:flex; align-items:center; justify-content:flex-start; }
 .jm-dt .jm-nm{ min-width:0; overflow-wrap:anywhere; }
