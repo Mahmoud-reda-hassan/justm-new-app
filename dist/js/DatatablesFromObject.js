@@ -2056,7 +2056,6 @@ document.addEventListener("DOMContentLoaded", function() {
 			        
 			    ],
 			    createdRow: function (row, data, dataIndex) {
-						console.log(data)
 			        if (data.STORE_IS_AVAILABLE == 1) {
 			            $(row).addClass('badge-green10');
 			        }
