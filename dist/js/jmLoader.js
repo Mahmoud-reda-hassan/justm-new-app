@@ -166,6 +166,26 @@
 			api.show('جارى فتح الصفحة…', 'nav'); setTimeout(function () { api.hide('nav'); }, 10000);
 		}, false);
 		window.addEventListener('pageshow', function (e) { if (e.persisted) { keys = {}; api.hide('nav'); } });
+		/* حارس: لو بيانات الجدول ظاهرة ومفيش طلب للجدول شغال، وطبقات تحميل الجدول لسه ظاهرة أكتر من ~1.5 ثانية → تُخفى */
+		var calmSince = 0;
+		setInterval(function () {
+			try {
+				if (!window.jQuery || !jQuery.fn.dataTable || !jQuery.fn.dataTable.isDataTable('#tbl')) { return; }
+				var soft = { tbl: 1, dtp: 1, gen: 1, page: 1 }, only = true, any = false;
+				for (var k in keys) { any = true; if (!soft[k]) { only = false; } }
+				if (!any || !only) { calmSince = 0; return; }
+				var st = jQuery('#tbl').DataTable().settings()[0];
+				var pend = st && st.jqXHR && st.jqXHR.readyState !== 4;
+				var rows = jQuery('#tbl tbody tr').length > 0;
+				if (pend || !rows || (window.AppBusy && AppBusy.count() > 0)) { calmSince = 0; return; }
+				if (!calmSince) { calmSince = Date.now(); return; }
+				if (Date.now() - calmSince > 1500) {
+					calmSince = 0;
+					jQuery('.table-overlay1').stop(true, true).hide();
+					['tbl', 'dtp', 'gen', 'page'].forEach(function (x) { api.hide(x); });
+				}
+			} catch (e) { /* لا شيء */ }
+		}, 500);
 		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
