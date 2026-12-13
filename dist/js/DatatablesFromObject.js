@@ -1762,6 +1762,7 @@ document.addEventListener("DOMContentLoaded", function() {
 				rowCallback: function (row, data) { $(row).toggleClass('jm-snz-back', !!(data && data.SNOOZE_BACK)); if (window.csSnz && data && [1, 2, 3, 4, 13].indexOf(Number(Exists)) > -1) $(row).toggle(!csSnz.hidden(data.oid)); }, // وضع الخادم: إخفاء مؤقت على هذا المتصفح
 		        ajax: {
 		        	type:'post',
+		        	global: false, // تحميل الجدول له مؤشره الخاص؛ لا نُظهر عليه مؤشر "جاري المعالجة" العام
 		        	url: urlvo,
 					data: function (d){
 							d.CONTROL = Go;
