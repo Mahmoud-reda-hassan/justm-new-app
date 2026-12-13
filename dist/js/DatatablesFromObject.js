@@ -1,3 +1,11 @@
+// عرض الحالة: لأمر "قيد التأكيد" (0) تظهر الحالة الإدارية (order_exists) بدلاً منها وبلونها، وإلا حالة الأمر بلونها من order_statuse
+function jmStatusView(row, name) {
+	var ex = row['EXISTS_NAME'];
+	if ((row['OStat'] !== undefined ? row['OStat'] : row['ORDER_STATUS']) == 0 && ex && row['custstat'] !== 'FREEZE') {
+		return { name: ex, cls: String(row['EXISTS_COLOR'] || 'badge-light').trim(), same: true };
+	}
+	return { name: name, cls: 'badge-' + String(row['COLOR_CLASS'] || 'light').trim(), same: false };
+}
 
 let dt_serverside   = window.APP_CONFIG.datatablesServerSide; //المنسقين و موظفين الشحن
 let dt_serverside0  = window.APP_CONFIG.datatablesServerSideEx0; //تتبع طلبات العملاء
@@ -1335,12 +1343,12 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    return `
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
+		                        	<div class="badge ${jmStatusView(row, data).cls} w-100"><i class="fa-regular fa-clock"></i> ${jmStatusView(row, data).name}</div>
 		                        </div>
-		                        <hr class="mb-1 mt-1">
+		                        ${jmStatusView(row, data).same ? '' : `<hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-		                        </div>
+		                        </div>`}
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
@@ -1840,12 +1848,12 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    return `
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
+		                        	<div class="badge ${jmStatusView(row, data).cls} w-100"><i class="fa-regular fa-clock"></i> ${jmStatusView(row, data).name}</div>
 		                        </div>
-		                        <hr class="mb-1 mt-1">
+		                        ${jmStatusView(row, data).same ? '' : `<hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-		                        </div>
+		                        </div>`}
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>

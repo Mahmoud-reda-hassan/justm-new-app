@@ -79,10 +79,10 @@ var clientId = -1
                 طلب رقم #${d['subOid']}
             </h5>
             <div class="text-center">
-                <span class="badge badge-${d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass}">
-                    ${d['STA_NAME']}
+                <span class="badge ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? String(d['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + (d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass)}">
+                    ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? d['EXISTS_NAME'] : d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${(d['EXISTS_NAME'] && d['ORDER_STATUS'] != 0) ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 
@@ -246,8 +246,8 @@ $(document).ready(function (){
 	                className: 'text-center text-nowrap',
 	                render: (data, type, row) => {
 	                	return`<div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
-	                        </div>${row['EXISTS_NAME'] ? `<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100 mt-1"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>` : ''}`;
+	                        	<div class="badge ${(row['ORDER_STATUS'] == 0 && row['EXISTS_NAME']) ? String(row['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + String(row['COLOR_CLASS'] || 'light').trim()} w-100"><i class="fa-regular fa-clock"></i> ${(row['ORDER_STATUS'] == 0 && row['EXISTS_NAME']) ? row['EXISTS_NAME'] : data}</div>
+	                        </div>${(row['EXISTS_NAME'] && row['ORDER_STATUS'] != 0) ? `<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100 mt-1"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>` : ''}`;
 	                }
 	        	},
 	        	{ 

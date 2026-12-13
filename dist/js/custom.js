@@ -1078,10 +1078,10 @@ let addressOpti    =[]; //sendRequestGET(`${urlApi}?CONTROL=getSelectOptionCount
                 طلب رقم #${d['subOid']}
             </h5>
             <div class="text-center">
-                <span class="badge badge-${d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass}">
-                    ${d['STA_NAME']}
+                <span class="badge ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? String(d['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + (d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass)}">
+                    ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? d['EXISTS_NAME'] : d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${(d['EXISTS_NAME'] && d['ORDER_STATUS'] != 0) ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 
@@ -1212,10 +1212,10 @@ console.log(d);
                 طلب رقم #${d['subOid']}
             </h5>
             <div class="text-center">
-                <span class="badge badge-${d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass}">
-                    ${d['STA_NAME']}
+                <span class="badge ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? String(d['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + (d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass)}">
+                    ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? d['EXISTS_NAME'] : d['STA_NAME']}
                 </span>
-                ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+                ${(d['EXISTS_NAME'] && d['ORDER_STATUS'] != 0) ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
             </div>
         </div>
 
