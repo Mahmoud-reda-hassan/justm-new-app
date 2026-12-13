@@ -1639,7 +1639,7 @@ try {
 	                className: 'text-center',
 	                render: (data, type, row) => {
 	                    if (type !== 'display') return data;
-	                    return `<span class="jm-hs">${data}</span>`;
+	                    return `<span class="jm-hs">${data}</span>${row['EXISTS_NAME'] ? `<div class="jm-rt-ln"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>` : ''}`;
 	                }
 	            },
 	            { // العميل + ملخص المنتجات والموقع

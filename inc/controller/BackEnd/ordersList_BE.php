@@ -1593,6 +1593,7 @@ class ordersList_BE {
                 
                 C.STA_NAME, 
                 C.COLOR_CLASS,
+                EX.EXISTS_NAME,
                 
                 D.ORDER_TYPE_NAME,
                 
@@ -1616,6 +1617,7 @@ class ordersList_BE {
                 ) AS PRODUCTS_DATA
             FROM ORDERS A
             LEFT JOIN ORDER_STATUSE C ON A.ORDER_STATUS = C.STA_ID
+            LEFT JOIN ORDER_EXISTS EX ON A.EXISTS_ID = EX.EXISTS_ID
             LEFT JOIN ORDER_TYPE D ON A.ORDER_TYPE_ID = D.ORDER_TYPE_ID
             LEFT JOIN USERS E ON A.ORDER_BY = E.USER_ID
             LEFT JOIN ADDRESSES G ON A.ADDRESS_ID = G.ADDRESS_ID
@@ -1647,6 +1649,7 @@ class ordersList_BE {
                 'DELIVERED_DATE'   => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) !='1970-01-01' ?  date("Y/m/d", strtotime($record["DELIVERED_DATE"])) : 'غير متاح') : 'غير متاح',
                 'SHIP_VAL'         => $record['SHIPPING_VAL'],
                 'STA_NAME'         => $record['STA_NAME'],
+                'EXISTS_NAME'      => $record['EXISTS_NAME'] ?? null,
                 'ORDER_STATUS'     => $record['ORDER_STATUS'],
                 'ORDER_TYPE_NAME'  => $record['ORDER_TYPE_NAME'], 
                 'ORDERBY'          => $record['ORDERBY'], 

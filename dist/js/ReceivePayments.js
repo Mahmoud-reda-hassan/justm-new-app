@@ -259,6 +259,7 @@ custodyTotal	= ()  => {
             <span class="badge badge-${textClass}">
                 ${d['STA_NAME']}
             </span>
+            ${d['EXISTS_NAME'] ? `<span class="badge badge-light mr-1 ml-1"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span>` : ''}
         </div>
 
         <div class="card-body">
