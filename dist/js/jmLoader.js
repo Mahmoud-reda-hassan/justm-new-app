@@ -199,6 +199,7 @@
 				} catch (e) { /* لا شيء */ }
 			}, 0);
 		}
+		try { var nst = document.createElement('style'); nst.textContent = 'div.dt-processing,div.dataTables_processing{display:none!important}'; document.head.appendChild(nst); } catch (e) {} /* لودر الجدول ملغي: إخفاء مؤشر المعالجة الأصلي */
 		var drawIv = setInterval(function () { if (window.jQuery) { clearInterval(drawIv); jQuery(document).on('draw.dt', '#tbl', afterDraw); } }, 200);
 		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
@@ -231,11 +232,11 @@
 			if (pv && !pgl) { pgl = true; api.show('جارى عرض البيانات…', 'page'); } else if (!pv && pgl) { pgl = false; api.hide('page'); }
 			var dpr = document.querySelectorAll('div.dt-processing, div.dataTables_processing'), dv = false;
 			for (var d = 0; d < dpr.length; d++) { if (dpr[d].style.display !== 'none' && dpr[d].getClientRects().length > 0) { dv = true; break; } }
-			if (document.body.classList.contains('jm-quiet')) { dv = false; }
+			dv = false; /* لودر الجدول ملغي: لا يظهر اللودر ثلاثي الأبعاد على الداتا تيبل */
 			if (dv && !dtp) { dtp = true; api.show('جارى تحميل البيانات…', 'dtp'); } else if (!dv && dtp) { dtp = false; api.hide('dtp'); }
 			var tbo = document.querySelectorAll('.table-overlay1'), tv = false;
 			for (var k = 0; k < tbo.length; k++) { if (tbo[k].getClientRects().length > 0 && getComputedStyle(tbo[k]).display !== 'none') { tv = true; break; } }
-			if (document.body.classList.contains('jm-quiet')) { tv = false; }
+			tv = false;
 			if (tv && !tbl) { tbl = true; api.show('جارى تحميل البيانات…', 'tbl'); } else if (!tv && tbl) { tbl = false; api.hide('tbl'); }
 			/* أي مؤشر دوران كبير ظاهر في الصفحة (خارج الأزرار والجداول) يُستبدل باللودر الموحّد */
 			var gs = document.querySelectorAll('.spinner-border:not(.spinner-border-sm), .spinner-grow:not(.spinner-grow-sm), .fa-spin.fa-2x, .fa-spin.fa-3x, .fa-spin.fa-4x, .fa-spin.fa-5x'), gv = false;
