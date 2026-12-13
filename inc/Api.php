@@ -208,7 +208,7 @@ function orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery) {
 $http_RQM = $_SERVER['REQUEST_METHOD'];
 // طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
 $__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
-if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData', 'ProductsPicker', 'supplierslist'), true) && session_status() === PHP_SESSION_ACTIVE) {
+if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData', 'ProductsPicker', 'supplierslist', 'filterOrder', 'UserListForType', 'getSelectOptionCountries', 'getEnterprise'), true) && session_status() === PHP_SESSION_ACTIVE) {
 	session_write_close();
 }
 /*=======================================
