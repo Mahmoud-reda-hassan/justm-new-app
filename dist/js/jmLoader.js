@@ -146,6 +146,7 @@
 			if (state === 'gl' && !raf) tick();
 		},
 		hide: function (key) { if (!root) return; delete keys[key || 'x']; if (nk()) return; shown = false; root.style.display = 'none'; root.classList.remove('jm-boot'); root.removeAttribute('data-prev'); },
+		why: function () { var o = {}, n = Date.now(); for (var k in keys) { o[k] = Math.round((n - keys[k]) / 1000) + 's'; } o.busy = (window.AppBusy && AppBusy.count) ? AppBusy.count() : 0; return o; }, // تشخيص: لماذا اللودر ظاهر الآن
 		preview: function (ms) { build(); root.setAttribute('data-prev', '1'); api.show('هذه معاينة لعلامة التحميل — اضغط للإغلاق', 'prev'); setTimeout(function () { if (root.getAttribute('data-prev')) { keys = {}; api.hide('prev'); } }, ms || 8000); }
 	};
 
