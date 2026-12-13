@@ -92,7 +92,9 @@ body.jm-ui{
   .jm-ui .DOL td > .badge hr{ display:none; }
   /* الحالة: الشارة الملونة أولا، والباقي نص صغير رمادي بدون كبسولات */
   .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex{ justify-content:flex-start !important; margin:0 !important; }
-  .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(n+2){ display:none !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(n+3){ display:none !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2){ margin:4px 0 0 !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2) .badge{ width:auto !important; background:#fff !important; color:#334155 !important; border:1px solid var(--jm-line); border-radius:99px; padding:3px 10px !important; font-size:.8rem !important; font-weight:600; }
   /* رقم الأمر + منشئه + التاريخ في سطر مرتب */
   .jm-ui .DOL tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ padding:0; color:var(--jm-muted); font-weight:500; font-size:.85rem; }
   /* العميل */
