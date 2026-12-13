@@ -70,7 +70,7 @@ window.csSnz = (function () {
 		},
 		refresh: function () { api.sweep(); try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
 	};
-	document.addEventListener('visibilitychange', function () { if (!document.hidden) { api.refresh(); api.schedule(); } });
+	document.addEventListener('visibilitychange', function () { if (!document.hidden && api.count() > 0) { api.refresh(); api.schedule(); } }); // بلا أوامر مخفية مؤقتًا لا حاجة لإعادة رسم الجدول عند العودة للتبويب (كانت تُظهر اللودر)
 	$(document).on('draw.dt', '#tbl', function () { api.sweep(); }); // بعد عرض الجدول للبيانات
 	return api;
 })();
