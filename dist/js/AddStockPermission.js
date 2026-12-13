@@ -1639,7 +1639,7 @@ try {
 	                className: 'text-center',
 	                render: (data, type, row) => {
 	                    if (type !== 'display') return data;
-	                    return `<span class="jm-hs">${data}</span>${row['EXISTS_NAME'] ? `<div class="jm-rt-ln"><span class="badge badge-${row['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</span></div>` : ''}`;
+	                    return `<span class="jm-hs badge badge-${String(row['COLOR_CLASS'] || 'light').trim()}">${data}</span>${row['EXISTS_NAME'] ? `<div class="jm-rt-ln"><span class="badge badge-${row['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</span></div>` : ''}`;
 	                }
 	            },
 	            { // العميل + ملخص المنتجات والموقع

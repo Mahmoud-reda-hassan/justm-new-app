@@ -79,7 +79,7 @@ var clientId = -1
                 طلب رقم #${d['subOid']}
             </h5>
             <div class="text-center">
-                <span class="badge badge-${textClass}">
+                <span class="badge badge-${d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass}">
                     ${d['STA_NAME']}
                 </span>
                 ${d['EXISTS_NAME'] ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
