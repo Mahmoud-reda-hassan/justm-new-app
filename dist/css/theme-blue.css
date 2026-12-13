@@ -695,3 +695,6 @@ body.jm-no .invoice thead.bg-primary th{ background:transparent !important; colo
 .jm-ex.g1{ background:linear-gradient(135deg,#4f46e5,#7c3aed); } .jm-ex.g2{ background:#f59e0b; } .jm-ex.g3{ background:#64748b; }
 .jm-ex.g4{ background:#1e293b; } .jm-ex.g5{ background:#dc2626; } .jm-ex.g6{ background:#16a34a; }
 @media (min-width:992px){ .jm-exs{ flex-wrap:wrap; overflow:visible; } }
+
+.jm-ex .jm-exn{ background:rgba(255,255,255,.25); border-radius:99px; padding:1px 8px; font-size:12px; min-width:22px; text-align:center; }
+.jm-ex .jm-exn:empty{ display:none; }

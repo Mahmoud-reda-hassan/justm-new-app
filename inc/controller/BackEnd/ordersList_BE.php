@@ -1394,6 +1394,29 @@ class ordersList_BE {
     
     }
     
+    /** عدد الأوامر في كل قسم من أقسام المراجعة والتأكيد (للكروت أعلى القائمة) — حسب صلاحيات المستخدم */
+    public function exCounts() {
+        $us = (isset($_SESSION['USER_SCRIPT'])) ? @unserialize($_SESSION['USER_SCRIPT']) : array();
+        $ok = array();
+        foreach (array(1,2,3,4,5,6,13) as $e) {
+            if (isset($us['Admin']['orderlist_ex'.$e]['View_order_list']) && $us['Admin']['orderlist_ex'.$e]['View_order_list'] == 'true') { $ok[] = $e; }
+        }
+        $out = array();
+        if (!$ok || empty($_SESSION['BRANCH_ID'])) { return $out; }
+        $st = $this->conn->prepare("SELECT A.EXISTS_ID, COUNT(*) AS C FROM orders A
+            WHERE A.STO_ID = (SELECT STO_ID FROM stores WHERE STTY_ID = 2 AND BRANCH_ID = ? LIMIT 1)
+              AND A.ORDER_SUCCESS <= 0 AND A.EXISTS_ID IN (1,2,3,4,5,6,13)
+              AND NOT EXISTS (SELECT 1 FROM custody_orders CO WHERE CO.ORDER_ID = A.ORDER_ID AND CO.CUST_STAT = 'FREEZE')
+            GROUP BY A.EXISTS_ID");
+        $st->execute(array((int)$_SESSION['BRANCH_ID']));
+        $c = array();
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $c[(int)$r['EXISTS_ID']] = (int)$r['C']; }
+        foreach ($ok as $e) {
+            $out[$e] = ($c[$e] ?? 0) + ($e == 6 ? ($c[13] ?? 0) : 0); // قائمة تأكيد الشحن تضم 6 و13
+        }
+        return $out;
+    }
+
     public function listOrders($dtjson = false) { 
       try{
         $oidarr   = [];

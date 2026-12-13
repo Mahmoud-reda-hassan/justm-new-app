@@ -20,10 +20,11 @@ if (isset($_GET['Go'], $_GET['ex']) && $_GET['Go'] === 'Orderlist' && in_array((
     echo '<div class="jm-exs">';
     foreach ($jmTabs as $jmId => $jmT) {
         if (isset($jmU['orderlist_ex'.$jmId]['View_order_list']) && $jmU['orderlist_ex'.$jmId]['View_order_list'] == 'true') {
-            echo '<a href="?Go=Orderlist&ty=1&ex='.$jmId.'" class="jm-ex '.$jmT[1].((int)$_GET['ex'] === $jmId ? ' on' : '').'"><i class="fas '.$jmT[2].'"></i><span>'.$jmT[0].'</span></a>';
+            echo '<a href="?Go=Orderlist&ty=1&ex='.$jmId.'" class="jm-ex '.$jmT[1].((int)$_GET['ex'] === $jmId ? ' on' : '').'"><i class="fas '.$jmT[2].'"></i><span>'.$jmT[0].'</span><b class="jm-exn" data-ex="'.$jmId.'"></b></a>';
         }
     }
     echo '</div>';
+    echo '<script>window.addEventListener("load",function(){ $.getJSON("../../inc/controller/viewOrders.control.php",{CONTROL:"ExistsCounts"}).done(function(r){ $(".jm-exn").each(function(){ var v=r&&r[$(this).data("ex")]; if(v!==undefined){ $(this).text(v); } }); }); });</script>';
 }
 ?>
 <!-- Floating Call Widget -->
