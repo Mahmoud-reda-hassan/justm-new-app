@@ -20,7 +20,7 @@ class Invoices_tbl {
             return  " INSERT INTO `invoices`(`SUB_INVO_ID`, `ORDER_ID`, `CREATION_DATE`, `PAYMENT_SUCCESS` ) VALUES ";
             break;
           case "update_order": // استعلام تحديث بينات امر البيع
-            return "UPDATE `ORDERS` SET PRINT = 1, LAST_UPDATE  = now(3) WHERE PRINT = FALSE AND FIND_IN_SET (ORDER_ID, ? )  ";
+            return "UPDATE `ORDERS` SET PRINT = 1, LAST_UPDATE  = now(3) WHERE PRINT = FALSE AND ORDER_SUCCESS <> -1 AND FIND_IN_SET (ORDER_ID, ? )  ";
             break;
           case "insert_olog": // استعلام اضافة حركة الطباعه الى امر البيع
             return "INSERT INTO ORDERS_LOG (ORDER_ID,USER_ACTION,LOG_TEXT) VALUES ";
@@ -39,12 +39,17 @@ class Invoices_tbl {
         $order_tbl->order_id = $this->dataArr['oidPrint']; // set Order_id
         
         $dataRQ = $order_tbl->orderView(false); // جلب بينات اوامر البيع المطلوب طباعتها
+        require_once(__DIR__ . '/OrderDeletionGuard.php');
+        $pendingDel = array(); // أوامر عليها طلب حذف: لا تُطبع
+        $idsRQ = array();
+        foreach ($dataRQ as $v0) { if (isset($v0['orderData']['order_id'])) $idsRQ[] = $v0['orderData']['order_id']; }
+        try { $pendingDel = OrderDeletionGuard::pending($this->conn, $idsRQ); } catch (Throwable $e) { $pendingDel = array(); }
         foreach ($dataRQ as $value) { //فرز بيانات اوامر البيع المطلوب طباعتها
             $row = $value['orderData']; //جلب بيانات كل امر بيع على حده
             /* $che argument array('oid'    => 'ORDER_ID', 'subOid' => 'SUB_ORDER_ID', 'OTName' => 'ORDER_TYPE_NAME', 'OStat'  => 'ORDER_STATUS', 'OSuccess'=> 'ORDER_SUCCESS', 'OExists' => 'EXISTS_ID', 'OPrint'  => 'PRINT', 'olup'    => 'LAST_UPDATE', 'OSid'    => 'OS_ID', 'OSStatu' => 'OS_STATUSE', 'OSMsgc'  => 'MSG_COUNT', 'OSMsgCS' => 'MSGCS', 'OInvo'   => 'INVO_ID', 'ZName'   => 'ZONE_NAME''SHIP_VAL'=> 'SHIPPING_VAL',)*/
             $che = $this->dataArr['osubid'][$row['order_id']]; // تنسيق بيانات امر البيع على حسب subid
             
-            if( $che['olup'] >= $row['last_update'] && !$row['MSGCS'] ){ //التأكد من عدم تغير بيانات امر البيع فى الخلفية وايضا التأكد من عدم وجود طلبات من المستخدمين
+            if( $che['olup'] >= $row['last_update'] && !$row['MSGCS'] && !isset($pendingDel[(int)$row['order_id']]) ){ //التأكد من عدم تغير بيانات امر البيع فى الخلفية وايضا التأكد من عدم وجود طلبات من المستخدمين
                 $orderidarr[] = $row['order_id'];
                 $this->sub_invo_id = 'INV'.$_SESSION["USER_ID"].'-'.date('ymdhis').$row['order_id'];
                 $value['orderData']['sub_invo'] = $this->sub_invo_id ;

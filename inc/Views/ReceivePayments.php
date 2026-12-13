@@ -17,6 +17,7 @@
 اختيار المندوب ثم عرض الاوامر ثم اختيار الاوامر ثم فتح فاتورة بيع بإجمالى المبلغ لحساب الاوامر
 */
 ?>
+<script>document.body.classList.add("jm-dt","jm-keep");</script>
     	<div class="card card-secondary DCU zindexselect2">  
         	<div class="card-header ">
         		<div class="row ">
@@ -96,10 +97,11 @@
 						<li class="nav-item"><a id="OLUnderDelivery"   class="OLF nav-link" href="#Under-delivery"   data-toggle="tab">قيد التسليم</a></li>
 						<li class="nav-item"><a id="OLDelivered"       class="OLF nav-link"	href="#Delivered"		 data-toggle="tab">قيد المخزن</a></li>
 						<li class="nav-item"><a id="OLUnderSettlement" class="OLF nav-link" href="#Under-settlement" data-toggle="tab">قيد التسوية</a></li>
+						<li class="nav-item"><a id="OLRejected" class="OLF nav-link" href="#Rejected" data-toggle="tab">المرفوضات</a></li>
 					</ul>
 				</div>
 		        <div class="card-body p-4" style="display: block;">
-			    	<table id="tbl" class="table table-hover table-bordered table-striped text-nowrap w-100 col-sm-12 p-0 m-0">
+			    	<table id="tbl" data-jm-mode="auto" class="table table-hover table-bordered table-striped text-nowrap w-100 col-sm-12 p-0 m-0">
 					    <thead>
 					        <tr>
 					            <th>عرض</th>

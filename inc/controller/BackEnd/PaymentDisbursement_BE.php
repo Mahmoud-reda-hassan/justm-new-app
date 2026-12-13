@@ -63,6 +63,69 @@ class PaymentDisbursement {
 	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
 	
+	/** مستخدمون (مندوب/مسوق) مستحق لهم مبلغ على الشركة فقط (الرصيد الصافي موجب) — لشاشة صرف المستحقات. */
+	private function GetUsersWithDue(string $partnerType, string $roleTable){
+	    $search = trim($this->Requst['search'] ?? '');
+	    include_once(__DIR__ . '/../../Classes/Accounting/SystemFlags.php');
+	    if (SystemFlags::get($this->conn, 'BALANCE_SOURCE', 'legacy') === 'gl') {
+	        $inner = "SELECT d.partner_id AS pid, SUM(d.credit - d.debit) AS net
+	            FROM journal_entry_details d JOIN journal_entries e ON e.id = d.journal_entry_id AND e.status = 'POSTED'
+	            WHERE d.partner_type = :ptype GROUP BY d.partner_id";
+	    } else {
+	        $inner = "SELECT PARTNER_ID AS pid, SUM(CASE WHEN TRANSACTION_TYPE='CREDIT' THEN BALANCE ELSE -BALANCE END) AS net
+	            FROM partners_balance WHERE PARTNER_TYPE = :ptype GROUP BY PARTNER_ID";
+	    }
+	    $query = "SELECT U.USER_ID AS id, CONCAT(U.FORENAME,' ',U.LASTNAME) AS name,
+	            (SELECT T.TEL_NUMBER FROM telephones T WHERE T.USER_ID = U.USER_ID LIMIT 1) AS phone,
+	            ROUND(R.net,2) AS due
+	        FROM $roleTable A
+	        JOIN users U ON U.USER_ID = A.USER_ID
+	        JOIN ($inner) R ON R.pid = U.USER_ID
+	        WHERE R.net > 0.004";
+	    $params = ['ptype' => $partnerType];
+	    if ($search !== "") {
+	        $query .= " AND (CONCAT(U.FORENAME,' ',U.LASTNAME) LIKE :search OR EXISTS (SELECT 1 FROM telephones T2 WHERE T2.USER_ID = U.USER_ID AND T2.TEL_NUMBER LIKE :search2))";
+	        $params['search']  = "%$search%";
+	        $params['search2'] = "%$search%";
+	    }
+	    $query .= " ORDER BY name LIMIT 1000";
+	    $stmt = $this->conn->prepare($query);
+	    $stmt->execute($params);
+	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	public function GetDeliveryDueData(){ return $this->GetUsersWithDue('DELIVERY', 'users_delivery'); }
+	public function GetMasouqDueData(){ return $this->GetUsersWithDue('MARKETER', 'users_affiliate'); }
+
+	/** الموردون الذين عليهم مديونية للشركة فقط (الرصيد الصافي سالب): للاستلام النقدي من المورد. */
+	public function GetMoradRefundData(){
+	    $search = trim($this->Requst['search'] ?? '');
+	    include_once(__DIR__ . '/../../Classes/Accounting/SystemFlags.php');
+	    if (SystemFlags::get($this->conn, 'BALANCE_SOURCE', 'legacy') === 'gl') {
+	        $inner = "SELECT d.partner_id AS sid, SUM(d.credit - d.debit) AS net
+	            FROM journal_entry_details d JOIN journal_entries e ON e.id = d.journal_entry_id AND e.status = 'POSTED'
+	            WHERE d.partner_type = 'SUPPLIER' GROUP BY d.partner_id";
+	    } else {
+	        $inner = "SELECT PARTNER_ID AS sid, SUM(CASE WHEN TRANSACTION_TYPE='CREDIT' THEN BALANCE ELSE -BALANCE END) AS net
+	            FROM partners_balance WHERE PARTNER_TYPE='SUPPLIER' GROUP BY PARTNER_ID";
+	    }
+	    $query = "SELECT S.SUP_ID AS id, S.SUP_NAME AS name,
+	            (SELECT T.TEL_NUMBER FROM telephones T WHERE T.SUPPLIER_ID = S.SUP_ID LIMIT 1) AS phone,
+	            -R.net AS refundable
+	        FROM suppliers S JOIN ($inner) R ON R.sid = S.SUP_ID
+	        WHERE R.net < -0.004";
+	    $params = [];
+	    if ($search !== "") {
+	        $query .= " AND (S.SUP_NAME LIKE :search OR EXISTS (SELECT 1 FROM telephones T2 WHERE T2.SUPPLIER_ID = S.SUP_ID AND T2.TEL_NUMBER LIKE :search2)) ";
+	        $params['search'] = "%$search%";
+	        $params['search2'] = "%$search%";
+	    }
+	    $query .= " ORDER BY S.SUP_NAME LIMIT 1000";
+	    $stmt = $this->conn->prepare($query);
+	    $stmt->execute($params);
+	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
 	public function GetMoradData(){
 	
 	    $search = trim($this->Requst['search'] ?? '');
@@ -91,18 +154,18 @@ class PaymentDisbursement {
 	}
 	
 	public function GetClientData($inout = false){
-
+	
 	    $search = trim($this->Requst['search'] ?? '');
 	    $wherecat = $inout === true ? 14 : 8;
 	    $joincat = $inout === true ? 18 : 9;
-	    $orderTypeCondition = $inout === true ? "" : " AND O.ORDER_TYPE_ID = 2 ";
+	    $order_type = $inout === true ? 1 : 2;
 	    $query = "SELECT A.PARTNER_ID AS id,
 			  C.CLIENT_NAME AS name,
-		      MAX(T.TEL_NUMBER) AS phone
+		      T.TEL_NUMBER AS phone
 			FROM partners_balance A
-			INNER JOIN orders O ON A.REFERENCE_ID = O.ORDER_ID
+			LEFT JOIN orders O ON A.REFERENCE_ID = O.ORDER_ID
 		 	LEFT JOIN client C ON C.CLIENT_ID = A.PARTNER_ID
-			LEFT JOIN telephones T ON C.CLIENT_ID = T.CLIENT_ID
+			LEFT JOIN telephones T ON C.CLIENT_ID = T.CLIENT_ID 
 			LEFT JOIN partners_balance B
 			  ON B.REFERENCE_ID = A.REFERENCE_ID
 			  AND B.PARTNER_ID = A.PARTNER_ID
@@ -110,77 +173,98 @@ class PaymentDisbursement {
 			  AND B.TRANSACTION_CATEGORY_ID = ".$joincat."
 			WHERE A.PARTNER_TYPE = 'CLIENT'
 			  AND A.TRANSACTION_CATEGORY_ID = ".$wherecat."
-			  AND B.TRANSACTION_CATEGORY_ID IS NULL
-			  ".$orderTypeCondition."
-			  ".($inout === true ? " AND A.BALANCE > 0 " : "")." ";
-
+			  AND B.TRANSACTION_CATEGORY_ID IS NULL 
+			  AND O.ORDER_TYPE_ID = ".$order_type." ";
+	
 	    $params = [];
+	
 	    if ($search !== "") {
 	        $query .= " AND (C.CLIENT_NAME LIKE :search OR T.TEL_NUMBER LIKE :search) ";
 	        $params['search'] = "$search%";
 	    }
-	    $query .= " GROUP BY A.PARTNER_ID,C.CLIENT_NAME LIMIT 100";
+	
+	    $query .= "GROUP BY A.PARTNER_ID,C.CLIENT_NAME LIMIT 100";
+	
 	    $stmt = $this->conn->prepare($query);
 	    $stmt->execute($params);
+	
 	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
-
+	
 	public function GetClientRetrnOrder(){
 	    $search = trim($this->Requst['search'] ?? '');
-	    $clientId = (int)($this->Requst['cid'] ?? 0);
-	    if ($clientId <= 0) return [];
-
-	    $query = "SELECT
-	            O.ORDER_ID AS id,
-	            O.SUB_ORDER_ID AS order_number,
-	            C.CLIENT_NAME AS client_name,
-	            O.ORDER_SUCCESS AS payment_status,
-	            COALESCE(PAID.PAID_AMOUNT,0) AS paid_amount,
-	            COALESCE(SUM(OP.QTY),0) AS required_qty,
-	            COALESCE(SUM((OP.PRICE - OP.DISCOUNT) * OP.QTY),0) AS order_total,
-	            COALESCE(SUM(OP.DELIVERED_QTY),0) AS delivered_qty,
-	            COALESCE(SUM((OP.PRICE - OP.DISCOUNT) * OP.DELIVERED_QTY),0) AS delivered_total,
-	            COALESCE(SUM(OP.RETURNED_QTY),0) AS returned_qty,
-	            COALESCE(SUM((OP.PRICE - OP.DISCOUNT) * OP.RETURNED_QTY),0) AS returned_total,
-	            PB.BALANCE AS payable_balance
-	        FROM (
-	            SELECT PARTNER_ID, REFERENCE_ID, MAX(BALANCE) AS BALANCE
-	            FROM partners_balance
-	            WHERE PARTNER_TYPE = 'CLIENT' AND TRANSACTION_CATEGORY_ID = 14
-	            GROUP BY PARTNER_ID, REFERENCE_ID
-	        ) PB
-	        INNER JOIN orders O ON O.ORDER_ID = PB.REFERENCE_ID
-	        INNER JOIN addresses A ON A.ADDRESS_ID = O.ADDRESS_ID AND A.CLIENT_ID = PB.PARTNER_ID
-	        INNER JOIN client C ON C.CLIENT_ID = A.CLIENT_ID
-	        LEFT JOIN order_product OP ON OP.ORDER_ID = O.ORDER_ID
-	        LEFT JOIN (
-	            SELECT REFERENCE_ID, PARTNER_ID,
-	                   SUM(CASE WHEN TRANSACTION_TYPE = 'CREDIT' THEN BALANCE ELSE -BALANCE END) AS PAID_AMOUNT
-	            FROM partners_balance
-	            WHERE PARTNER_TYPE = 'CLIENT' AND TRANSACTION_CATEGORY_ID = 9
-	            GROUP BY REFERENCE_ID, PARTNER_ID
-	        ) PAID ON PAID.REFERENCE_ID = O.ORDER_ID AND PAID.PARTNER_ID = PB.PARTNER_ID
-	        WHERE PB.PARTNER_ID = :client_id
-	          AND PB.BALANCE > 0
-	          AND NOT EXISTS (
-	              SELECT 1 FROM partners_balance PAID
-	              WHERE PAID.PARTNER_TYPE = 'CLIENT'
-	                AND PAID.PARTNER_ID = PB.PARTNER_ID
-	                AND PAID.REFERENCE_ID = PB.REFERENCE_ID
-	                AND PAID.TRANSACTION_CATEGORY_ID = 18
-	          )";
-
-	    $params = ['client_id' => $clientId];
-	    if ($search !== '') {
-	        $query .= " AND (O.SUB_ORDER_ID LIKE :search OR O.ORDER_ID LIKE :search)";
-	        $params['search'] = "%".$search."%";
+		$Client_id = trim($this->Requst['cid'] ?? '');
+	    $query = "SELECT A.REFERENCE_ID AS id,
+			 O.SUB_ORDER_ID AS name
+			FROM partners_balance A
+			 LEFT JOIN orders O ON A.REFERENCE_ID = O.ORDER_ID
+			 LEFT JOIN partners_balance B
+			 ON B.REFERENCE_ID = A.REFERENCE_ID
+			 AND B.PARTNER_ID = A.PARTNER_ID
+			 AND B.PARTNER_TYPE = 'CLIENT'
+			 AND B.TRANSACTION_CATEGORY_ID = 18
+			WHERE A.PARTNER_TYPE = 'CLIENT'
+			 AND A.TRANSACTION_CATEGORY_ID = 14
+			 AND B.TRANSACTION_CATEGORY_ID IS NULL
+			 AND A.PARTNER_ID = :CID ";
+	
+	    $params = [];
+		$params['CID'] = $Client_id;
+	    if ($search !== "") {
+	        $query .= " AND (O.SUB_ORDER_ID LIKE :search) ";
+	        
+	        $params['search'] = "%$search%";
 	    }
-	    $query .= " GROUP BY O.ORDER_ID, O.SUB_ORDER_ID, C.CLIENT_NAME, O.ORDER_SUCCESS, PAID.PAID_AMOUNT, PB.BALANCE ORDER BY O.ORDER_ID DESC LIMIT 1000";
-
+	    
+	    $query .= " LIMIT 1000";
+	
+	    $stmt = $this->conn->prepare($query);
+	    $stmt->execute($params);
+	
+	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+	
+	/** العملاء الذين لهم مرتجعات مستحقة الصرف فعلًا (نفس شروط جدول الأوامر). */
+	public function GetClientReturnDueData(){
+	    $search = trim($this->Requst['search'] ?? '');
+	    $query = "SELECT A.PARTNER_ID AS id, C.CLIENT_NAME AS name,
+	            (SELECT T.TEL_NUMBER FROM telephones T WHERE T.CLIENT_ID = A.PARTNER_ID LIMIT 1) AS phone,
+	            ROUND(SUM(A.BALANCE),2) AS due
+	        FROM partners_balance A
+	        LEFT JOIN orders O ON A.REFERENCE_ID = O.ORDER_ID
+	        LEFT JOIN client C ON C.CLIENT_ID = A.PARTNER_ID
+	        WHERE A.PARTNER_TYPE = 'CLIENT' AND A.TRANSACTION_CATEGORY_ID = 14
+	         AND NOT EXISTS (SELECT 1 FROM partners_balance B WHERE B.REFERENCE_ID = A.REFERENCE_ID AND B.PARTNER_ID = A.PARTNER_ID
+	           AND B.PARTNER_TYPE = 'CLIENT' AND B.TRANSACTION_CATEGORY_ID = 18)
+	         AND (O.ORDER_SUCCESS IS NULL OR O.ORDER_SUCCESS <> 2)";
+	    $params = [];
+	    if ($search !== "") {
+	        $query .= " AND (C.CLIENT_NAME LIKE :search OR EXISTS (SELECT 1 FROM telephones T2 WHERE T2.CLIENT_ID = A.PARTNER_ID AND T2.TEL_NUMBER LIKE :search2))";
+	        $params['search']  = "%$search%";
+	        $params['search2'] = "$search%";
+	    }
+	    $query .= " GROUP BY A.PARTNER_ID, C.CLIENT_NAME HAVING SUM(A.BALANCE) > 0 ORDER BY C.CLIENT_NAME LIMIT 200";
 	    $stmt = $this->conn->prepare($query);
 	    $stmt->execute($params);
 	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
+
+	/** أوامر البيع التي لها مرتجع مؤجل لم يُصرف للعميل بعد (الأقدم أولًا). */
+	public function GetClientReturnOrdersDue($clientId){
+	    $query = "SELECT A.REFERENCE_ID AS id, O.SUB_ORDER_ID AS name, O.LAST_UPDATE AS last_update, ROUND(MAX(A.BALANCE),2) AS amount
+			FROM partners_balance A
+			LEFT JOIN orders O ON A.REFERENCE_ID = O.ORDER_ID
+			WHERE A.PARTNER_TYPE = 'CLIENT' AND A.TRANSACTION_CATEGORY_ID = 14 AND A.PARTNER_ID = :cid
+			 AND NOT EXISTS (SELECT 1 FROM partners_balance B WHERE B.REFERENCE_ID = A.REFERENCE_ID AND B.PARTNER_ID = A.PARTNER_ID
+			   AND B.PARTNER_TYPE = 'CLIENT' AND B.TRANSACTION_CATEGORY_ID = 18)
+			 AND (O.ORDER_SUCCESS IS NULL OR O.ORDER_SUCCESS <> 2)
+			GROUP BY A.REFERENCE_ID, O.SUB_ORDER_ID, O.LAST_UPDATE
+			ORDER BY A.REFERENCE_ID ASC LIMIT 1000";
+	    $stmt = $this->conn->prepare($query);
+	    $stmt->execute(['cid' => (int)$clientId]);
+	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
 	public function GetClientdirctOrder(){
 	    $search = trim($this->Requst['search'] ?? '');
 		$Client_id = trim($this->Requst['cid'] ?? '');
@@ -216,24 +300,27 @@ class PaymentDisbursement {
 	}
 	
 	public function GetRefundBalance($orderId){
-	    if (!$orderId) return [['total_balance' => 0]];
-	    $query = "SELECT COALESCE(MAX(PB.BALANCE),0) AS total_balance
-	        FROM partners_balance PB
-	        WHERE PB.PARTNER_TYPE = 'CLIENT'
-	          AND PB.TRANSACTION_CATEGORY_ID = 14
-	          AND PB.REFERENCE_ID = :oid
-	          AND NOT EXISTS (
-	              SELECT 1 FROM partners_balance PAID
-	              WHERE PAID.PARTNER_TYPE = 'CLIENT'
-	                AND PAID.PARTNER_ID = PB.PARTNER_ID
-	                AND PAID.REFERENCE_ID = PB.REFERENCE_ID
-	                AND PAID.TRANSACTION_CATEGORY_ID = 18
-	          )";
-	    $stmt = $this->conn->prepare($query);
-	    $stmt->execute(['oid' => (int)$orderId]);
-	    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$query = "
+			SELECT COALESCE(BALANCE,0) AS total_balance
+			 FROM  (
+			 	SELECT 
+				 REFERENCE_ID,
+				 CASE WHEN TRANSACTION_CATEGORY_ID = 14 THEN 1 ELSE 0 END AS DEFERRED_PAYMENT,
+				 CASE WHEN TRANSACTION_CATEGORY_ID = 18 THEN 1 ELSE 0 END AS PAID,
+				 BALANCE
+				FROM  partners_balance
+				WHERE PARTNER_TYPE ='CLIENT' AND TRANSACTION_CATEGORY_ID IN(14,18) 
+				GROUP BY REFERENCE_ID,PARTNER_ID
+			) PB
+			WHERE DEFERRED_PAYMENT = 1 AND PAID = 0 AND REFERENCE_ID = :oid";
+				 
+		if(!$orderId) return [['total_balance'=>0]];
+		
+		$stmt = $this->conn->prepare($query);
+	    $stmt->execute(['oid'=>$orderId]);
+		return $stmt->fetchAll(PDO::FETCH_ASSOC);
 	}
-
+	
 	public function GetDirectBalance($orderId){
 		$query = "
 			SELECT COALESCE(BALANCE,0) AS total_balance
@@ -257,6 +344,13 @@ class PaymentDisbursement {
 	}
 	
 	public function GetPartnersBalance($partnerType,$partnerId,$order_id=null){
+		// مفتاح مصدر الأرصدة (الأستاذ العام > الفترات والإعدادات): الافتراضي legacy = السلوك القديم بلا تغيير
+		if (!$order_id && in_array($partnerType, ['CLIENT','SUPPLIER','DELIVERY','MARKETER'], true)) {
+			include_once(__DIR__ . '/../../Classes/Accounting/SystemFlags.php');
+			if (SystemFlags::get($this->conn, 'BALANCE_SOURCE', 'legacy') === 'gl') {
+				return [['total_balance' => PartnerBalanceSource::net($this->conn, $partnerType, (int)$partnerId)]];
+			}
+		}
 		$query = "SELECT COALESCE(Sum(CASE
 				    WHEN TRANSACTION_TYPE = 'CREDIT'
 				    THEN BALANCE
@@ -296,9 +390,8 @@ class PaymentDisbursement {
         LEFT JOIN (
             SELECT
                 REFERANC,
-                SUM(TOTAL_PRICE - TOTAL_PAYMENTS) AS RETURN_TOTAL
+                SUM(TOTAL_PAYMENTS) AS RETURN_TOTAL
             FROM purchases_return_orders
-            WHERE STATUSE = 'DEFERRED'
             GROUP BY REFERANC
         ) PRO ON PO.ORDER_ID = PRO.REFERANC
         WHERE

@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__.'/../../Classes/OrderPhone.php';
 //include_once(__dir__.'/../../../config.php');
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/Classes/order_tbl.php');
@@ -438,6 +439,12 @@ class ordersList_BE {
         $sqlWHERE   = self::listOrders_Where($this->rq_parm, $fi);
         $sqlwex     = self::listOrders_Where($this->rq_parm, $fi, false);
     
+        // علامة "الأمر رجع بعد الإخفاء" (قوائم التأكيد فقط)
+        $snz = 'NULL'; $att = '0';
+        if (($this->rq_parm['CONTROL'] ?? '') === 'Orderlist' && in_array((int)($this->rq_parm['ex'] ?? 0), array(1,2,3,4,13), true)) {
+            require_once(__DIR__ . '/../../Classes/CS_Presence.php');
+            $snz = CS_Presence::backCol('A'); $att = CS_Presence::attemptsCol('A');
+        }
         // الاستعلام الأساسي
         $sqlSELECT = "
             SELECT * FROM (
@@ -453,11 +460,13 @@ class ordersList_BE {
                     X.REFUND_STATUS,
                     X.ORDER_STATUS,
                     A.DATE_CREATED,
+                    {$snz} AS SNOOZE_BACK,
+                    {$att} AS CALL_ATTEMPTS,
                     A.DELIVERY_DATE,
                     A.SHIPPING_DATE,
                     A.DELIVERED_DATE,
                     EXS.EXCHANGE AS IS_EXCHANGE,
-                    A.TELEPHONE,
+                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
                     GREATEST(
                         COALESCE(A.LAST_UPDATE, '1900-01-02'),
                         COALESCE(EXO.LAST_UPDATE, '1900-01-02'),
@@ -472,7 +481,7 @@ class ordersList_BE {
                     A.EXCHANGE,
                     A.CITY_ID,
                     EXO.SUB_ORDER_ID AS EXCHANGE_SUPID,
-                    CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'استرجاع المنتجات' ELSE B.EXISTS_NAME END AS EXISTS_NAME,
+                    CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'استرجاع المنتجات' ELSE B.EXISTS_NAME END AS EXISTS_NAME, B.COLOR_CLASS AS EXISTS_COLOR,
                     CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'ايقاف التسليم' ELSE C.STA_NAME END AS STA_NAME,
                     D.ORDER_TYPE_NAME,
                     CONCAT(E.FORENAME,' ',E.LASTNAME) AS ORDERBY,
@@ -614,7 +623,7 @@ class ordersList_BE {
                     A.ORDER_TYPE_ID,
                     CO.USER_ID AS DELIVERY_ID,
                     A.ORDER_BY,
-                    A.TELEPHONE,
+                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
                     A.ADDRESS,
                     A.STO_ID,
                     H.CLIENT_NAME,
@@ -773,6 +782,7 @@ class ordersList_BE {
                     } else if(isset($request["ex"]) && $request["ex"] > 0){
                         $globalwhere[] = 'ORDER_SUCCESS <=0';
                         $globalwhere[] = 'EXISTS_ID = '. $request["ex"] ;
+                        // الإخفاء المؤقت يتم على متصفح الموظف (localStorage)، والخادم يرسل علامة SNOOZE_BACK فقط
                         $globalhaving[] = '(CASE WHEN CUST_STAT = "FREEZE" THEN 1 ELSE 0 END) = 0';
                         $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. $request["ex"] ;
                         if(isset($request["sto_available"]) && $request["sto_available"]){
@@ -784,6 +794,10 @@ class ordersList_BE {
                         $globalwhere[] = 'DELIVERY_ID = '.$request['did'];
                         $WQ1 = 'USER_ID = '.$request['did'];
                         $WQ2 = 'A.DELIVERY_ID = '.$request['did'];
+                        // عرض الأوامر الواردة في كشف شركة الشحن فقط (يُستخدم لمندوب مربوط بشركة)
+                        if(!empty($request['stmt'])){
+                            $globalwhere[] = 'ORDER_ID IN (SELECT order_id FROM shipping_company_statement_rows WHERE order_id IS NOT NULL AND company_id IN (SELECT id FROM shipping_companies WHERE user_id = '.(int)$request['did'].'))';
+                        }
                     }
                     if(isset($request['cofi'])){
                         if($request['cofi'] === "OLUnderSettlement"){
@@ -800,6 +814,12 @@ class ordersList_BE {
                     }
                 } else if($request['CONTROL'] == "DirectSale"){
                     $globalwhere[] = "EXISTS_ID = 11";
+                    // فلتر الصرف: قيد التسليم (الافتراضي) / تم التسليم
+                    if (($request['jmFlt'] ?? '') === 'done') {
+                        $globalwhere[] = "ORDER_STATUS IN(3,4,6,7)";
+                    } else {
+                        $globalwhere[] = "ORDER_STATUS IN(0,1,2)";
+                    }
                 } else if($request['CONTROL'] == "SupportAfterSales"){
                     $globalwhere[] = "((ORDER_STATUS = 3 AND ORDER_SUCCESS = 1 ) OR (ORDER_STATUS = 4) OR (ORDER_STATUS = 5))";
                 } else if($request['CONTROL'] == "SupportOrders"){
@@ -906,7 +926,8 @@ class ordersList_BE {
             
             if(!empty($request['columns'][2]['search']['value'])){
                 $globalSearch[] = '(CLIENT_NAME LIKE "%'.$request['columns'][2]['search']['value'].'%" 
-                                  OR TELEPHONE LIKE "%'.$request['columns'][2]['search']['value'].'%")';
+                                  OR TELEPHONE LIKE "%'.$request['columns'][2]['search']['value'].'%"
+                                  OR TELEPHONE2 LIKE "%'.$request['columns'][2]['search']['value'].'%")';
             }
            
             if (!empty($request["dateFilter"]['column']) && 
@@ -925,6 +946,35 @@ class ordersList_BE {
             }
         }
         
+        //====================== بحث بحقل محدد (واجهة الفلاتر الجديدة) ==========================
+        // field: address|marketer|courier  → LIKE على العمود المقابل، ويُجمع مع باقي الفلاتر بـ AND
+        if (!empty($request['fieldSearch']) && is_array($request['fieldSearch'])) {
+            $fsMap = ['address' => 'ADDRESS', 'marketer' => 'ORDERBY', 'courier' => 'DELIVERYBY'];
+            $fsField = $request['fieldSearch']['field'] ?? '';
+            $fsValue = trim((string)($request['fieldSearch']['value'] ?? ''));
+            if ($fsValue !== '' && isset($fsMap[$fsField])) {
+                $globalhaving[] = $fsMap[$fsField] . ' LIKE ' . $this->conn->quote('%' . $fsValue . '%');
+            }
+        }
+
+        //====================== فلتر المنتج + مواصفاته (واجهة الفلاتر الجديدة) ==========================
+        // pid: رقم المنتج، opts: أرقام قيم الخيارات (مثل المقاس/اللون) - كلها لازم تتحقق في نفس بند الأمر
+        if (!empty($request['prodFilter']) && is_array($request['prodFilter']) && (int)($request['prodFilter']['pid'] ?? 0) > 0) {
+            $pfSub = 'SELECT OPF.ORDER_ID FROM ORDER_PRODUCT AS OPF '
+                   . 'INNER JOIN PRODUCT_CODES AS PCF ON PCF.PRO_CODE = OPF.PRO_CODE '
+                   . 'WHERE PCF.PRODUCT_ID = ' . (int)$request['prodFilter']['pid'];
+            $pfOpts = $request['prodFilter']['opts'] ?? [];
+            if (is_array($pfOpts)) {
+                foreach ($pfOpts as $pfOpt) {
+                    if ((int)$pfOpt > 0) {
+                        $pfSub .= ' AND EXISTS (SELECT 1 FROM PRODUCT_CODE_JOIN_OPTION AS JF '
+                                . 'WHERE JF.PRODUCT_CODE = PCF.PRO_CODE AND JF.OPTION_VALUE_ID = ' . (int)$pfOpt . ')';
+                    }
+                }
+            }
+            $filterwhere[] = 'ORDER_ID IN (' . $pfSub . ')';
+        }
+
         //====================== Global Search ==========================
         if (isset($request['search']) && $bool && $sherch && $request['search']['value'] != '') {
             $str = $request['search']['value'];
@@ -932,6 +982,7 @@ class ordersList_BE {
             $globalSearch[] = 'ORDERBY LIKE "%'.$str.'%" ';
             $globalSearch[] = 'DELIVERYBY LIKE "%'.$str.'%" ';
             $globalSearch[] = 'TELEPHONE LIKE "%'.$str.'%" ';
+            $globalSearch[] = 'TELEPHONE2 LIKE "%'.$str.'%" ';
             $globalSearch[] = 'ADDRESS LIKE "%'.$str.'%" ';
             $globalSearch[] = 'CLIENT_NAME LIKE "%'.$str.'%" ';
             $globalSearch[] = 'CLIENT_EMAIL LIKE "%'.$str.'%" ';
@@ -1052,7 +1103,7 @@ class ordersList_BE {
 	                    A.SHIPPING_DATE,
 	                    A.DELIVERED_DATE,
 	                    EXS.EXCHANGE AS IS_EXCHANGE,
-	                    A.TELEPHONE,
+	                    A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
 	                    GREATEST(
 	                        COALESCE(A.LAST_UPDATE, '1900-01-01 00:00:00'),
 	                        COALESCE(EXO.LAST_UPDATE, '1900-01-01 00:00:00'),
@@ -1068,7 +1119,7 @@ class ordersList_BE {
 	                    A.EXCHANGE,
 	                    A.CITY_ID,
 	                    EXO.SUB_ORDER_ID AS EXCHANGE_SUPID,
-	                    CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'استرجاع المنتجات' ELSE B.EXISTS_NAME END AS EXISTS_NAME,
+	                    CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'استرجاع المنتجات' ELSE B.EXISTS_NAME END AS EXISTS_NAME, B.COLOR_CLASS AS EXISTS_COLOR,
 	                    CASE WHEN X.CUST_STAT = 'FREEZE' THEN 'ايقاف التسليم' ELSE C.STA_NAME END AS STA_NAME,
 	                    D.ORDER_TYPE_NAME,
 	                    CONCAT(E.FORENAME,' ',E.LASTNAME) AS ORDERBY,
@@ -1263,9 +1314,11 @@ class ordersList_BE {
 	                'uid' => $record['CLIENT_ID'],
 	                'PRO_QTY' => $record['PRODUCTS_QTY'],
 	                'PRODUCTS_COUNT' => $record['PRODUCTS_COUNT'],
-	                'EXISTS_NAME' => $record['EXISTS_NAME'],
+	                'EXISTS_NAME' => $record['EXISTS_NAME'], 'EXISTS_COLOR' => $record['EXISTS_COLOR'] ?? '',
 	                'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
 	                'COLOR_CLASS' => $record["COLOR_CLASS"],
+	                'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
+                'CALL_ATTEMPTS' => (int)($record['CALL_ATTEMPTS'] ?? 0),
 	                'STA_NAME' => $record['STA_NAME'],
 	                'SUCCESS_STAT' => $record['SUCCESS_STAT'],
 	                'CLIENT_NAME' => $record['CLIENT_NAME'],
@@ -1276,6 +1329,8 @@ class ordersList_BE {
 	                'SHIPPING_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["SHIPPING_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
 	                'DELIVERED_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
 	                'TELEPHONE' => $record['TELEPHONE'],
+	                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
+                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
 	                'TEL_ID' => $record['TEL_ID'],
 	                'CI_ID' => $record['CITY_ID'],
 	                'GOV_ID' => $record['GOV_ID'],
@@ -1339,6 +1394,29 @@ class ordersList_BE {
     
     }
     
+    /** عدد الأوامر في كل قسم من أقسام المراجعة والتأكيد (للكروت أعلى القائمة) — حسب صلاحيات المستخدم */
+    public function exCounts() {
+        $us = (isset($_SESSION['USER_SCRIPT'])) ? @unserialize($_SESSION['USER_SCRIPT']) : array();
+        $ok = array();
+        foreach (array(1,2,3,4,5,6,13) as $e) {
+            if (isset($us['Admin']['orderlist_ex'.$e]['View_order_list']) && $us['Admin']['orderlist_ex'.$e]['View_order_list'] == 'true') { $ok[] = $e; }
+        }
+        $out = array();
+        if (!$ok || empty($_SESSION['BRANCH_ID'])) { return $out; }
+        $st = $this->conn->prepare("SELECT A.EXISTS_ID, COUNT(*) AS C FROM orders A
+            WHERE A.STO_ID = (SELECT STO_ID FROM stores WHERE STTY_ID = 2 AND BRANCH_ID = ? LIMIT 1)
+              AND A.ORDER_SUCCESS <= 0 AND A.EXISTS_ID IN (1,2,3,4,5,6,13)
+              AND NOT EXISTS (SELECT 1 FROM custody_orders CO WHERE CO.ORDER_ID = A.ORDER_ID AND CO.CUST_STAT = 'FREEZE')
+            GROUP BY A.EXISTS_ID");
+        $st->execute(array((int)$_SESSION['BRANCH_ID']));
+        $c = array();
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $c[(int)$r['EXISTS_ID']] = (int)$r['C']; }
+        foreach ($ok as $e) {
+            $out[$e] = $c[$e] ?? 0;
+        }
+        return $out;
+    }
+
     public function listOrders($dtjson = false) { 
       try{
         $oidarr   = [];
@@ -1414,9 +1492,11 @@ class ordersList_BE {
                 'uid' => $record['CLIENT_ID'],
                 'PRO_QTY' => $record['PRODUCTS_QTY'],
                 'PRODUCTS_COUNT' => $record['PRODUCTS_COUNT'],
-                'EXISTS_NAME' => $record['EXISTS_NAME'],
+                'EXISTS_NAME' => $record['EXISTS_NAME'], 'EXISTS_COLOR' => $record['EXISTS_COLOR'] ?? '',
                 'ORDER_TYPE_ID' => $record['ORDER_TYPE_ID'],
                 'COLOR_CLASS' => $record["COLOR_CLASS"],
+                'SNOOZE_BACK' => !empty($record['SNOOZE_BACK']) ? 1 : 0,
+                'CALL_ATTEMPTS' => (int)($record['CALL_ATTEMPTS'] ?? 0),
                 'STA_NAME' => $record['STA_NAME'],
                 'SUCCESS_STAT' => $record['SUCCESS_STAT'],
                 'CLIENT_NAME' => $record['CLIENT_NAME'],
@@ -1427,6 +1507,7 @@ class ordersList_BE {
                 'SHIPPING_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["SHIPPING_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
                 'DELIVERED_DATE' => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) != '1970-01-01' ? date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
                 'TELEPHONE' => $record['TELEPHONE'],
+                'TELEPHONE2' => $record['TELEPHONE2'] ?? null,
                 'TEL_ID' => $record['TEL_ID'],
                 'CI_ID' => $record['CI_ID'],
                 'GOV_ID'          => $record['GOV_ID'], 
@@ -1470,6 +1551,35 @@ class ordersList_BE {
 	  }
     }
     
+    /** قايمة المنتجات لفلتر قائمة الأوامر (id, name) */
+    public function filterProducts() {
+        $st = $this->conn->query('SELECT PRO_ID AS id, PRO_NAME AS name FROM PRODUCTS ORDER BY PRO_NAME');
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** مواصفات منتج (مجموعات الخيارات وقيمها المستخدمة فعلا في أكواده) لفلتر قائمة الأوامر */
+    public function filterProductOptions() {
+        $pid = (int)($this->rq_parm['pid'] ?? 0);
+        if ($pid <= 0) { return []; }
+        $st = $this->conn->prepare(
+            'SELECT DISTINCT G.OPTION_ID AS gid, G.OPTION_NAME AS gname, O.ID AS vid, O.VALUE AS val
+               FROM PRODUCT_CODES AS PC
+              INNER JOIN PRODUCT_CODE_JOIN_OPTION AS J ON J.PRODUCT_CODE = PC.PRO_CODE
+              INNER JOIN PRODUCT_OPTION AS O ON O.ID = J.OPTION_VALUE_ID
+              INNER JOIN PRODUCT_OPTION_GROUP AS G ON G.OPTION_ID = O.OPTION_ID
+              WHERE PC.PRODUCT_ID = ?
+              ORDER BY G.OPTION_ID, O.VALUE');
+        $st->execute([$pid]);
+        $groups = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (!isset($groups[$r['gid']])) {
+                $groups[$r['gid']] = ['gid' => (int)$r['gid'], 'name' => $r['gname'], 'values' => []];
+            }
+            $groups[$r['gid']]['values'][] = ['id' => (int)$r['vid'], 'val' => $r['val']];
+        }
+        return array_values($groups);
+    }
+
     public function listOrders_NewOrder() { 
         $records  = [];
     
@@ -1494,7 +1604,7 @@ class ordersList_BE {
                 A.ORDER_STATUS , 
                 A.SUB_ORDER_ID, 
                 A.ADDRESS, 
-                A.TELEPHONE, 
+                A.TELEPHONE".OrderPhone::cols($this->conn, 'A').", 
                 A.DATE_CREATED, 
                 A.DELIVERY_DATE, 
                 A.SHIPPING_DATE, 
@@ -1506,6 +1616,7 @@ class ordersList_BE {
                 
                 C.STA_NAME, 
                 C.COLOR_CLASS,
+                EX.EXISTS_NAME, EX.COLOR_CLASS AS EXISTS_COLOR,
                 
                 D.ORDER_TYPE_NAME,
                 
@@ -1529,6 +1640,7 @@ class ordersList_BE {
                 ) AS PRODUCTS_DATA
             FROM ORDERS A
             LEFT JOIN ORDER_STATUSE C ON A.ORDER_STATUS = C.STA_ID
+            LEFT JOIN ORDER_EXISTS EX ON A.EXISTS_ID = EX.EXISTS_ID
             LEFT JOIN ORDER_TYPE D ON A.ORDER_TYPE_ID = D.ORDER_TYPE_ID
             LEFT JOIN USERS E ON A.ORDER_BY = E.USER_ID
             LEFT JOIN ADDRESSES G ON A.ADDRESS_ID = G.ADDRESS_ID
@@ -1553,12 +1665,14 @@ class ordersList_BE {
                 'subOid'           => $record['SUB_ORDER_ID'],
                 'ADDRESS'          => $record['ADDRESS'],
                 'TELEPHONE'        => $record['TELEPHONE'],
+                'TELEPHONE2'       => $record['TELEPHONE2'] ?? null,
                 'DATE_CREATED'     => date("Y/m/d H:i", strtotime($record["DATE_CREATED"])),
                 'DELIVERY_DATE'    => date("Y/m/d", strtotime($record["DELIVERY_DATE"])),
                 'SHIPPING_DATE'    => $record['ORDER_STATUS'] > 1 ? ( date("Y/m/d", strtotime($record["SHIPPING_DATE"])) !='1970-01-01' ?  date("Y/m/d", strtotime($record["SHIPPING_DATE"])) : 'غير متاح') : 'غير متاح',
                 'DELIVERED_DATE'   => $record['ORDER_STATUS'] > 1 ? (date("Y/m/d", strtotime($record["DELIVERED_DATE"])) !='1970-01-01' ?  date("Y/m/d", strtotime($record["DELIVERED_DATE"])) : 'غير متاح') : 'غير متاح',
                 'SHIP_VAL'         => $record['SHIPPING_VAL'],
                 'STA_NAME'         => $record['STA_NAME'],
+                'EXISTS_NAME'      => $record['EXISTS_NAME'] ?? null, 'EXISTS_COLOR' => $record['EXISTS_COLOR'] ?? '',
                 'ORDER_STATUS'     => $record['ORDER_STATUS'],
                 'ORDER_TYPE_NAME'  => $record['ORDER_TYPE_NAME'], 
                 'ORDERBY'          => $record['ORDERBY'], 

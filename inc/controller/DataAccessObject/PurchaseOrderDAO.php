@@ -58,7 +58,14 @@ class PurchaseOrderDAO {
 		$globalSearch = [];
 		$params = []; // لتخزين القيم المرتبطة بالاستعلام
 		// ====================== Tab Conditions ==========================
-		if (isset($request['tab'])) {
+		$jmStatus = isset($request['jmFlt']) ? (string)$request['jmFlt'] : '';
+		if (in_array($jmStatus, array('all','under','done','partial','none'), true)) {
+			// فلاتر حالة الاستلام من رأس الجدول (بدل التبويبين)
+			if ($jmStatus === 'under')        { $globalWhere[] = $fields['SUPPLIED_STATUSE']." IN ('جزئي','قيد التوريد')"; }
+			elseif ($jmStatus === 'done')     { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'مكتمل'"; }
+			elseif ($jmStatus === 'partial')  { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'جزئي'"; }
+			elseif ($jmStatus === 'none')     { $globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'قيد التوريد'"; }
+		} elseif (isset($request['tab'])) {
 			switch ($request['tab']) {
 				case "OLCompleted":
 					$globalWhere[] = $fields['SUPPLIED_STATUSE']." = 'مكتمل'";
@@ -247,6 +254,27 @@ class PurchaseOrderDAO {
 		if (!$response1) {
 			throw new Exception("partner balanceis not confirmed");
 		}
+		// مرتجعات المورد غير المسددة (مديونية المورد للشركة) تُستخدم في هذا الأمر: تُسدَّد من الأقدم، ويُسجَّل ما استُخدم كمدفوع على الأمر
+		$need = round((float)$total_price - (float)$total_payments, 2);
+		if ($need > 0.004) {
+			$rs = $this->pdo->prepare("SELECT ORDER_ID, TOTAL_PRICE, TOTAL_PAYMENTS FROM purchases_return_orders WHERE SUPPLIER_ID = ? AND TOTAL_PRICE - TOTAL_PAYMENTS > 0.004 ORDER BY ORDER_ID ASC FOR UPDATE");
+			$rs->execute([$supplierId]);
+			$upR = $this->pdo->prepare("UPDATE purchases_return_orders SET TOTAL_PAYMENTS = ?, STATUSE = ? WHERE ORDER_ID = ?");
+			$applied = 0.0;
+			foreach ($rs->fetchAll(PDO::FETCH_ASSOC) as $ro) {
+				if ($need <= 0.004) break;
+				$take   = min($need, round((float)$ro['TOTAL_PRICE'] - (float)$ro['TOTAL_PAYMENTS'], 2));
+				$newPay = round((float)$ro['TOTAL_PAYMENTS'] + $take, 2);
+				$upR->execute([$newPay, ($newPay >= (float)$ro['TOTAL_PRICE'] - 0.004) ? 'COMPLETED' : 'DEFERRED', $ro['ORDER_ID']]);
+				$applied = round($applied + $take, 2);
+				$need    = round($need - $take, 2);
+			}
+			if ($applied > 0) {
+				$newPaid = round((float)$total_payments + $applied, 2);
+				$upO = $this->pdo->prepare("UPDATE purchases_orders SET TOTAL_PAYMENTS = ?, STATUSE = ? WHERE ORDER_ID = ?");
+				$upO->execute([$newPaid, ($newPaid >= (float)$total_price - 0.004) ? 'COMPLETED' : 'DEFERRED', $orderId]);
+			}
+		}
 		
 		return $orderId;
 	}
@@ -280,6 +308,14 @@ class PurchaseOrderDAO {
 		if (!$response1) {
 			throw new Exception("partner balanceis not confirmed");
 		}
+		// تسوية المرتجع على أمر الشراء الأصلي: الجزء الذي يتخصم من المتبقي = مسدد، والباقي مديونية على المورد = غير مسدد
+		$cap = $this->pdo->prepare("SELECT GREATEST(0, po.TOTAL_PRICE - po.TOTAL_PAYMENTS - COALESCE((SELECT SUM(r.TOTAL_PAYMENTS) FROM purchases_return_orders r WHERE r.REFERANC = po.ORDER_ID AND r.ORDER_ID <> ?), 0))
+			FROM purchases_orders po WHERE po.ORDER_ID = ?");
+		$cap->execute([$orderId, $reference]);
+		$capacity = (float)$cap->fetchColumn();
+		$settled = round(min((float)$total_price, $capacity), 2);
+		$upd = $this->pdo->prepare("UPDATE purchases_return_orders SET TOTAL_PAYMENTS = ?, STATUSE = ? WHERE ORDER_ID = ?");
+		$upd->execute([$settled, ($settled >= round((float)$total_price, 2) - 0.004) ? 'COMPLETED' : 'DEFERRED', $orderId]);
 		return $orderId;
 	}
 	// داله لتحديث بينات امر الشراء فى جدول purchases_orders

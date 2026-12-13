@@ -1,6 +1,6 @@
 const urlinv	= `../../inc/controller/inventory.control.php`,
-urlship = "../../inc/controller/shipment.control.php",
-inventoriesData =  sendRequestGET(`${urlApi}?CONTROL=getdropWarehouse`);
+urlship = "../../inc/controller/shipment.control.php";
+var jmStoresCache = {};
 var row,
 formCategory = false,
 formProduct = false,
@@ -14,6 +14,7 @@ async function getInventoryData(orderType) {
     const controller = new AbortController(); // لإنشاء كائن التحكم في الإلغاء
     const signal = controller.signal;
     orderType = orderType == 2 ? orderType : 1;
+    if (jmStoresCache[orderType]) { displayStores(jmStoresCache[orderType], 'SelectInventory'); return; }
     // تحديد المهلة الزمنية (5 ثوانٍ)
     const timeout = setTimeout(() => controller.abort(), 25000);
 
@@ -22,6 +23,7 @@ async function getInventoryData(orderType) {
         clearTimeout(timeout); // إيقاف المهلة إذا وصل الرد في الوقت المحدد
         if (!response.ok) throw new Error("خطأ في جلب البيانات");
         let stores = await response.json();
+        jmStoresCache[orderType] = stores;
         displayStores(stores, 'SelectInventory');
     } catch (error) {
         if (error.name === "AbortError") {
@@ -76,8 +78,9 @@ function displayStores(stores,elementID) {
 			// return orders list
 			DirectSale();
 		}else if(orderIssueType == 1){
-			// return Purchase List and add Return Purchase Order
-			ReturnPurchase();
+			// صرف مرتجع لمورد: نفس شاشة الهالك لكن باختيار المورد ومنتجاته المستلمة منه
+			$('#tableList').hide();
+			SupplierReturn();
 		}
 	})
 }
@@ -100,6 +103,7 @@ function btnBack () {
 	}else if($('#tblScrapPro').is(':visible')){
 		$('#SelectInventory').show();
 		$('#tblScrapPro').hide();
+		if (jmSupMode) { jmSupReset(); }
 	}
 }
 // عرض منتجات الارجاع فى الجدول
@@ -174,7 +178,7 @@ async function addReturnPurchase(d) {
 	 }
 // اذن صرف هالك
 function ScrapInvintory(){
-	
+	jmSupReset();
 	$('#btnSave').show()
 	$('.btn-app-pade #btnSave').attr('onclick',`saveScrap()`);
 	
@@ -206,140 +210,74 @@ function DirectSale(){
 	if ($.fn.DataTable.isDataTable('#table')) {
 		$('#table').DataTable().destroy();
 		$('#tableList .table-container #table').remove();
-		$('#tableList .table-container').append(`<table id="table" class="table table-hover  table-striped text-nowrap w-100 col-sm-120 p-0 m-0"></table>`);
+		$('#tableList .table-container').append(`<table id="table" data-jm-shell="1" data-jm-mode="cards" data-jm-head="1,2" data-jm-flt-noall="1" data-jm-flt-val="pending" data-jm-flt='[["pending","قيد التسليم"],["done","تم التسليم"]]' class="table table-hover w-100 p-0 m-0"></table>`);
 	}
+	$('#table').attr({'data-jm-shell':'1','data-jm-mode':'cards','data-jm-head':'1,2','data-jm-flt-noall':'1','data-jm-flt-val':'pending','data-jm-flt':'[["pending","قيد التسليم"],["done","تم التسليم"]]'});
 	table = $('#table').DataTable({
-	        scrollY : false,
-	        scrollX : true,
+	        autoWidth: false,
 	        ajax: {
 	        	url:`../../inc/controller/viewOrders.control.php`,
 	        	type:'POST',
-	        	data:{'CONTROL':'DirectSale',
-						'ptype':ptype,
-						'st':ost,
-						'url':'' 
+	        	data: function (d) {
+	        		d.CONTROL = 'DirectSale'; d.ptype = ptype; d.st = ost; d.url = '';
+	        		d.jmFlt = $('#table').attr('data-jm-flt-val') || 'pending';
 	        	}
 	        },
 	        processing: true,
 	        serverSide: true,
 	        columns: [
-		            { 
-		                data: 'oid', 
+		            { // رقم الأمر
+		                data: 'oid',
+		                title: 'رقم الأمر',
 		                type: 'num',
-		                //title: 'رقم الطلب',
 		                className: 'text-center',
-	            		//width: '', 
 		                render: (data, type, row) => {
-		                    
-		                    let badgcolor = " badge-light ";
-		                    badgeColor = row['custstat'] === "FREEZE" ? "badge-red50" :
-		                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-		                                    row['EXCHANGE'] ? "badge-warning" : "";
-		
-		                    let orderEx = row['EXCHANGE'] ? 
-		                        `<span class="text-danger badge badge-warning" style="position: absolute;top: 16px;right: -5px;">
-		                        استبدال للأمر: ${row['EXCHANGE_SUPID']}</span>` : "";
-		
+		                    if (type !== 'display') return data;
+		                    let ex = row['EXCHANGE'] ? `<span class="jm-bd jm-bd-w">استبدال للأمر ${row['EXCHANGE_SUPID']}</span>` : '';
+		                    return `<span class="jm-oid">${row['subOid']}</span>${ex}`;
+		                }
+		            },
+		            { // الحالة
+		                data: 'STA_NAME',
+		                title: 'الحالة',
+		                className: 'text-center',
+		                render: (data, type, row) => {
+		                    if (type !== 'display') return data;
+		                    return `<span class="jm-hs">${data}</span>`;
+		                }
+		            },
+		            { // العميل + المنتجات + الموقع + حالة التجهيز
+		                data: 'CLIENT_NAME',
+		                title: 'العميل',
+		                className: 'text-right',
+		                render: (data, type, row) => {
+		                    if (type !== 'display') return data;
 		                    return `
-		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-			                        <div class="text-primary"> ${row['subOid']}</div>
-		                        	${orderEx}
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-					            <div class="d-flex justify-content-between m-2">
-		                        	<div class="badge"><i class="fa-regular fa-user"></i> ${row['BUTTONS'][1]}</div>
-		                        </div>
-					            <hr class="mb-1 mt-1">
-					            <div class="d-flex justify-content-between m-2">
-		                        	<div class="badge"><i class="far fa-calendar-plus"></i> ${row['DATE_CREATED']}</div>
-		                        </div>
+		                    <div class="jm-rt">
+		                        <div class="jm-rt-nm"><i class="fas fa-user"></i> ${data} <span class="jm-rt-ph">${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</span></div>
+		                        <div class="jm-rt-ln"><i class="fas fa-shopping-cart"></i> ${row['PRODUCTS_COUNT']} منتج · ${row['PRO_QTY']} قطعة · ${row['PRICE']} ج</div>
+		                        <div class="jm-rt-ln"><i class="fa fa-map-location-dot"></i> ${row["GOV_NAME"]} - ${row["CI_NAME"]}${row['ZName'] ? ' · <i class="fas fa-truck-fast"></i> ' + row['ZName'] : ''}</div>
+		                        <div class="jm-rt-ln"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']} · <i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
 		                    </div>`;
 		                }
 		            },
-		            { 
-		                data: 'STA_NAME', 
-		               // title: 'حالة الطلب',
-		                className: 'text-center',
+		            { // التواريخ
+		                data: 'DELIVERY_DATE',
+		                title: 'التواريخ',
+		                className: 'text-right',
 		                render: (data, type, row) => {
-		                	let badgcolor = " badge-light ";
-		                	badgeColor = row['custstat'] === "FREEZE" ? "badge-red50" :
-		                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-		                                    row['EXCHANGE'] ? "badge-warning" : "";
-		                                    
+		                    if (type !== 'display') return data;
 		                    return `
-		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
-		                    	</div>
-		                    </div>`;
-		                }
-		            },
-		            { 
-		                data: 'CLIENT_NAME', 
-		                //title: 'معلومات العميل',
-		                className: 'text-left',
-		                render: (data, type, row) => {
-		                	let badgcolor = " badge-light ";
-		                	badgeColor = row['custstat'] === "FREEZE" ? "badge-red50" :
-		                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-		                                    row['EXCHANGE'] ? "badge-warning" : "";
-		                                    
-		                    return `
-		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge"><i class="fas fa-shopping-cart"></i> المنتجات ${row['PRODUCTS_COUNT']} | الكمية ${row['PRO_QTY']} | التكلفة ${row['PRICE']}</div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2">
-		                            <div class="badge"><i class="fas fa-truck-fast"></i> ${row['ZName']}</div>
-		                            <div class="badge"><i class="fa fa-map-location-dot"></i><span class="text-primary"> ${row["GOV_NAME"]} - ${row["CI_NAME"]} </span></div>
-		                        </div>
-		                    </div>`;
-		                }
-		            },
-		            { 
-		                data: 'DELIVERY_DATE', 
-		                //title: 'تواريخ الشحن والتسليم',
-		                className: 'text-center',
-		                render: (data, type, row) => {
-		                	let badgcolor = " badge-light ";
-		                	badgeColor = row['custstat'] === "FREEZE" ? "badge-red50" :
-		                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-		                                    row['EXCHANGE'] ? "badge-warning" : "";
-		                                    
-		                    return `
-		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-truck-fast"></i> ${data}</div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-right-from-bracket"></i> ${row['SHIPPING_DATE']}</div>
-		                        </div>
-		                        <hr class="mb-1 mt-1">
-		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-handshake"></i> ${row['DELIVERED_DATE']}</div>
-		                        </div>
+		                    <div class="jm-rt">
+		                        <div class="jm-rt-ln"><i class="far fa-calendar-plus"></i> إنشاء: ${row['DATE_CREATED']}</div>
+		                        <div class="jm-rt-ln"><i class="fa-solid fa-right-from-bracket"></i> شحن: ${row['SHIPPING_DATE']}</div>
+		                        <div class="jm-rt-ln"><i class="fa-solid fa-handshake"></i> تسليم: ${row['DELIVERED_DATE']}</div>
 		                    </div>`;
 		                }
 		            },
 		            {
 		                data : 'BUTTONS',
-		                //title: 'تحرير',
+		                title: 'الإجراءات',
 		                orderable: false,
 		                className: 'text-center text-nowrap',
 		                render: (data, type, row) => {
@@ -432,9 +370,7 @@ function DirectSale(){
 					
 		        ],
 		       // fixedHeader: true, // تثبيت الهيدر أثناء التمرير
-			    columnDefs: [
-			        { targets: '_all', className: 'text-center' }
-			    ],
+			    columnDefs: [],
 			    initComplete: function () {
 			        this.api().columns.adjust(); // ضبط الأعمدة بعد تحميل البيانات
 			    },
@@ -463,7 +399,7 @@ function ReturnPurchase(){
 		if ($.fn.DataTable.isDataTable('#table')) {
 			$('#table').DataTable().destroy();
 			$('#tableList .table-container #table').remove();
-			$('#tableList .table-container').append(`<table id="table" class="table table-hover  table-striped text-nowrap w-100 col-sm-120 p-0 m-0"></table>`);
+			$('#tableList .table-container').append(`<table id="table" data-jm-shell="1" data-jm-mode="cards" data-jm-head="2,1" class="table table-hover w-100 p-0 m-0"></table>`);
 		}
 		table = $('#table').DataTable({
 		    ajax: {
@@ -471,10 +407,7 @@ function ReturnPurchase(){
 		        data: {'CONTROL':'listPurchasesDT', 'tab':'OLReturnPurchase'},
 		        type: 'POST'
 		    },
-		    autoWidth: true, // تعيين العرض التلقائي إلى false
-		    scrollX: true, // تمكين التمرير الأفقي
-		    scrollY: '600px', // تحديد ارتفاع الجدول
-		    scrollCollapse: true, // تمكين تقليص الجدول عند الحاجة
+		    autoWidth: false,
 		    processing: true,
 		    serverSide: true,
 		    columns: [
@@ -482,14 +415,14 @@ function ReturnPurchase(){
 		        {
 		            data: 'ORDER_ID',
 		            orderable: true,
-		            title: 'الامر',
-		            className: 'text-center text-nowrap'
+		            title: 'أمر الشراء',
+		            className: 'text-center'
 		        },
 		        {
 		            data: 'SUP_NAME',
 		            orderable: true,
 		            title: 'المورد',
-		            className: 'text-center text-nowrap'
+		            className: 'text-center'
 		        },
 		        {
 		            orderable: false,
@@ -514,13 +447,13 @@ function ReturnPurchase(){
 		                </span>`;
 		            },
 		            title: 'الحاله',
-		            className: 'text-center text-nowrap'
+		            className: 'text-center'
 		        },
 		        {
 		            data: 'QTY_ORDER_TOTAL',
 		            orderable: true,
 		            title: 'الكميه المطلوبة',
-		            className: 'text-center text-nowrap'
+		            className: 'text-center'
 		        },
 		        {
 		           // data: 'QTY_ORDER_WAITING',
@@ -533,7 +466,7 @@ function ReturnPurchase(){
 		            	return `<span class="${tclass}">${value}</span>`;
 		            },
 		            title: 'كميه قيد الاستلام',
-		            className: 'text-center text-nowrap'
+		            className: 'text-center'
 		        },
 		        {
 		            orderable: false,
@@ -549,7 +482,7 @@ function ReturnPurchase(){
 		                </button>`;
 		            },
 		            title: 'صرف',
-		            className: 'text-center text-nowrap'
+		            className: 'text-center'
 		        }
 		    ],
 		    buttons: [
@@ -1191,7 +1124,7 @@ const handleProductOptions = async function (product) {
 	        if (rowIndex !== null) {
 	            // إذا كان المنتج موجودًا، تحديث الكمية وحذف السطر القديم
 	            var existingData = addtable.row(rowIndex).data();
-	            var newQuantity = parseInt(existingData["3"], 10) + parseInt(quantity,10);
+	            var newQuantity = parseInt(existingData["2"], 10) + parseInt(quantity,10);
 	            addtable.row(rowIndex).remove().draw(false); // إزالة السطر القديم
 	
 	            // إضافة السطر مرة أخرى كأحدث سطر مع الكمية الجديدة
@@ -1282,6 +1215,7 @@ const handleProductOptions = async function (product) {
 	saveScrap = async function () {
 	 	var addtable = $('#dtbl').DataTable();
 		let obj = {};
+		var jmBadQty = false;
 	    const tableData = [];
 	    // جمع البيانات من الجدول
 	    addtable.rows().every(function() {
@@ -1295,6 +1229,7 @@ const handleProductOptions = async function (product) {
 	                'e',
 	                'تأكد من إدخال كميات صحيحة لكل منتج'
 	            ]);
+	            jmBadQty = true;
 	            return ; // إنهاء التكرار
 	        }
 		
@@ -1307,6 +1242,7 @@ const handleProductOptions = async function (product) {
 		    });
 	    });
 	
+	    if (jmBadQty) { jmMarkMissingQty(); return false; }
 	    // التحقق مما إذا كانت البيانات فارغة
 	    if (tableData.length === 0) {
 	        Swal.fire({
@@ -1517,12 +1453,22 @@ $(document).ready(function () {
 	    	dom: '<"wrapper"t>',
 	    	processing: true,
 		    serverSide: false,
+		    paging: false,
 		    columns: [
-		        { data: "0" },
-		        { data: "1" },
-		        { data: "2" },
-		        { data: "3" }
+		        { data: "0", title: 'كود الصنف' },
+		        { data: "1", title: 'اسم الصنف' },
+		        { data: "2", title: 'الكمية', render: function (d, t, row) {
+		        	if (t !== 'display') return d;
+		        	var q = parseInt(d, 10) > 0 ? parseInt(d, 10) : '';
+		        	var inp = '<input type="number" inputmode="numeric" min="0" step="1"' + (row && row.m ? ' max="' + row.m + '"' : '') + ' class="jm-in jm-q" placeholder="0" value="' + q + '">';
+		        	if (!(jmSupMode && row && row.m)) return inp;
+		        	var pr = row.p > 0 ? Number(row.p).toFixed(2) : '—';
+		        	var tile = '<div class="jm-ptile"><small>آخر سعر شراء</small><b>' + pr + '</b></div>';
+		        	return '<div class="jm-qp">' + tile + '<div class="jm-step"><button type="button" class="jm-stp" data-d="-1">−</button>' + inp + '<button type="button" class="jm-stp" data-d="1">+</button></div></div>';
+		        } },
+		        { data: "3", title: 'حذف' }
 		    ],
+		    drawCallback: function () { try { jmScrapSummary(); } catch (e) {} },
 		    buttons: [],
 	});
 	
@@ -1584,4 +1530,144 @@ $(document).ready(function () {
 	});
 
 });
+
+
+
+//=================== إذن صرف الهوالك: اختيار المنتجات بالباركودات + الكمية داخل الصف ===================
+function jmScrapSummary() {
+	var t = $('#dtbl').DataTable(), n = 0, q = 0;
+	t.rows().every(function () { var d = this.data(); n++; q += parseInt(d['2'], 10) || 0; });
+	$('#jmScrapN').text(n); $('#jmScrapQ').text(q); $('#jmScrapEmpty').toggle(n === 0);
+}
+function jmMarkMissingQty() {
+	var $bad = $('#dtbl .jm-q').filter(function () { return !(parseInt(this.value, 10) > 0); }).closest('tr');
+	$('#dtbl tbody tr').removeClass('jm-r-short'); $bad.addClass('jm-r-short');
+	if ($bad.length) { var el = $bad.first()[0]; if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); $bad.first().find('.jm-q').trigger('focus'); }
+}
+function jmpAddScrapRows(name, list) {
+	var t = $('#dtbl').DataTable(), have = {}, added = 0, dup = 0;
+	t.rows().every(function () { have[String(this.data()['0'])] = 1; });
+	list.forEach(function (v) {
+		if (have[String(v.PRO_CODE)]) { dup++; return; }
+		t.row.add({
+			'0': v.PRO_CODE,
+			'1': "<div class='text-nowrap text-left'><div class=''>" + jmpEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmpEsc(v.OPTIONS) + '</a>' : '') + (jmSupMode && jmSupAllow[v.PRO_CODE] ? '<div class="jm-maxhint">متاح للإرجاع: <b>' + jmSupAllow[v.PRO_CODE].max + '</b></div>' : '') + "</div>",
+			'2': 0,
+			'g': name,
+			'm': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].max : 0,
+			'p': jmSupMode && jmSupAllow[v.PRO_CODE] ? jmSupAllow[v.PRO_CODE].price : 0,
+			'3': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
+		}); added++;
+	});
+	t.draw(false);
+	try { if (dup) Toast_fire(['w', 'تم تجاهل ' + dup + ' باركود موجود بالفعل في الجدول']); } catch (e) {}
+	setTimeout(function () { var $q = $('#dtbl .jm-q').filter(function () { return !this.value; }).first(); if ($q.length && !$('.jm-pv').length) $q.trigger('focus'); }, 200);
+	return added;
+}
+$(document).on('click', '#jmPickBtn', function (e) {
+	e.preventDefault();
+	if (jmSupMode) {
+		if (!$('#jmSupSel').val()) { Toast_fire(['w', 'اختر المورد أولاً']); return; }
+		if (jmSupLoading) { Toast_fire(['i', 'جاري تحميل منتجات المورد...']); return; }
+		jmPickerOpen({ onAdd: jmpAddScrapRows, allow: jmSupAllow, varNote: function (v) { var a = jmSupAllow[v.PRO_CODE]; return a ? 'متاح ' + a.max : ''; } });
+		return;
+	}
+	jmPickerOpen({ onAdd: jmpAddScrapRows });
+});
+$(document).on('input change', '#dtbl .jm-q', function () {
+	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), row = t.row($tr), d = row.data(); if (!d) return;
+	d['2'] = parseInt(this.value, 10) || 0;
+	var over = jmSupMode && d['m'] > 0 && d['2'] > d['m'];
+	$tr.toggleClass('jm-r-short', !(d['2'] > 0) || over);
+	if (over) { Toast_fire(['w', 'الكمية أكبر من المتاح للإرجاع (' + d['m'] + ')']); }
+	jmScrapSummary();
+});
+$(document).on('keydown', '#dtbl .jm-q', function (e) {
+	if (e.key !== 'Enter') return; e.preventDefault();
+	var $all = $('#dtbl .jm-q'), $n = $all.eq($all.index(this) + 1); if ($n.length) $n.trigger('focus'); else $(this).trigger('blur');
+});
+$(document).on('focus', '#dtbl .jm-in', function () { var el = this; setTimeout(function () { try { el.select(); } catch (e) {} }, 0); });
+//=================== صرف مرتجع لمورد (على نفس شاشة الهالك) ===================
+var jmSupMode = false, jmSupAllow = {}, jmSupLoading = false;
+function jmSupReset() {
+	if (!jmSupMode) return;
+	jmSupMode = false; jmSupAllow = {}; $('#tblScrapPro').removeClass('jm-sup');
+	$('#jmSupRow').hide(); try { $('#jmSupSel').val(null).trigger('change'); } catch (e) {}
+	$('#jmNoteLbl').html('سبب الهالك / ملاحظات <span style="color:#dc2626">*</span>');
+	$('#textbox').addClass('required').attr('placeholder', 'اكتب ملاحظاتك هنا...');
+	$('#jmScrapEmpty b').text('لسه ما أضفتش أصناف');
+	$('.btn-app-pade #btnSave').attr('onclick', 'saveScrap()');
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+}
+function SupplierReturn() {
+	jmSupMode = true; jmSupAllow = {}; 
+	$('#tblScrapPro').addClass('jm-sup').show();
+	$('#jmSupRow').show();
+	$('#jmNoteLbl').text('ملاحظات (اختياري)');
+	$('#textbox').removeClass('required is-invalid').val('').attr('placeholder', 'مثال: بضاعة معيبة / زيادة عن الحاجة');
+	$('#jmScrapEmpty b').text('اختر المورد ثم أضف الأصناف');
+	$('#btnSave').show();
+	$('.btn-app-pade #btnSave').attr('onclick', 'saveSupplierReturn()');
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+	var $s = $('#jmSupSel');
+	if (!$s.data('jmInit')) {
+		$s.data('jmInit', 1);
+		jmSupplierSelect($s, function () { $s.on('change', function () { jmSupLoad(); }); });
+	} else { $s.val(null).trigger('change'); }
+}
+function jmSupLoad() {
+	var sid = $('#jmSupSel').val();
+	jmSupAllow = {};
+	try { $('#dtbl').DataTable().clear().draw(); } catch (e) {}
+	if (!sid) return;
+	jmSupLoading = true;
+	$.getJSON(urlinv, { CONTROL: 'supplierReturnable', SUPPLIER_ID: sid, STO_ID: orderIssueStoId }).done(function (r) {
+		jmSupAllow = (r && !Array.isArray(r)) ? r : {};
+		var n = Object.keys(jmSupAllow).length;
+		if (!n) { Toast_fire(['w', 'لا توجد منتجات متاحة للإرجاع لهذا المورد في هذا المخزن']); }
+		else { Toast_fire(['s', n + ' باركود متاح للإرجاع']); }
+	}).fail(function () { Toast_fire(['e', 'تعذر تحميل منتجات المورد']); })
+	.always(function () { jmSupLoading = false; });
+}
+$(document).on('click', '#dtbl .jm-stp', function () {
+	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), d = t.row($tr).data(); if (!d) return;
+	var cur = parseInt(d['2'], 10) || 0, nx = cur + parseInt($(this).attr('data-d'), 10);
+	if (nx < 0) nx = 0;
+	if (d['m'] > 0 && nx > d['m']) { nx = d['m']; Toast_fire(['w', 'وصلت للحد الأقصى المتاح للإرجاع (' + d['m'] + ')']); }
+	d['2'] = nx; $tr.find('.jm-q').val(nx > 0 ? nx : ''); $tr.toggleClass('jm-r-short', !(nx > 0)); jmScrapSummary();
+});
+async function saveSupplierReturn() {
+	var sid = $('#jmSupSel').val();
+	if (!sid) { Toast_fire(['e', 'اختر المورد أولاً']); return false; }
+	var t = $('#dtbl').DataTable(), items = [], bad = false;
+	t.rows().every(function () {
+		var d = this.data(), q = parseInt(d['2'], 10);
+		if (isNaN(q) || q <= 0 || (d['m'] > 0 && q > d['m'])) { bad = true; return; }
+		var it = { PRO_CODE: d['0'], QTY: q };
+		items.push(it);
+	});
+	if (bad) { jmMarkMissingQty(); Toast_fire(['e', 'تأكد من الكميات: أكبر من صفر ولا تتخطى المتاح للإرجاع']); return false; }
+	if (!items.length) { Swal.fire({ icon: 'warning', title: 'لا يوجد منتجات مسجلة', text: 'يرجى إضافة منتجات قبل الحفظ' }); return false; }
+	var qsum = 0; items.forEach(function (x) { qsum += x.QTY; });
+	var ok = await Swal.fire({ icon: 'question', title: 'تأكيد صرف المرتجع', html: 'سيتم صرف <b>' + items.length + '</b> صنف (<b>' + qsum + '</b> قطعة) للمورد <b>' + jmpEsc($('#jmSupSel option:selected').text()) + '</b>' + ' بأسعار أذون الاستلام' + '، وتخصم من المخزن وتتسجل في حساب المورد.', showCancelButton: true, confirmButtonText: 'تأكيد الصرف', cancelButtonText: 'إلغاء' });
+	if (!ok.isConfirmed) return false;
+	try {
+		let response = await sendRequest(urlinv, { CONTROL: 'setSupplierReturn', STO_ID: orderIssueStoId, SUPPLIER_ID: sid, COMMENT: $('#textbox').val(), PRODUCTS: items });
+		responseMsg(response);
+		if (response[0] === 'success') { jmSupLoad(); $('#textbox').val(''); }
+	} catch (error) {
+		Swal.fire({ icon: 'error', title: 'خطأ في الاتصال', text: 'حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة لاحقًا.' });
+	}
+}
+// شريط الخطوات
+setInterval(function () {
+	var s = 1;
+	if ($('#ReceiveOrderPurchase').is(':visible') || $('#tblScrapPro').is(':visible')) s = 4;
+	else if ($('#tableList').is(':visible')) s = 3;
+	else if ($('#SelectInventory').is(':visible')) s = 2;
+	var $w = $('#jmWiz'); if (!$w.length || $w.attr('data-s') == s) return;
+	$w.attr('data-s', s);
+	$w.find('.jm-ws').each(function () { var n = parseInt($(this).attr('data-s'), 10); $(this).toggleClass('on', n === s).toggleClass('done', n < s); });
+	$w.find('.jm-wiz-fill').css('width', (s * 25) + '%');
+}, 250);
 

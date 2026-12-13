@@ -50,6 +50,7 @@ function showLoadingState() {
 function displayOrderWithAnimation(html, statusId) {
     $('.DOV').html(html).hide().fadeIn(500);
     $('.DOL, .DCU').hide();
+    if (window.ovTourInit) window.ovTourInit(); // جولة شرح الشاشة أول مرة + زر ؟
     
     if (parseInt(statusId) < 3) {
         $('.hidecol').hide();
@@ -174,8 +175,15 @@ function createModernOrderDesign(order, btnapp) {
                 <!-- Right Column -->
                 <div class="col-lg-4">
                     <div class="sidebar-sticky">
-                        ${createStatusTimeline(orderData)}
-                        ${createRecentActionsSection(actions)}
+                        ${createStatusStepper(orderData)}
+                        <div class="os-fold">
+                            <div class="os-fold-hd"><span><i class="fas fa-route"></i> تفاصيل مراحل الشحن والتسليم</span><span class="os-chev"><i class="fas fa-chevron-down"></i></span></div>
+                            <div class="os-fold-bd">${createStatusTimeline(orderData)}</div>
+                        </div>
+                        <div class="os-fold">
+                            <div class="os-fold-hd"><span><i class="fas fa-clock-rotate-left"></i> آخر الإجراءات${Object.keys(actions).length ? ' (' + Object.keys(actions).length + ')' : ''}</span><span class="os-chev"><i class="fas fa-chevron-down"></i></span></div>
+                            <div class="os-fold-bd">${createRecentActionsSection(actions)}</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -297,90 +305,46 @@ function createOrderHeader(orderData, total) {
     const statusText  = orderData.status_name || "";
 
     return `
-    <div class="order-header-card0 shadow-sm mb-4" 
-         style="border-radius:5px; overflow:hidden; border:1px solid #f0f0f0;">
+    <div class="order-header-card0 shadow-sm mb-4">
 
         <!-- Top Bar -->
-        <div class="px-4 py-3 d-flex justify-content-between align-items-center"
-             style="background: linear-gradient(135deg,#f8f9fa,#ffffff);">
-
-            <div>
-                <h4 class="mb-1 font-weight-bold">
-                    طلب رقم #${orderData.sub_id || '-'}
-                </h4>
-                <div class="text-muted small">
-                    <i class="far fa-calendar ml-1"></i>
-                    ${orderData.orderDate || '-'}
-                    <span class="mx-2">|</span>
-                    <i class="fas fa-user ml-1"></i>
-                    ${orderData.uorderby || '-'}
-                </div>
-            </div>
-
-            <div class="text-right">
-                <div class="badge ${statusClass} px-3 py-2" 
-                     style="font-size:13px; border-radius:30px;">
+        <div class="ohc-top">
+            <div class="ohc-r1">
+                <h4 class="ohc-no">#${orderData.sub_id || '-'}</h4>
+                <div class="badge ${statusClass} ohc-status">
                     <i class="fas fa-circle ml-1" style="font-size:8px;"></i>
                     ${statusText}
                 </div>
             </div>
-
+            <div class="ohc-meta">
+                <span><i class="far fa-calendar ml-1"></i>${orderData.orderDate || '-'}</span>
+                <span><i class="fas fa-user ml-1"></i>${orderData.uorderby || '-'}</span>
+            </div>
+            <div class="ohc-tot">
+                <div class="ohc-chips">
+                    <span>${orderData.ordertype || 'عادي'}</span>
+                    <span>${orderData.exists_name || '-'}</span>
+                </div>
+                <div class="ohc-amount">
+                    <small>الإجمالي</small>
+                    <b>${total}</b>
+                </div>
+            </div>
         </div>
 
         <!-- Body -->
-        <div class="px-4 py-4 bg-white1" style="background-color: #ebf3f2;e;">
-
-            <div class="row text-center">
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">نوع الطلب</div>
-                    <div class="font-weight-bold">
-                        ${orderData.ordertype || 'عادي'}
-                    </div>
+        <div class="ohc-body">
+            <div class="ohc-client">
+                <div class="ohc-row">
+                    <span class="ohc-name">${orderData.uname}</span>
+                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderData.order_id)}
                 </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">تاريخ الشحن</div>
-                    <div class="font-weight-bold">
-                        ${orderData.shipDate}
-                    </div>
-                </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">الموقف الإداري</div>
-                    <div class="font-weight-bold">
-                        ${orderData.exists_name || '-'}
-                    </div>
-                </div>
-
-                <div class="col-md-3 mb-3">
-                    <div class="text-muted small">القيمة الإجمالية</div>
-                    <div style="font-size:22px; font-weight:700; color:#28a745;">
-                        ${total}
-                    </div>
-                </div>
-
-            </div>
-		 <!-- Order & Client Info -->
-            <div class="row mb-3">
-				<div class="col-md-6">
-                    <div class="border1 rounded p-3 h-100 bg-light">
-                        <h6 class="text-primary mb-3">بيانات العميل</h6>
-                        <p class="mb-1"><strong>الاسم:</strong> ${orderData.uname}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> <a href="tel:${orderData.telstr || ''}" class="phone-link">${orderData.telstr || ''}</a></p>
-                        <p class="mb-0"><strong>البريد الالكترونى:</strong><a href="mailto:${orderData.umail || ''}" class="email-link">${orderData.umail || ''}</a></p>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="border1 rounded p-3 h-100 bg-light">
-                        <h6 class="text-primary mb-3">بيانات الشحن</h6>
-                    	<p class="mb-0"><strong>العنوان:</strong> ${orderData.addstr}</p>
-                        <p class="mb-0"><strong>موعد الشحن:</strong>${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</p>
-                    </div>
-                </div>
+                ${orderData.umail ? `<div class="ohc-ln"><i class="fas fa-envelope"></i><a href="mailto:${orderData.umail}" class="email-link">${orderData.umail}</a></div>` : ''}
+                <div class="ohc-ln"><i class="fas fa-location-dot"></i><span>${orderData.addstr}</span></div>
+                <div class="ohc-ln"><i class="fas fa-truck-fast"></i><span>الشحن: ${orderData.shipDate} · ${shippingDateStr(orderData.shipDate, orderData.shipWaiting,orderData['DELIVERED_DATE'])}</span></div>
             </div>
             ${orderData.cliComment ? `
-            <div class="comment-section mt-4">
+            <div class="comment-section mt-3">
                 <div class="comment-header">
                     <i class="fas fa-comment-dots me-2"></i>
                     ملاحظات العميل
@@ -423,9 +387,7 @@ function createCustomerInfoSection(orderData) {
                             <div class="info-content">
                                 <div class="info-label">الهاتف</div>
                                 <div class="info-value">
-                                    <a href="tel:${orderData.telstr || ''}" class="phone-link">
-                                        ${orderData.telstr || ''}
-                                    </a>
+                                    ${window.telLink(orderData.telstr || '', orderData.telstr2, 'phone-link', orderData.order_id)}
                                 </div>
                             </div>
                         </div>
@@ -489,6 +451,7 @@ function createProductsTableSection(products,order_stat,orderId) {
     const productCount = Object.keys(products).length;
     let tableRows = '';
     let rowNumber = 1;
+    let outCount = 0;
     const proStatuse ={
     	'waiting'       : 'قيد الانتظار',
     	'complete'      : 'مستلم بالكامل',
@@ -550,7 +513,8 @@ function createProductsTableSection(products,order_stat,orderId) {
         const deliveryPercent = qty > 0 ? Math.round((deliveredQty / qty) * 100) : 0;
         const deliveryClass = deliveryPercent === 100 ? 'success' : 
                              deliveryPercent >= 50 ? 'warning' : 'danger';
-        const storetext     = order_stat < 2 ? `<span class="stock-badge ${stockClass}">المخزون : ${stockText}</span>`:'';
+        const storetext     = order_stat < 2 ? `<span class="stock-badge ${stockClass}">${hasStock ? 'متوفر · ' + stockText : 'غير متوفر'}</span>`:'';
+        if (order_stat < 2 && !hasStock) outCount++;
         
         tableRows += `
             <tr class="product-row text-nowrap">
@@ -573,8 +537,10 @@ function createProductsTableSection(products,order_stat,orderId) {
                                     <small class="text-muted">${optionText}</small>
                                 </div>
                             ` : ''}
+                            <div class="prm-line">${qty} × ${formatSafePrice(price)}</div>
                         </div>
                     </div>
+                    <button type="button" class="prm" aria-label="المزيد"><i class="fas fa-ellipsis"></i></button>
                 </td>
                 <td class="text-center">
                     <span class="quantity-badge">${qty}</span>
@@ -627,7 +593,7 @@ function createProductsTableSection(products,order_stat,orderId) {
                         المنتجات
                     </h5>
                     <div class="products-count">
-                        <span class="badge">${productCount} منتج</span>
+                        <span class="badge">${productCount} منتج${outCount ? ' · ' + outCount + ' غير متوفر' : ''}</span>
                     </div>
                 </div>
             </div>
@@ -676,7 +642,53 @@ function createProductsTableSection(products,order_stat,orderId) {
     `;
 }
  
- // ============ Status Timeline ============
+ // ============ Status Stepper (للموبايل) ============
+function createStatusStepper(orderData) {
+    const st = parseInt(orderData.order_status);
+    let mh = [];
+    try { mh = orderData.movement_history ? JSON.parse(orderData.movement_history) : []; } catch (e) { mh = []; }
+    // تاريخ حركة مسجلة فعلًا (بدون تخمين)
+    const find = (names) => {
+        for (let i = 0; i < mh.length; i++) {
+            const p = String(mh[i]).split('|').map(x => x.trim());
+            if (names.some(n => p[0].indexOf(n) !== -1)) return (p[1] || '') + (p[2] ? ' ' + p[2] : '');
+        }
+        return null;
+    };
+    // المرحلة النهائية = حالة الأمر: تسليم / تسليم جزئي / مرفوض
+    let finalLbl = 'تسليم', finalBad = false, finalDate = null;
+    if (st === 4 || (st >= 6 && find(['تسليم جزئ']))) { finalLbl = 'تسليم جزئي'; finalDate = find(['تسليم جزئ']); }
+    else if (st === 5) { finalLbl = 'مرفوض'; finalBad = true; finalDate = find(['مرفوض']); }
+    else { finalDate = find(['تم التسليم']); }
+    if (!finalDate && (st === 3 || st === 4 || st >= 6) && orderData.DELIVERED_DATE) finalDate = orderData.DELIVERED_DATE;
+
+    const stages = [
+        { l: 'إنشاء', d: orderData.orderDate ? String(orderData.orderDate).trim() : null },
+        { l: 'تأكيد', d: null },
+        { l: 'تجهيز', d: null },
+        { l: 'شحن', d: find(['بدء الشحن']) },
+        { l: finalLbl, d: finalDate, bad: finalBad }
+    ];
+    // بعد المرحلة النهائية: مرتجع / مرتجع جزئي (تظهر فقط إذا حدثت)
+    if (st === 6 || st === 7) stages.push({ l: st === 6 ? 'مرتجع' : 'مرتجع جزئي', d: find(['مرتجع بعد البيع']), bad: true });
+
+    // آخر مرحلة وصل لها الأمر
+    let cur;
+    if (st === 0) cur = 1; else if (st === 1) cur = 2; else if (st === 2) cur = 3;
+    else if (st >= 3 && st <= 5) cur = 4; else cur = stages.length - 1;
+
+    let dots = '', lbls = '';
+    stages.forEach((x, i) => {
+        const cls = i < cur ? 'done' : (i === cur ? 'on' : '');
+        const reached = cls !== '';
+        const bad = reached && x.bad ? ' bad' : '';
+        dots += (i ? '<span class="os-l ' + (reached ? 'done' : '') + bad + '"></span>' : '') + '<span class="os-d ' + cls + bad + '"></span>';
+        lbls += '<span class="' + cls + bad + '"><b>' + x.l + '</b><em>' + (reached ? (x.d ? (stages.length > 5 ? x.d.split(' ')[0].replace(/^\d{4}-/, '') : x.d.split(' ')[0]) + '<i>' + x.d.split(' ').slice(1).join(' ') + '</i>' : '—') : '') + '</em></span>';
+    });
+    return `<div class="os-stepper"><div class="os-hd">مسار الأمر</div><div class="os-dots">${dots}</div><div class="os-lbls">${lbls}</div></div>`;
+}
+
+// ============ Status Timeline ============
 function createStatusTimeline(orderData){
 	
     let movements = [];
@@ -1011,6 +1023,8 @@ function createRecentActionsSection(actions) {
 
 // ============ Control Panel Section ============
 function createControlPanelSection(btnapp) {
+    // زر "عرض" لا معنى له داخل شاشة العرض نفسها
+    if (btnapp) { const $tmp = $('<div></div>').html(btnapp); $tmp.find('.btnOview, #btnOview').remove(); btnapp = $tmp.html(); }
 	
     return `
         <div class="control-panel-card" style="border: 1px solid #ddd; border-radius: 10px;  background-color: #ebf3f2;e;">
@@ -1139,3 +1153,12 @@ $(document).ready(function() {
 });
  
  
+
+
+// طي/فرد التفاصيل في الموبايل (بدون أي تأثير على الإجراءات)
+$(document).off('click.osui').on('click.osui', '.prm', function (e) {
+    e.preventDefault();
+    $(this).closest('tr.product-row').toggleClass('open');
+}).on('click.osui', '.os-fold-hd', function () {
+    $(this).closest('.os-fold').toggleClass('open');
+});

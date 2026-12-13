@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__.'/OrderPhone.php';
 
 /*================================================
 **  Client Database Table
@@ -50,7 +51,8 @@ class Client_tbl {
         $this->tel_id     = htmlspecialchars(strip_tags($this->tel_id));
         $this->address_id = htmlspecialchars(strip_tags($this->address_id));
         if($this->client_id <= 0){
-            $query_id = "(SELECT CLIENT_ID FROM  TELEPHONES WHERE CLIENT_ID is not null AND TEL_NUMBER = ?)";
+            // مطابقة حرفية للرقم، وبدون خطأ لو الرقم مسجل أكثر من مرة
+            $query_id = "(SELECT GROUP_CONCAT(DISTINCT CLIENT_ID) FROM TELEPHONES WHERE CLIENT_ID is not null AND TEL_NUMBER = ?)";
         } else {
             $query_id = "?" ;
         }
@@ -182,7 +184,7 @@ class Client_tbl {
                 $html .= '<div id="clientview" class="card  card-widget widget-user-2">
                             <div class="widget-user-header mt-3">
 							    <div class="widget-user-image">
-							        <img class="img-circle elevation-2" src="../../img/usericon.png" alt="User Avatar">
+							        <div class="cl-av">'. htmlspecialchars(mb_substr(trim((string)$cli[$client_id[$i]][1]),0,1)) .'</div>
 							    </div>
 							    <!-- /.widget-user-image -->
 							    <h5 class="widget-user-username text-primary" id="client-name-'.$cli[$client_id[$i]][0].'">
@@ -197,7 +199,7 @@ class Client_tbl {
                               <div class="" style="padding: 10px;margin-top: 0px;">
                                 <div class="row">
                                     <div class="col-7">
-                                        <label> هاتف العميل </label>
+                                        <label> أرقام الهاتف </label>
                                     </div>
                                     <div class="col-5 text-right">
                                         <button id="#newtel" data-cli_id="'.$cli[$client_id[$i]][0].'" class="btn btn-app  newtel" style="font-size: 9px; min-width: 30px; height: 30px !important;">
@@ -212,7 +214,7 @@ class Client_tbl {
                 for($x = 0; $x < count($tel[$client_id[$i]]); $x++){
                    
                     $html .='<tr>
-                                <td>'.$tel[$client_id[$i]][$x][0].'
+                                <td>'.$tel[$client_id[$i]][$x][0].'<div class="cl-tags">'.($tel[$client_id[$i]][$x][5]==1 ? '<span class="cl-tag cl-main">الأساسي</span>' : '').($tel[$client_id[$i]][$x][1]==1 ? '<span class="cl-tag cl-wa"><i class="fa-brands fa-whatsapp"></i> واتساب</span>' : '').($tel[$client_id[$i]][$x][2]==1 ? '<span class="cl-tag cl-tg"><i class="fa-brands fa-telegram"></i> تليجرام</span>' : '').'</div>
                                 </td>
 					            <td class="text-center py-0 align-middle">
                                     <div class="btn-group btn-group-sm">';
@@ -247,7 +249,7 @@ class Client_tbl {
                 $html .= '<div class="" style="padding: 10px;margin-top: 0px;">';
                 $html .= '<div class="row">
                             <div class="col-7">
-                                <label> عنوان العميل </label>
+                                <label> العناوين </label>
                             </div>
                             <div class="col-5 text-right">
                                 <button id="NewAdd" data-cli_id="'.$cli[$client_id[$i]][0].'" class="btn btn-app newAdd" style="font-size: 9px; min-width: 30px; height: 35px !important;">
@@ -264,6 +266,7 @@ class Client_tbl {
                     $html .='<tr>';
                     $html .='<td>';
                     $html .= $add[$client_id[$i]][$y][0];
+                    if($add[$client_id[$i]][$y][7] == 1){ $html .= '<div class="cl-tags"><span class="cl-tag cl-main">الأساسي</span></div>'; }
                     $html .='</td>';
                     $html .='<td class="text-right py-0 align-middle">';
                     $html .='<div class="btn-group btn-group-sm">';
@@ -291,7 +294,7 @@ class Client_tbl {
 				if(!isset($cli[$client_id[$i]][3])){
 					$cli[$client_id[$i]][3]="";
 				}
-				$html .='<button id="btnAddNewOrder" data-cli_id="'.$cli[$client_id[$i]][0].'" data-cli_name="'.$cli[$client_id[$i]][1].'" data-cli_mail="'.$cli[$client_id[$i]][3].'" class="btn  btn-success"> استخدام البيانات المحدده وانشاء امر بيع</button></div></div></div></div>';
+				$html .='<button id="btnAddNewOrder" data-cli_id="'.$cli[$client_id[$i]][0].'" data-cli_name="'.$cli[$client_id[$i]][1].'" data-cli_mail="'.$cli[$client_id[$i]][3].'" class="btn  btn-success"><i class="fa-solid fa-cart-shopping"></i> استخدام البيانات وإنشاء الأمر</button></div></div></div></div>';
             }
             //echo json_encode($tel[$client_id[0]][0]);
             echo json_encode($html);
@@ -319,7 +322,10 @@ class Client_tbl {
 						 AD.ADDRESS_ID,
 						 AD.ADDRESS_TITLE,
 						 Concat(ADDRESS,' - ',CI.CI_NAME,' - ',GO.GOV_NAME,' - ',CO.CO_NAME) AS ADDRESS,
-						 O.ORDERS
+						 O.ORDERS,
+						 O.DELIVERED,
+						 O.STATUS_TXT,
+						 IFNULL(PD.PAID,0) AS PAID
 						FROM  client AS CL
 						 LEFT JOIN telephones AS TE ON CL.CLIENT_ID = TE.CLIENT_ID AND DEFAULTTELL = 1
 						 LEFT JOIN addresses AS AD ON CL.CLIENT_ID = AD.CLIENT_ID AND AD.DEFAULTADD = 1
@@ -329,12 +335,32 @@ class Client_tbl {
 						 LEFT JOIN (
 						  SELECT 
 						   CL.CLIENT_ID , 
-						   COUNT(O.ORDER_ID) AS ORDERS
+						   COUNT(O.ORDER_ID) AS ORDERS,
+						   SUM(CASE WHEN O.ORDER_STATUS IN (3,4) THEN 1 ELSE 0 END) AS DELIVERED,
+						   CONCAT_WS(' · ',
+						    IF(SUM(O.ORDER_STATUS=0)>0, CONCAT('قيد التأكيد ',SUM(O.ORDER_STATUS=0)), NULL),
+						    IF(SUM(O.ORDER_STATUS=1)>0, CONCAT('قيد التجهيز ',SUM(O.ORDER_STATUS=1)), NULL),
+						    IF(SUM(O.ORDER_STATUS=2)>0, CONCAT('جارٍ الشحن ',SUM(O.ORDER_STATUS=2)), NULL),
+						    IF(SUM(O.ORDER_STATUS=3)>0, CONCAT('تم التسليم ',SUM(O.ORDER_STATUS=3)), NULL),
+						    IF(SUM(O.ORDER_STATUS=4)>0, CONCAT('تسليم جزئي ',SUM(O.ORDER_STATUS=4)), NULL),
+						    IF(SUM(O.ORDER_STATUS=5)>0, CONCAT('مرفوض ',SUM(O.ORDER_STATUS=5)), NULL),
+						    IF(SUM(O.ORDER_STATUS=6)>0, CONCAT('مرتجع ',SUM(O.ORDER_STATUS=6)), NULL),
+						    IF(SUM(O.ORDER_STATUS=7)>0, CONCAT('مرتجع جزئي ',SUM(O.ORDER_STATUS=7)), NULL)
+						   ) AS STATUS_TXT
 						  FROM  orders AS O
 						   LEFT JOIN addresses AS AD ON AD.ADDRESS_ID = O.ADDRESS_ID
 						   LEFT JOIN client AS CL ON CL.CLIENT_ID = AD.CLIENT_ID
 						  GROUP BY CL.CLIENT_ID
 						  ) AS O ON CL.CLIENT_ID = O.CLIENT_ID
+						 LEFT JOIN (
+						  SELECT JD.partner_id AS CLIENT_ID, SUM(JD.credit) AS PAID
+						  FROM journal_entry_details AS JD
+						   JOIN journal_entries AS JE ON JE.id = JD.journal_entry_id AND JE.status = 'POSTED'
+						    AND JE.reference_type IN ('COURIER_COLLECTION','DIRECT_SALE_PAYMENT')
+						  WHERE JD.partner_type = 'CLIENT'
+						   AND NOT EXISTS (SELECT 1 FROM journal_entries AS JR WHERE JR.reference_type = 'JOURNAL_REVERSE' AND JR.reference_id = JE.id AND JR.status = 'POSTED')
+						  GROUP BY JD.partner_id
+						 ) AS PD ON PD.CLIENT_ID = CL.CLIENT_ID
 						) AS TBL ";
 		
 		
@@ -373,7 +399,20 @@ class Client_tbl {
 			$where = $where === '' ? ' WHERE ('.implode(' OR ', $globalSearch).')' : $where .' AND ('.implode(' OR ', $globalSearch).')';
 			
 		}
-		if(isset($_POST['order'])){
+		// فلاتر الرأس (قائمة بيضاء): الأكثر شراء / بدون أوامر بيع / بدون تسليمات
+		$jmFlt = isset($_POST['jmFlt']) ? (string)$_POST['jmFlt'] : '';
+		$jmOrder = '';
+		if($jmFlt === 'top'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(ORDERS,0) > 0';
+			$jmOrder = ' ORDER BY IFNULL(ORDERS,0) DESC, CLIENT_ID DESC ';
+		} elseif($jmFlt === 'noord'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(ORDERS,0) = 0';
+		} elseif($jmFlt === 'nodel'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(DELIVERED,0) = 0';
+		}
+		if($jmOrder !== ''){
+			$order = $jmOrder;
+		} elseif(isset($_POST['order'])){
 			$columnsArr = ['CLIENT_ID', 'CLIENT_NAME', 'CLIENT_EMAIL', 'ADDRESS', 'TEL_NUMBER', 'ORDERS'];
             $order =  ' ORDER BY '.$columnsArr[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
         }
@@ -386,7 +425,7 @@ class Client_tbl {
 		$stmt->execute();
 		$result = $stmt;
 		
-		$stmtTotal = $this->conn->prepare($sqlQuery);
+		$stmtTotal = $this->conn->prepare($sqlQuery.$where);
 		$stmtTotal->execute();
 		$allResult = $stmtTotal;
 
@@ -408,7 +447,10 @@ class Client_tbl {
 		    		$record['CLIENT_EMAIL'],
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
-		    		$colL
+		    		$colL,
+		    		(int)$record['ORDERS'],
+		    		(string)$record['STATUS_TXT'],
+		    		number_format((float)$record['PAID'], 2, '.', '')
 		    	);
 		    	
 		    	$records[] = $Item;
@@ -584,6 +626,43 @@ class Client_tbl {
             echo json_encode($arr);
         } 
     }
+    /** أرقام العميل المسجلة (لاختيار رقم التواصل الإضافي في أمر البيع) */
+    public function clientPhoneList($clientId){
+        $q = $this->conn->prepare("SELECT TEL_ID, TEL_NUMBER, DEFAULTTELL, WHATSAPP, TELEGRAM FROM telephones WHERE CLIENT_ID = ? ORDER BY DEFAULTTELL DESC, TEL_ID");
+        $q->execute(array((int)$clientId));
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * رقم التواصل الإضافي لأمر البيع: يرجع TEL_ID لرقم موجود لنفس العميل، أو يسجل الرقم الجديد بشكل دائم (غير افتراضي) ثم يرجعه.
+     * لا يغيّر الرقم الافتراضي ولا يمس الأرقام الموجودة. الرقم المسجل لعميل آخر يُرفض (نفس قاعدة addClientTel).
+     * الناتج: array('s', رسالة, array('TEL_ID'=>..,'TEL_NUMBER'=>..)) أو array('msg', رسالة).
+     */
+    public function orderSecondPhone($clientId, $primaryTelId, $number, $whatsapp = 0, $telegram = 0){
+        $clientId = (int)$clientId; $primaryTelId = (int)$primaryTelId;
+        $number = OrderPhone::clean($number);
+        if ($clientId <= 0 || $primaryTelId <= 0) { return array('msg', 'بيانات العميل غير مكتملة'); }
+        if (strlen($number) < 7) { return array('msg', 'رقم الهاتف غير صحيح'); }
+        try {
+            $p = $this->conn->prepare("SELECT TEL_NUMBER FROM telephones WHERE TEL_ID = ? AND CLIENT_ID = ?");
+            $p->execute(array($primaryTelId, $clientId));
+            $primary = $p->fetchColumn();
+            if ($primary === false) { return array('msg', 'الرقم الأساسي لا يخص هذا العميل'); }
+            if (OrderPhone::clean($primary) === $number) { return array('msg', 'الرقم الإضافي هو نفس الرقم الأساسي'); }
+            $q = $this->conn->prepare("SELECT TEL_ID, CLIENT_ID, TEL_NUMBER FROM telephones WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? LIMIT 1");
+            $q->execute(array($number));
+            $r = $q->fetch(PDO::FETCH_ASSOC);
+            if ($r) {
+                if ((int)$r['CLIENT_ID'] !== $clientId) { return array('msg', 'هذا الرقم مسجل مسبقا لعميل آخر'); }
+                return array('s', 'تم اختيار الرقم', array('TEL_ID' => (int)$r['TEL_ID'], 'TEL_NUMBER' => $r['TEL_NUMBER']));
+            }
+            $i = $this->conn->prepare("INSERT INTO `telephones`(`CLIENT_ID`, `DEFAULTTELL`, `WHATSAPP`, `TELEGRAM`, `TEL_LTYPE`, `TEL_NUMBER`) VALUES (?,0,?,?,?,?)");
+            $i->execute(array($clientId, $whatsapp ? 1 : 0, $telegram ? 1 : 0, 'هاتف جوال', $number));
+            return array('s', 'تم حفظ الرقم في أرقام العميل', array('TEL_ID' => (int)$this->conn->lastInsertId(), 'TEL_NUMBER' => $number));
+        } catch (PDOException $e) {
+            return array('msg', 'تعذر حفظ الرقم، حاول مرة اخرى');
+        }
+    }
     public function updateClientTel(){
         $sqlQuery  = ' SELECT TEL_NUMBER FROM TELEPHONES WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? AND TEL_ID <> ? ';    
         $sqlQuery1 = ' UPDATE TELEPHONES SET DEFAULTTELL=0 WHERE CLIENT_ID is not null AND FIND_IN_SET (CLIENT_ID,(SELECT CLIENT_ID FROM TELEPHONES  WHERE CLIENT_ID IS NOT NULL AND TEL_NUMBER = ? )) ';
@@ -721,10 +800,20 @@ class Client_tbl {
         
         try {
             $this->conn->beginTransaction();
+            // الفهرس الفريد (CLIENT_ID, DEFAULTADD) يمنع وجود صفين بنفس القيمة، فلا يمكن تصفير كل العناوين دفعة واحدة.
+            // نحوّل العنوان الافتراضي القديم إلى قيمة مؤقتة (2) ثم نعيّن العنوان الجديد ثم نعيد القديم إلى 0.
+            $swapClient = null;
             if($this->defaultadd*1===1){
-                $stmt0 = $this->conn->prepare($sqlQuery1);
-                $stmt0->bindValue(1,$this->address_id,     PDO::PARAM_INT);
-                $stmt0->execute();
+                $q = $this->conn->prepare('SELECT CLIENT_ID FROM `ADDRESSES` WHERE ADDRESS_ID = ?');
+                $q->bindValue(1,$this->address_id, PDO::PARAM_INT);
+                $q->execute();
+                $swapClient = $q->fetchColumn();
+                if($swapClient){
+                    $stmt0 = $this->conn->prepare('UPDATE `ADDRESSES` SET `DEFAULTADD` = 2 WHERE CLIENT_ID = ? AND ADDRESS_ID <> ? AND DEFAULTADD = 1');
+                    $stmt0->bindValue(1,$swapClient,       PDO::PARAM_INT);
+                    $stmt0->bindValue(2,$this->address_id, PDO::PARAM_INT);
+                    $stmt0->execute();
+                }
             }
             $stmt = $this->conn->prepare($sqlQuery);
             $stmt->bindValue(1,$this->city_id,       PDO::PARAM_INT);
@@ -733,6 +822,11 @@ class Client_tbl {
             $stmt->bindValue(4,trim($this->address," "), PDO::PARAM_STR);
             $stmt->bindValue(5,$this->address_id,     PDO::PARAM_INT);
             if ($stmt->execute()) {
+                if($swapClient){
+                    $stmt2 = $this->conn->prepare('UPDATE `ADDRESSES` SET `DEFAULTADD` = 0 WHERE CLIENT_ID = ? AND DEFAULTADD = 2');
+                    $stmt2->bindValue(1,$swapClient, PDO::PARAM_INT);
+                    $stmt2->execute();
+                }
                 $this->conn->commit();
                 $arr = array("s","تم تحديث بيانات العنوان بنجاح");
                 echo json_encode($arr);

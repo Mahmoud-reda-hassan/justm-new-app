@@ -192,6 +192,9 @@ if (isset($_GET["Go"])) {
 	    		}
 	    		
 	    	}
+	    	if($ty == 1){
+	    		$btnarr[] = ['id' => "btnSupportInbox", 'class' => "btnh text-dark", 'attributes' => 'data-id="new"', 'icon' => 'fas fa-headset', 'label' => 'التذاكر', 'style' => "display:none1;"];
+	    	}
 	    	$btnarr[]=['id' => "btnfilter", 		'class' => "btnh text-dark", 'attributes' => 'data-id="new"', 'icon' => 'fas fa-filter', 'label' => 'فرز', 'style'=>"display:none1;"];
 	    	renderButtons($btnarr);
     	}

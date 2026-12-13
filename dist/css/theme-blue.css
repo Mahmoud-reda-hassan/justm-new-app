@@ -1,0 +1,705 @@
+/* ==========================================================================
+   theme-blue.css — تصميم أزرق موحد (شكل فقط، لا يغيّر أي سلوك أو أكشن)
+   يعمل فقط داخل الصفحات اللي على الـ body فيها الكلاس jm-ui
+   الشاشة الأولى: قائمة الأوامر (.DOL / #tbl)
+   ========================================================================== */
+body.jm-ui{
+  --jm-primary:#4f46e5; --jm-primary-d:#3730a3; --jm-primary-l:#eef2ff; --jm-violet:#7c3aed; --jm-green:#16a34a; --jm-green-d:#15803d; --jm-grad:linear-gradient(135deg,#4f46e5,#7c3aed); --jm-bg:#f1f5f9;
+  --jm-line:#e2e8f0; --jm-text:#0f172a; --jm-muted:#64748b; --jm-radius:14px;
+  --jm-shadow:0 1px 3px rgba(15,23,42,.08);
+  background:var(--jm-bg); color:var(--jm-text);
+}
+/* ---- الكارت الرئيسي + تبويبات الحالة كشرائح ---- */
+.jm-ui .DOL{ border:0; background:transparent; box-shadow:none; }
+.jm-ui .DOL > .card-header{ background:transparent; border:0; padding:6px 0 !important; }
+.jm-ui .DOL .nav-pills{ display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:2px 2px 6px; -webkit-overflow-scrolling:touch; }
+.jm-ui .DOL .nav-pills .nav-item{ flex:0 0 auto; }
+.jm-ui .DOL .nav-pills .nav-link{ border-radius:20px; background:#fff; border:1px solid var(--jm-line); color:#475569; padding:7px 16px; font-weight:600; white-space:nowrap; }
+.jm-ui .DOL .nav-pills .nav-link.active, .jm-ui .DOL .nav-pills .show>.nav-link{ background:var(--jm-grad); border-color:var(--jm-primary); color:#fff; box-shadow:0 4px 10px rgba(79,70,229,.30); }
+.jm-ui .DOL > .card-body{ padding:8px 0 !important; background:transparent; }
+
+/* ---- أدوات DataTables (عدد الصفوف/بحث/ترقيم) ---- */
+.jm-ui .dt-container .dt-length, .jm-ui .dt-container .dt-search{ margin:6px 0; color:var(--jm-muted); font-size:13px; }
+.jm-ui .dt-container .dt-search input, .jm-ui .dt-container .dt-length select{ border:1px solid var(--jm-line); border-radius:10px; padding:6px 10px; background:#fff; }
+.jm-ui .dt-container .dt-info{ color:var(--jm-muted); font-size:13px; }
+.jm-ui .dt-container .dt-paging .paginate_button{ border-radius:10px !important; border:1px solid var(--jm-line) !important; background:#fff !important; color:#334155 !important; margin:0 2px; padding:4px 12px; }
+.jm-ui .dt-container .dt-paging .paginate_button.current{ background:var(--jm-primary) !important; border-color:var(--jm-primary) !important; color:#fff !important; }
+
+/* ---- فلاتر الأعمدة (صف البحث) ---- */
+.jm-ui .DOL thead th{ border:0 !important; background:transparent; color:var(--jm-muted); font-size:12.5px; font-weight:700; padding:8px 6px; }
+.jm-ui .DOL #searchRow th, .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th{ padding:4px 6px 10px; }
+.jm-ui .DOL .column-search, .jm-ui .DOL #daterange{ border:1px solid var(--jm-line); border-radius:10px !important; background:#fff; height:36px; }
+.jm-ui .DOL .input-group-text, .jm-ui .DOL #customDropdownButton{ border-radius:10px !important; border:1px solid var(--jm-line); background:var(--jm-primary-l); color:var(--jm-primary); }
+
+/* ---- صفوف الأوامر ---- */
+.jm-ui .DOL table.dataTable{ border-collapse:separate; border-spacing:0 10px; background:transparent; }
+.jm-ui .DOL table.dataTable.table-striped > tbody > tr:nth-of-type(odd), .jm-ui .DOL table.dataTable > tbody > tr{ background:transparent; }
+.jm-ui .DOL table.dataTable > tbody > tr > td{ background:#fff; border:0 !important; padding:10px 8px; vertical-align:middle; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:first-child{ border-radius:0 var(--jm-radius) var(--jm-radius) 0; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:last-child{ border-radius:var(--jm-radius) 0 0 var(--jm-radius); }
+.jm-ui .DOL table.dataTable > tbody > tr{ box-shadow:var(--jm-shadow); }
+.jm-ui .DOL table.dataTable > tbody > tr:hover > td{ background:#f8fbff; }
+/* البلوكات الداخلية (badge-light) تبقى كما هي في الـ HTML لكن بشكل أهدى */
+.jm-ui .DOL td .badge{ font-size:1rem !important; font-weight:600; white-space:normal; }
+.jm-ui .DOL td > .badge{ background:transparent !important; padding:0; }
+.jm-ui .DOL td hr{ border-top:1px solid #eef2f7; margin:2px 0 !important; }
+.jm-ui .DOL td .badge .badge{ border-radius:20px; padding:4px 10px; }
+.jm-ui .DOL td .text-primary{ color:var(--jm-primary-d) !important; font-weight:700; }
+.jm-ui .DOL td a[href^="tel"]{ direction:ltr; display:inline-block; background:var(--jm-primary-l); color:var(--jm-primary) !important; border-radius:8px; padding:1px 8px; font-weight:700; }
+.jm-ui .DOL td i.fas, .jm-ui .DOL td i.far, .jm-ui .DOL td i.fa-solid, .jm-ui .DOL td i.fa-regular{ color:#94a3b8; margin-inline-start:4px; }
+
+/* إلغاء التظليل الداخلي للصفوف الزوجية/الفردية (DataTables) */
+.jm-ui .DOL table.dataTable > tbody > tr > *{ box-shadow:none !important; }
+.jm-ui .DOL #AdminSupport{ display:flex !important; flex-direction:row; align-items:center; justify-content:center; gap:8px; width:100% !important; height:auto !important; margin:0 !important; padding:8px 6px !important; background:var(--jm-primary-l) !important; color:var(--jm-primary) !important; }
+.jm-ui .DOL .OLCBtn td[colspan]{ flex:1 1 100% !important; }
+/* ---- أزرار الأكشن (نفس الأزرار والـ ids، شكل فقط) ---- */
+.jm-ui .DOL .OLCBtn{ margin:0 !important; }
+.jm-ui .DOL .OLCBtn tbody{ display:flex; flex-wrap:wrap; gap:6px; background:transparent !important; padding:0 !important; margin:0 !important; font-size:inherit !important; }
+.jm-ui .DOL .OLCBtn tr{ display:contents; }
+.jm-ui .DOL .OLCBtn td{ display:block; flex:1 1 calc(50% - 6px); background:transparent !important; padding:0 !important; border:0 !important; min-width:84px; }
+.jm-ui .DOL .btn-app-tools{ border-radius:10px !important; border:1px solid var(--jm-line) !important; background:#fff; padding:8px 6px !important; height:auto !important; min-width:0; box-shadow:none; font-weight:700; transition:transform .12s, box-shadow .12s, background .12s; }
+.jm-ui .DOL .btn-app-tools:hover:not(.disble):not([disabled]){ background:var(--jm-primary-l); transform:translateY(-1px); box-shadow:0 3px 8px rgba(29,78,216,.15); }
+.jm-ui .DOL .btn-app-tools.disble, .jm-ui .DOL .btn-app-tools[disabled]{ opacity:.45; }
+
+/* ==== موبايل وتابلت: كل أمر بطاقة واحدة بدل جدول عريض فيه سكرول أفقي ==== */
+@media (max-width: 991.98px){
+  .jm-ui .DOL .dt-scroll, .jm-ui .DOL .dt-scroll-head, .jm-ui .DOL .dt-scroll-body, .jm-ui .DOL .dt-scroll-headInner{ overflow:visible !important; width:100% !important; height:auto !important; max-height:none !important; }
+  .jm-ui .DOL .dt-scroll-headInner table, .jm-ui .DOL .dt-scroll-body table{ width:100% !important; display:block; }
+  /* فلاتر الأعمدة تظهر كلوحة فلاتر مرتبة فوق البطاقات */
+  .jm-ui .DOL .dt-scroll-head thead{ display:block; background:#fff; border-radius:var(--jm-radius); box-shadow:var(--jm-shadow); padding:8px; margin-bottom:6px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:first-child{ display:none; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2){ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th{ display:block; width:auto !important; padding:2px !important; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th:nth-child(3), .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th:nth-child(4){ grid-column:1 / -1; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th:last-child:empty{ display:none; }
+  .jm-ui .DOL .dt-scroll-head .dropdown-container{ min-width:0 !important; width:100%; }
+  .jm-ui .DOL .dt-scroll-body > table > thead{ display:none; }
+  .jm-ui .DOL .dt-scroll-body > table > tbody{ display:block; }
+  .jm-ui .DOL table.dataTable{ border-spacing:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr{ display:grid; grid-template-columns:1fr auto; grid-template-areas:"no st" "cl cl" "dt dt" "bt bt"; background:#fff !important; border-radius:var(--jm-radius); margin:0 0 12px; overflow:hidden; border-right:5px solid var(--jm-primary); }
+  .jm-ui .DOL table.dataTable > tbody > tr > td{ display:block; border-radius:0 !important; padding:8px 12px !important; width:auto !important; background:transparent !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ grid-area:no; padding-bottom:2px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ grid-area:st; padding-bottom:2px !important; text-align:left !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3){ grid-area:cl; padding-top:0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4){ grid-area:dt; background:#f8fafc !important; border-top:1px solid #eef2f7; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(5){ grid-area:bt; border-top:1px solid #eef2f7; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(n+6){ display:none; }
+  .jm-ui .DOL .btn-app-tools{ min-height:40px; }
+
+  /* --- محتوى الخلايا على الموبايل: مدمج وهادي --- */
+  .jm-ui .DOL td > .badge{ display:block; width:100% !important; font-size:.95rem !important; }
+  .jm-ui .DOL td > .badge > .d-flex{ flex-wrap:wrap; gap:4px; margin:2px 0 !important; }
+  .jm-ui .DOL td > .badge hr{ display:none; }
+  /* الحالة: الشارة الملونة أولا، والباقي نص صغير رمادي بدون كبسولات */
+  .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex{ justify-content:flex-start !important; margin:0 !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(n+3){ display:none !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2){ margin:4px 0 0 !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2) .badge{ width:auto !important; border-radius:99px; padding:3px 10px !important; font-size:.8rem !important; font-weight:600; }
+  /* رقم الأمر + منشئه + التاريخ في سطر مرتب */
+  .jm-ui .DOL tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ padding:0; color:var(--jm-muted); font-weight:500; font-size:.85rem; }
+  /* العميل */
+  .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:column; align-items:flex-start; }
+  /* التواريخ: ثلاث خانات جنب بعض */
+  .jm-ui .DOL tbody > tr > td:nth-child(4) > .badge{ display:grid !important; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .jm-ui .DOL tbody > tr > td:nth-child(4) > .badge > .d-flex{ margin:0 !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(4) .badge-light{ background:#fff !important; border:1px solid var(--jm-line); border-radius:10px !important; padding:6px 4px !important; font-size:.8rem !important; width:100%; }
+  .jm-ui .DOL .OLCBtn td{ flex:1 1 calc(33% - 6px); }
+}
+
+/* كمبيوتر: لا نكسر أسماء الحالات وبيانات الأمر على سطرين */
+@media (min-width: 992px){
+  .jm-ui .DOL tbody > tr > td:nth-child(1) .badge, .jm-ui .DOL tbody > tr > td:nth-child(2) .badge{ white-space:nowrap; }
+}
+
+/* ================= v2: مبني على طريقة استخدام الشاشة =================
+   الموظف بيمسح الشاشة بالترتيب: الحالة ← اسم العميل والتليفون ← المنطقة ← ينفذ أكشن.
+   فبنبرز ده، ونهدّي التواريخ والخطوط، ونصغّر الأزرار في صف واحد. */
+body.jm-ui{ --jm-radius:12px; }
+.jm-ui .DOL table.dataTable > tbody > tr{ box-shadow:none; }
+.jm-ui .DOL table.dataTable > tbody > tr > td{ border-top:1px solid var(--jm-line) !important; border-bottom:1px solid var(--jm-line) !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:first-child{ border-right:1px solid var(--jm-line) !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:last-child{ border-left:1px solid var(--jm-line) !important; }
+/* الأزرار: صف واحد مضغوط، أيقونة فوق الاسم */
+.jm-ui .DOL .OLCBtn tbody{ display:flex; flex-wrap:nowrap; gap:6px; }
+.jm-ui .DOL .OLCBtn td, .jm-ui .DOL .OLCBtn td[colspan]{ flex:1 1 0 !important; min-width:0; }
+.jm-ui .DOL .btn-app-tools, .jm-ui .DOL #AdminSupport{
+  display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  width:100% !important; min-height:52px; padding:6px 2px !important; margin:0 !important; border-radius:10px !important;
+  background:#f8fafc !important; border:1px solid var(--jm-line) !important; font-size:12px; line-height:1.2; position:relative;
+}
+.jm-ui .DOL .btn-app-tools a, .jm-ui .DOL .btn-app-tools{ font-size:12px !important; }
+.jm-ui .DOL .btn-app-tools i{ font-size:16px; margin:0 !important; }
+.jm-ui .DOL #AdminSupport{ background:var(--jm-primary-l) !important; border-color:#c7d2fe !important; }
+.jm-ui .DOL .btn-app-tools .badge.bg-danger:empty{ display:none; }
+.jm-ui .DOL .btn-app-tools .badge.bg-danger{ position:absolute; top:-6px; left:-4px; }
+/* التواريخ: نص هادي بدل كبسولات */
+.jm-ui .DOL td .badge-light{ background:transparent !important; border:0 !important; }
+
+@media (max-width: 991.98px){
+  .jm-ui .DOL table.dataTable > tbody > tr{ border:1px solid var(--jm-line); border-right-width:4px; border-right-color:var(--jm-primary); margin-bottom:10px; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td{ border:0 !important; padding:6px 12px !important; }
+  /* التواريخ سطر واحد صغير رمادي */
+  .jm-ui .DOL tbody > tr > td:nth-child(4){ background:transparent !important; border-top:0 !important; padding-top:0 !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(4) > .badge{ display:flex !important; gap:14px; }
+  .jm-ui .DOL tbody > tr > td:nth-child(4) .badge-light{ border:0 !important; padding:0 !important; font-size:.78rem !important; color:var(--jm-muted); width:auto; }
+  .jm-ui .DOL tbody > tr > td:nth-child(5){ border-top:1px solid #eef2f7 !important; padding:8px 10px !important; }
+  .jm-ui .DOL .OLCBtn td{ flex:1 1 0 !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(3) .text-primary{ font-size:1.05rem; }
+}
+@media (min-width: 992px){
+  .jm-ui .DOL table.dataTable > tbody > tr > td{ padding:8px 10px; }
+  .jm-ui .DOL tbody > tr > td:nth-child(4) .badge-light{ font-size:.85rem !important; color:var(--jm-muted); }
+  .jm-ui .DOL .OLCBtn tbody{ flex-wrap:wrap; width:190px; }
+  .jm-ui .DOL .OLCBtn td, .jm-ui .DOL .OLCBtn td[colspan]{ flex:1 1 calc(50% - 6px) !important; }
+}
+
+@media (min-width: 992px){
+  .jm-ui .DOL tbody > tr > td:nth-child(3) .badge{ white-space:normal; }
+  .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ gap:6px 14px; flex-wrap:wrap; }
+}
+
+/* ================= v3: تحسين التسلسل البصري ================= */
+body.jm-ui{ font-feature-settings:"tnum"; }
+.jm-ui .DOL td i.fas, .jm-ui .DOL td i.far, .jm-ui .DOL td i.fa-solid, .jm-ui .DOL td i.fa-regular{ color:#b6c2d2; font-size:.85em; }
+.jm-ui .DOL td .badge{ font-weight:500; }
+/* الحالة: شارة واضحة بحجم ثابت */
+.jm-ui .DOL tbody > tr > td:nth-child(2) .badge-pill, .jm-ui .DOL tbody > tr > td:nth-child(2) > .badge > .d-flex:first-child > .badge{ border-radius:8px !important; font-weight:700; font-size:.95rem !important; padding:6px 12px !important; }
+/* اسم العميل بارز + الهاتف زرار لمس */
+.jm-ui .DOL tbody > tr > td:nth-child(3) .fa-user{ display:none; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) .badge:has(.fa-user){ font-size:1.15rem !important; font-weight:800; color:var(--jm-text); padding:0; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) .fa-mobile-alt{ display:none; }
+.jm-ui .DOL td a[href^="tel"]{ background:#fff; border:1.5px solid #c7d2fe; border-radius:10px; padding:6px 12px; font-size:1rem; margin:2px 0; }
+.jm-ui .DOL td a[href^="tel"]::before{ content:"\f095"; font-family:"Font Awesome 5 Free","Font Awesome 6 Free"; font-weight:900; margin-inline-end:6px; font-size:.8em; }
+.jm-ui .DOL td .badge-success{ font-size:.7rem !important; padding:2px 8px !important; }
+/* سطر التكلفة: شريط هادي */
+.jm-ui .DOL tbody > tr > td:nth-child(3) .badge:has(.fa-shopping-cart){ background:#f1f5f9 !important; border-radius:8px; padding:6px 10px !important; width:100%; color:#334155; font-size:.9rem !important; }
+
+@media (max-width: 991.98px){
+  .jm-ui .DOL table.dataTable > tbody > tr{ grid-template-areas:"no st" "cl cl" "dt dt" "bt bt"; border-right-width:1px; border-radius:16px; box-shadow:0 2px 6px rgba(15,23,42,.05); }
+  .jm-ui .DOL tbody > tr > td:nth-child(1), .jm-ui .DOL tbody > tr > td:nth-child(2){ background:#f8fafc !important; padding-top:10px !important; padding-bottom:10px !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(1) > .badge{ display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
+  .jm-ui .DOL tbody > tr > td:nth-child(1) > .badge > .d-flex:first-child{ flex:1 0 100%; }
+  .jm-ui .DOL tbody > tr > td:nth-child(1) .text-primary{ font-size:1.05rem; }
+  .jm-ui .DOL tbody > tr > td:nth-child(3){ padding-top:10px !important; }
+  .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ gap:6px; }
+  .jm-ui .DOL .btn-app-tools{ min-height:48px; }
+}
+@media (min-width: 992px){
+  .jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:column; align-items:flex-start; }
+}
+.jm-ui .DOL .OLCBtn td.badge-light, .jm-ui .DOL .OLCBtn td, .jm-ui .DOL .OLCBtn tbody{ background:transparent !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(4) > .badge, .jm-ui .DOL tbody > tr > td:nth-child(4) .badge-light{ background:transparent !important; }
+@media (max-width: 991.98px){
+  .jm-ui .DOL tbody > tr > td:nth-child(4){ background:#fff !important; }
+}
+
+/* ===== DataTables 2 (dt-*) ===== */
+.jm-ui .DOL .dt-container .row{ margin-left:0; margin-right:0; }
+.jm-ui .DOL .dt-container .row > [class*="col"]{ padding-left:0; padding-right:0; }
+.jm-ui .dt-container .dt-paging .page-link{ border-radius:10px !important; border:1px solid var(--jm-line); color:var(--jm-text); margin:0 2px; background:#fff; }
+.jm-ui .dt-container .dt-paging .page-item.active .page-link{ background:var(--jm-primary); border-color:var(--jm-primary); color:#fff; }
+.jm-ui .dt-container .dt-paging .page-item.disabled .page-link{ opacity:.5; }
+.jm-ui .DOL table.dataTable thead .dt-column-order{ display:none; }
+
+/* عداد الرسائل على زر الدعم: دائرة صغيرة في ركن الزر (كان يتمدد على عرض الخلية) */
+.jm-ui .DOL .btn-app-tools > .badge{
+  position:absolute !important; top:-7px !important; left:-6px !important; right:auto !important;
+  display:inline-block !important; width:auto !important; min-width:20px; height:20px; line-height:20px;
+  padding:0 6px !important; font-size:11px !important; font-weight:700 !important; border-radius:10px !important;
+  background:#dc2626 !important; color:#fff !important; text-align:center; z-index:2; box-shadow:0 0 0 2px #fff;
+}
+.jm-ui .DOL .btn-app-tools > .badge:empty{ display:none !important; }
+
+/* مسافة أسفل القائمة حتى لا يغطي الفوتر آخر كارت */
+.jm-ui .DOL{ margin-bottom:110px; }
+
+/* العميل: الاسم والرقم في سطر واحد (موبايل وكمبيوتر) */
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:row !important; flex-wrap:nowrap !important; align-items:center !important; justify-content:space-between !important; gap:8px !important; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge{ white-space:nowrap; width:auto; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:first-child{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:start; }
+.jm-ui .DOL tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child > .badge:last-child{ flex:0 0 auto; }
+
+/* متوفر بالمخزن: شريط أخضر + خلفية فاتحة + شارة (الصف يأخذ كلاس badge-green10 من createdRow) */
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10{ background:#f0fdf4 !important; color:inherit !important; box-shadow:inset -5px 0 0 #16a34a; }
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10 > td{ background:transparent !important; color:inherit !important; }
+.jm-ui .DOL table.dataTable > tbody > tr.badge-green10:hover > td{ background:transparent !important; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child{ justify-content:flex-start !important; align-items:center; gap:8px; flex-wrap:wrap; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child > .badge{ width:auto !important; flex:0 0 auto; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ content:"✓ متوفر بالمخزن"; background:#16a34a; color:#fff; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+.jm-ui .DOL tbody > tr.badge-green10 .OLCBtn, .jm-ui .DOL tbody > tr.badge-green10 .OLCBtn tr, .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5), .jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(5) > *{ background:transparent !important; }
+
+/* ---- شريط أدوات الجدول بنفس لغة نافذة أسباب الرفض (نيلي/بنفسجي + أخضر) ---- */
+.jm-ui .DOL .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; background:transparent !important; box-shadow:none !important; }
+.jm-ui .DOL .dt-buttons .btn, .jm-ui .DOL .dt-buttons .dt-button{ background:#fff !important; color:var(--jm-primary) !important; border:1.5px solid #c7d2fe !important; border-radius:99px !important; padding:7px 16px; font-weight:700; margin:0 !important; box-shadow:none !important; }
+.jm-ui .DOL .dt-buttons .btn.active, .jm-ui .DOL .dt-buttons .btn:active, .jm-ui .DOL .dt-buttons .btn.btn-warning{ background:var(--jm-grad) !important; color:#fff !important; border-color:transparent !important; box-shadow:0 4px 12px rgba(79,70,229,.35) !important; }
+.jm-ui .DOL .dt-container .dt-info, .jm-ui .DOL .dt-container .dt-layout-cell .dt-info{ background:var(--jm-primary-l) !important; color:var(--jm-primary-d) !important; border:1px solid #c7d2fe; border-radius:12px; padding:6px 12px !important; font-size:13px; font-weight:700; width:auto; display:inline-block; text-align:center; }
+.jm-ui .DOL .dt-container .dt-layout-row{ background:transparent !important; }
+.jm-ui .DOL .dt-container .dt-paging .paginate_button.current{ background:var(--jm-grad) !important; }
+.jm-ui .DOL .dt-length select, .jm-ui .DOL .dt-search input{ border-color:#c7d2fe !important; }
+.jm-ui .DOL .dt-length select:focus, .jm-ui .DOL .dt-search input:focus{ border-color:var(--jm-primary) !important; box-shadow:0 0 0 4px rgba(79,70,229,.15) !important; outline:0; }
+
+/* ---- هيد الكارت بتدرّج نيلي/بنفسجي (زي نافذة أسباب الرفض) ---- */
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) .badge, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) .text-primary, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) a{ color:#fff !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ color:rgba(255,255,255,.88) !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fas, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.far, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-solid, .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) i.fa-regular{ color:rgba(255,255,255,.8) !important; }
+.jm-ui .DOL tbody > tr.badge-green10 > td:nth-child(1) > .badge > .d-flex:first-child::after{ background:#fff; color:var(--jm-green-d); }
+/* أمر رجع بعد انتهاء "أعد المحاولة": الشريط العلوي سماوي بدل البنفسجي */
+.jm-ui .DOL table.dataTable > tbody > tr.jm-snz-back{ --jm-grad:linear-gradient(135deg,#0891b2,#06b6d4); }
+.jm-ui .DOL table.dataTable > tbody > tr.jm-snz-back::before{ background:linear-gradient(135deg,#0891b2,#22d3ee) !important; }
+@media (min-width: 992px){ .jm-ui .DOL table.dataTable > tbody > tr.jm-snz-back > td:nth-child(1){ background:linear-gradient(135deg,#0891b2,#22d3ee) !important; } }
+@media (max-width: 991.98px){
+  .jm-ui .DOL table.dataTable > tbody > tr::before{ content:""; grid-area:1 / 1 / 2 / 3; background:var(--jm-grad); position:relative; z-index:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1), .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ position:relative; z-index:1; padding-top:12px !important; padding-bottom:10px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3){ padding-top:10px !important; }
+}
+@media (min-width: 992px){
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ background:var(--jm-grad) !important; }
+}
+
+/* ================= كمبيوتر: نفس بطاقة الموبايل (هيد + عميل + تواريخ + أزرار) في شبكة من عمودين ================= */
+@media (min-width: 992px){
+  .jm-ui .DOL .dt-scroll, .jm-ui .DOL .dt-scroll-head, .jm-ui .DOL .dt-scroll-body, .jm-ui .DOL .dt-scroll-headInner{ overflow:visible !important; width:100% !important; height:auto !important; max-height:none !important; }
+  .jm-ui .DOL .dt-scroll-headInner table, .jm-ui .DOL .dt-scroll-body table{ width:100% !important; display:block; }
+  /* لوحة الفلاتر: صف واحد أفقي */
+  .jm-ui .DOL .dt-scroll-head thead{ display:block; background:#fff; border-radius:var(--jm-radius); box-shadow:var(--jm-shadow); padding:8px; margin-bottom:12px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:first-child{ display:none; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2){ display:grid; grid-template-columns:1fr 1fr 2fr 1.4fr; gap:8px; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th{ display:block; width:auto !important; padding:2px !important; }
+  .jm-ui .DOL .dt-scroll-head thead tr:nth-child(2) th:last-child:empty{ display:none; }
+  .jm-ui .DOL .dt-scroll-head .dropdown-container{ min-width:0 !important; width:100%; }
+  .jm-ui .DOL .dt-scroll-body > table > thead{ display:none; }
+  .jm-ui .DOL .dt-scroll-body > table > tbody{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; align-items:start; }
+  /* البطاقة */
+  .jm-ui .DOL table.dataTable > tbody > tr{ display:grid; grid-template-columns:1fr auto; grid-template-areas:"no st" "cl cl" "dt dt" "bt bt"; background:#fff !important; border:1px solid var(--jm-line); border-radius:16px; box-shadow:0 2px 8px rgba(15,23,42,.06); overflow:hidden; margin:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr:hover{ box-shadow:0 6px 18px rgba(79,70,229,.15); }
+  .jm-ui .DOL table.dataTable > tbody > tr::before{ content:""; grid-area:1 / 1 / 2 / 3; background:var(--jm-grad); position:relative; z-index:0; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td{ display:block; border:0 !important; border-radius:0 !important; width:auto !important; background:transparent !important; padding:8px 14px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1), .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ position:relative; z-index:1; padding-top:12px !important; padding-bottom:10px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1){ grid-area:no; background:transparent !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2){ grid-area:st; text-align:left !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3){ grid-area:cl; padding-top:12px !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4){ grid-area:dt; padding-top:0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(5){ grid-area:bt; border-top:1px solid #eef2f7 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(n+6){ display:none; }
+  /* محتوى الخلايا */
+  .jm-ui .DOL td > .badge{ display:block; width:100% !important; }
+  .jm-ui .DOL td > .badge > .d-flex{ margin:2px 0 !important; }
+  .jm-ui .DOL td > .badge hr{ display:none; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex{ justify-content:flex-start !important; margin:0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(n+3){ display:none !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2){ margin:4px 0 0 !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(2) > .badge > .d-flex:nth-of-type(2) .badge{ width:auto !important; border-radius:99px; padding:3px 10px !important; font-size:.8rem !important; font-weight:600; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge{ display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:first-child{ flex:1 0 100%; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(1) > .badge > .d-flex:nth-of-type(n+2) .badge{ padding:0; font-weight:500; font-size:.85rem; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(3) > .badge > .d-flex:first-child{ flex-direction:row !important; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4) > .badge{ display:flex !important; gap:16px; }
+  .jm-ui .DOL table.dataTable > tbody > tr > td:nth-child(4) .badge-light{ border:0 !important; padding:0 !important; font-size:.8rem !important; color:var(--jm-muted); width:auto; }
+  /* الأزرار: صف واحد بعرض البطاقة */
+  .jm-ui .DOL .OLCBtn{ width:100% !important; }
+  .jm-ui .DOL .OLCBtn tbody{ display:flex; flex-wrap:nowrap !important; width:100% !important; gap:8px; }
+  .jm-ui .DOL .OLCBtn td, .jm-ui .DOL .OLCBtn td[colspan]{ flex:1 1 0 !important; min-width:0; }
+}
+@media (min-width: 992px) and (max-width: 1280px){
+  .jm-ui .DOL .dt-scroll-body > table > tbody{ grid-template-columns:1fr; }
+}
+
+/* ===== هيدر الداتا تيبل (عدد المدخلات/بحث/أزرار/عدّاد) كهيدر نيلي بتدرّج زي نافذة أسباب الرفض ===== */
+.jm-ui .DOL .dt-container > .row:has(.dt-length), .jm-ui .DOL .dt-container > .row:has(.dt-search){
+  background:var(--jm-grad); margin:0 !important; padding:12px 14px 4px; border-radius:16px 16px 0 0; position:relative; overflow:hidden; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length)::after{ content:""; position:absolute; inset:auto auto -70px -40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.13); pointer-events:none; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length) .dt-length, .jm-ui .DOL .dt-container > .row:has(.dt-length) .dt-search, .jm-ui .DOL .dt-container > .row:has(.dt-length) label{ color:#fff !important; font-weight:700; position:relative; z-index:1; }
+.jm-ui .DOL .dt-container > .row:has(.dt-length) input, .jm-ui .DOL .dt-container > .row:has(.dt-length) select{ background:#fff !important; color:var(--jm-text); border:0 !important; border-radius:12px !important; }
+.jm-ui .DOL .dt-container > .dt-buttons{ background:var(--jm-grad) !important; margin:0 !important; padding:8px 14px; gap:8px; position:relative; }
+.jm-ui .DOL .dt-container > .dt-buttons .btn, .jm-ui .DOL .dt-container > .dt-buttons .dt-button{ background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; }
+.jm-ui .DOL .dt-container > .dt-buttons .btn.active, .jm-ui .DOL .dt-container > .dt-buttons .btn:active, .jm-ui .DOL .dt-container > .dt-buttons .btn.btn-warning{ background:#fff !important; color:var(--jm-primary) !important; border-color:#fff !important; box-shadow:0 4px 12px rgba(0,0,0,.18) !important; }
+.jm-ui .DOL .dt-container > .dt-info{ background:var(--jm-grad) !important; color:#fff !important; border:0; border-radius:0 0 16px 16px; margin:0 0 12px !important; padding:8px 14px !important; width:100%; display:block; text-align:center; font-weight:700; }
+
+/* ===================== واجهة البحث والفلاتر الجديدة (ordersFilterUI.js) ===================== */
+.jm-ui .DOL.oj-on .dt-scroll-head, .jm-ui .DOL.oj-on .dt-container > .row:has(.dt-search), .jm-ui .DOL.oj-on #searchRow{ display:none !important; }
+.oj-wrap{ margin:0 0 10px; }
+.oj-hd{ background:linear-gradient(135deg,#4f46e5,#7c3aed); border-radius:16px 16px 0 0; padding:14px; display:flex; flex-direction:column; gap:10px; position:relative; overflow:hidden; }
+.oj-hd:after{ content:""; position:absolute; inset:auto auto -70px -40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.13); pointer-events:none; }
+.oj-row{ display:flex; gap:8px; align-items:stretch; position:relative; z-index:1; }
+.oj-search{ flex:1; display:flex; align-items:stretch; background:#fff; border-radius:12px; overflow:hidden; min-width:0; }
+.oj-type{ display:flex; align-items:center; gap:6px; padding:0 12px; background:#eef2ff; color:#3730a3; border:0; border-inline-end:1px solid #c7d2fe; white-space:nowrap; font-weight:700; font-size:14px; cursor:pointer; }
+.oj-type i{ font-size:11px; }
+.oj-q{ flex:1; border:0 !important; padding:11px 10px; min-width:0; outline:0 !important; font:inherit; font-size:14px; background:transparent; box-shadow:none !important; }
+.oj-mag{ align-self:center; padding:0 12px; color:#4f46e5; }
+.oj-len{ background:#fff; border-radius:12px; display:flex; align-items:center; padding:0 6px; }
+.oj-len .dt-length{ margin:0 !important; }
+.oj-len .dt-length label{ font-size:0; margin:0; display:flex; align-items:center; }
+.oj-len .dt-length select{ font-size:14px; font-weight:700; color:#334155; border:0 !important; background:transparent !important; padding:6px 4px; width:auto; }
+.oj-btns{ display:flex; gap:8px; flex-wrap:wrap; position:relative; z-index:1; }
+.oj-btns .dt-buttons{ display:flex; flex-wrap:wrap; gap:8px; margin:0 !important; background:transparent !important; padding:0 !important; }
+.oj-btns .dt-buttons .btn, .oj-btns .dt-buttons .dt-button{ background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; border-radius:99px !important; padding:6px 16px; font-weight:700; margin:0 !important; box-shadow:none !important; }
+.oj-btns .dt-buttons .btn.active, .oj-btns .dt-buttons .btn.btn-warning{ background:#fff !important; color:#4f46e5 !important; border-color:#fff !important; }
+.oj-info{ position:relative; z-index:1; }
+.oj-info .dt-info{ color:#fff !important; background:transparent !important; border:0 !important; padding:0 !important; margin:0 !important; text-align:center; font-weight:700; font-size:13px; width:100%; display:block; }
+.oj-fcard{ background:#eef2ff; border:1px solid #4f46e5; border-top:0; border-radius:0 0 16px 16px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+.oj-flt{ display:flex; justify-content:space-around; padding:4px 6px; }
+.oj-flt button{ background:transparent; border:0; padding:10px 12px; font-weight:700; color:#3730a3; font-size:14px; cursor:pointer; border-bottom:3px solid transparent; }
+.oj-flt button i{ font-size:11px; margin-inline-start:4px; }
+.oj-flt button.on{ border-bottom-color:#7c3aed; color:#4f46e5; }
+.oj-chips{ display:flex; gap:6px; flex-wrap:wrap; padding:10px 12px 12px; margin:0 10px; border-top:1px solid #4f46e5; }
+.oj-chip{ background:#eef2ff; color:#3730a3; border-radius:99px; padding:4px 12px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:4px; }
+.oj-chip i{ font-style:normal; }
+.oj-chip b{ cursor:pointer; padding:0 2px; font-size:15px; line-height:1; }
+/* النوافذ (بنفس لغة نافذة أسباب الرفض) */
+.oj-ov{ position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:flex-end; justify-content:center; z-index:100000; direction:rtl; }
+.oj-sheet{ background:#f1f5f9; width:100%; max-width:560px; border-radius:22px 22px 0 0; overflow:hidden; max-height:88vh; display:flex; flex-direction:column; animation:ojUp .3s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes ojUp{ from{ transform:translateY(60px); opacity:0; } }
+.oj-sh-hd{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; padding:18px; font-weight:800; font-size:19px; }
+.oj-sh-bd{ padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+.oj-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.oj-o{ background:#fff; border:2px solid #e2e8f0; border-radius:14px; padding:12px; text-align:center; font-weight:700; color:#0f172a; cursor:pointer; font:inherit; font-weight:700; }
+.oj-o.on{ border-color:#7c3aed; background:#faf5ff; color:#4f46e5; }
+.oj-ch{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+.oj-ch b{ font-size:12px; color:#64748b; width:100%; }
+.oj-ch span{ border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:99px; padding:8px 14px; font-weight:700; font-size:13px; cursor:pointer; color:#334155; }
+.oj-ch span.on{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; border-color:transparent; }
+.oj-inp{ width:100%; background:#fff; border:2px solid #c7d2fe; border-radius:12px; padding:10px 12px; font:inherit; font-size:14px; outline:0; color:#0f172a; }
+.oj-inp:focus{ border-color:#4f46e5; box-shadow:0 0 0 4px rgba(79,70,229,.15); }
+.oj-inp.oj-bad{ border-color:#e11d48; }
+.oj-lbl{ font-size:12px; color:#64748b; margin-bottom:-6px; }
+.oj-plist{ display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto; }
+.oj-po{ text-align:right; padding:10px 12px; }
+.oj-pick{ background:#eef2ff; color:#3730a3; border-radius:12px; padding:8px 12px; font-weight:700; }
+.oj-empty{ color:#64748b; text-align:center; padding:10px; }
+.oj-ft{ background:#fff; padding:12px 14px; display:flex; gap:10px; box-shadow:0 -6px 20px rgba(15,23,42,.08); }
+.oj-ok{ flex:1; background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border:0; border-radius:14px; padding:13px; font-weight:800; font-size:15px; cursor:pointer; }
+.oj-no{ background:#e2e8f0; color:#475569; border:0; border-radius:14px; padding:13px 18px; font-weight:700; cursor:pointer; }
+@media (min-width:640px){ .oj-ov{ align-items:center; } .oj-sheet{ border-radius:22px; } }
+body.oj-on #fiinfo{ display:none !important; }
+.oj-chip.oj-old{ cursor:default; }
+/* زر الفلتر المفعّل (متوفر بالمخزن): أخضر وعليه علامة صح عشان المستخدم يعرف إن البيانات متفلترة */
+.oj-btns .dt-buttons .btn.oj-flt-on{ background:#fff !important; color:#15803d !important; border-color:#fff !important; box-shadow:0 0 0 3px rgba(22,163,74,.45) !important; }
+.oj-btns .dt-buttons .btn.oj-flt-on::before{ content:"✓ "; font-weight:800; }
+.oj-spin{ display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:ojsp .7s linear infinite; vertical-align:-2px; margin-inline-end:6px; }
+@keyframes ojsp{ to{ transform:rotate(360deg); } }
+/* أي عدّاد نتائج تاني متبقي داخل الداتا تيبل (غير اللي في الهيدر الجديد) يتخفي */
+.jm-ui .DOL.oj-on .dt-container .dt-info{ display:none !important; }
+.oj-hd{ padding-bottom:12px; }
+/* عدّاد النتائج داخل الهيدر: نص أبيض فقط على التدرّج، من غير أي شريط ملوّن (أيًا كان مصدره) */
+#oj-info, #oj-info *{ background:transparent !important; background-image:none !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; color:#fff !important; }
+#oj-info .dt-info{ padding:0 !important; margin:0 !important; text-align:center; font-weight:700; font-size:13px; }
+
+/* ===== معالجة نصوص ملف اللغة (Languages/AR/Datatable.lang.json) في قائمة الأوامر ===== */
+/* العدّاد + "(منتقاة من مجموع …)" في سطر واحد مرتب بدل فقرة منفصلة */
+#oj-info .dt-info, #oj-info .dt-info > div{ line-height:1.5; }
+#oj-info p{ display:inline; margin:0 !important; font-size:12.5px; font-weight:500; opacity:.9; }
+/* "لم يعثر على أية سجلات" / "جارٍ التحميل" / "لا يوجد بيانات": حالة فارغة هادية بدل بطاقة ملوّنة */
+.jm-ui .DOL table.dataTable > tbody > tr:has(> td.dt-empty), .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dataTables_empty){ display:block !important; background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
+.jm-ui .DOL table.dataTable > tbody > tr:has(> td.dt-empty)::before, .jm-ui .DOL table.dataTable > tbody > tr:has(> td.dataTables_empty)::before{ display:none !important; content:none !important; }
+.jm-ui .DOL table.dataTable > tbody > tr > td.dt-empty, .jm-ui .DOL table.dataTable > tbody > tr > td.dataTables_empty{ display:block !important; width:100% !important; grid-area:auto !important; background:#fff !important; border:2px dashed #c7d2fe !important; border-radius:16px !important; color:#64748b !important; text-align:center !important; font-weight:700; padding:28px 14px !important; }
+
+/* عدّاد النتائج في الهيدر: كبسولة شفافة متوسّطة، الرقم واضح والملاحظة أصغر تحته */
+#oj-info{ display:flex; justify-content:center; }
+#oj-info .dt-info{ display:inline-flex !important; flex-direction:column; align-items:center; width:auto !important; max-width:100%; background:rgba(255,255,255,.18) !important; border-radius:14px !important; padding:6px 18px !important; gap:0; }
+#oj-info .dt-info > div{ font-size:14px !important; font-weight:800 !important; width:auto !important; padding:0 !important; }
+#oj-info .dt-info > p{ display:block !important; font-size:12px; font-weight:500; opacity:.85; }
+
+/* ===== العدّاد: ثلاث بلاطات (معروض / الإجمالي / الصفحة) ===== */
+#oj-info{ display:none !important; }
+.oj-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; position:relative; z-index:1; }
+.oj-tile{ background:rgba(255,255,255,.16); border-radius:12px; padding:8px 4px; text-align:center; color:#fff; display:flex; flex-direction:column; gap:0; }
+.oj-tile b{ font-size:20px; font-weight:800; line-height:1.2; direction:ltr; }
+.oj-tile span{ font-size:11.5px; opacity:.85; }
+.oj-tile.flt{ background:#fff; color:#4f46e5; }
+.oj-tile.flt span{ opacity:1; color:#475569; }
+.oj-fcard .oj-chip{ background:#fff; box-shadow:0 0 0 1px #c7d2fe; }
+/* أزرار الداتا تيبل في الهيدر النيلي تحت البلاطات، بنفس الحجم */
+.oj-btns .dt-buttons{ width:100%; flex-wrap:nowrap; gap:8px; }
+.oj-btns .dt-buttons .btn, .oj-btns .dt-buttons .dt-button{ flex:1 1 0; min-width:0; text-align:center; white-space:nowrap; padding:7px 4px !important; font-size:13px !important; }
+.jm-ui .DOL .oj-btns .dt-buttons .btn, .jm-ui .DOL .oj-btns .dt-buttons .dt-button{ background:rgba(255,255,255,.16) !important; color:#fff !important; border:1.5px solid rgba(255,255,255,.45) !important; border-radius:99px !important; box-shadow:none !important; }
+.jm-ui .DOL .oj-btns .dt-buttons .btn.active, .jm-ui .DOL .oj-btns .dt-buttons .btn:active, .jm-ui .DOL .oj-btns .dt-buttons .btn.btn-warning{ background:#fff !important; color:#4f46e5 !important; border-color:#fff !important; }
+.jm-ui .DOL .oj-btns .dt-buttons .btn.oj-flt-on{ background:#fff !important; color:#15803d !important; border-color:#fff !important; box-shadow:0 0 0 3px #86efac !important; }
+/* زر تنفيذ البحث */
+.oj-mag.hide{ display:none; }
+.oj-go{ display:none; align-self:center; margin:0 6px; padding:6px 14px; border:0; border-radius:99px; background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; font-weight:800; font-size:13px; white-space:nowrap; cursor:pointer; }
+.oj-go.show{ display:inline-flex; align-items:center; gap:5px; animation:ojGoIn .25s ease-out, ojGoPulse 1.3s ease-in-out .25s infinite; }
+@keyframes ojGoIn{ from{ transform:scale(.6); opacity:0; } }
+@keyframes ojGoPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(22,163,74,.55); } 50%{ box-shadow:0 0 0 7px rgba(22,163,74,0); } }
+.oj-go{ width:34px; height:34px; padding:0; justify-content:center; }
+/* الفلاتر على سطر واحد */
+.oj-flt{ flex-wrap:nowrap; justify-content:space-between; gap:0; padding:4px 4px; overflow-x:auto; scrollbar-width:none; }
+.oj-flt::-webkit-scrollbar{ display:none; }
+.oj-flt button{ flex:1 1 0; min-width:0; padding:9px 2px; font-size:12px; white-space:nowrap; text-align:center; }
+.oj-flt button i{ font-size:9px; margin-inline-start:2px; }
+/* فواصل طولية خفيفة بين الفلاتر */
+.oj-flt button + button{ border-inline-start:1px solid #c7d2fe; border-radius:0; }
+/* هيدر كارت الأمر: نيلي أفتح من هيدر الداتا تيبل */
+.jm-ui .DOL table.dataTable > tbody > tr::before{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; }
+
+/* ============ شاشة أمر بيع جديد/تعديل: ألوان فقط (نفس التصميم والتخطيط) ============ */
+body.jm-no .content-wrapper{ background:#f1f5f9; }
+body.jm-no .invoice{ background:#fff; border:1px solid #c7d2fe; border-top:4px solid #4f46e5; border-radius:14px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+body.jm-no .invoice h4, body.jm-no #orderHeadr{ color:#3730a3; font-weight:800; }
+body.jm-no .invoice h4 > i{ color:#7c3aed; }
+body.jm-no .invoice .text-primary, body.jm-no .invoice .text-info, body.jm-no #sreachform .text-primary{ color:#4f46e5 !important; }
+body.jm-no .invoice b, body.jm-no .invoice .lead{ color:#3730a3; }
+body.jm-no .invoice .dropdown-divider{ border-top-color:#c7d2fe; }
+body.jm-no .invoice thead.bg-primary, body.jm-no .invoice .bg-primary{ background:linear-gradient(135deg,#4f46e5,#7c3aed) !important; color:#fff; border-color:#4f46e5 !important; }
+body.jm-no .invoice .table-striped tbody tr:nth-of-type(odd){ background:#f5f7ff; }
+body.jm-no .invoice .table-hover tbody tr:hover{ background:#eef2ff; }
+body.jm-no #addPorduct td{ background:#eef2ff; color:#4f46e5; border:1.5px dashed #4f46e5; font-weight:700; }
+body.jm-no #ordertotal, body.jm-no #ordertotal *{ color:#15803d; font-weight:800; }
+body.jm-no .invoice .edit_shipping, body.jm-no .invoice .editcliOrder, body.jm-no .invoice .edit_shippingDate, body.jm-no .invoice .edit_clientComment, body.jm-no .invoice .del_clientComment{ color:#4f46e5; border-color:#c7d2fe; background:#eef2ff; }
+body.jm-no .form-control:focus{ border-color:#4f46e5; box-shadow:0 0 0 .2rem rgba(79,70,229,.2); }
+body.jm-no #sreachform .input-group-lg .form-control{ border-color:#c7d2fe; }
+body.jm-no #btnSearchClient{ background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#15803d; }
+body.jm-no #btnAddClient{ background:#eef2ff; color:#4f46e5; border-color:#c7d2fe; }
+body.jm-no .btn-primary, body.jm-no .badge-primary{ background:linear-gradient(135deg,#4f46e5,#7c3aed); border-color:#4f46e5; color:#fff; }
+body.jm-no .btn-success{ background:linear-gradient(135deg,#16a34a,#15803d); border-color:#15803d; }
+body.jm-no #addClientform .card{ border:1px solid #c7d2fe; border-top:4px solid #4f46e5; border-radius:14px; }
+body.jm-no #addClientform label{ color:#3730a3; font-weight:700; }
+body.jm-no .alertanma{ background:#fffbeb; border:1px solid #fcd34d; color:#92400e; border-radius:10px; }
+body.jm-no #tblClintOrders thead th{ background:#eef2ff; color:#3730a3; border-color:#c7d2fe; }
+body.jm-no .invoice thead.bg-primary th{ background:transparent !important; color:#fff !important; border-color:rgba(255,255,255,.3) !important; }
+
+/* ============ عرض أمر البيع (viewOrderData.js): ألوان فقط ============ */
+.jm-ui .order-header-card0{ border:1px solid #c7d2fe !important; border-radius:14px !important; box-shadow:0 1px 3px rgba(15,23,42,.08) !important; }
+.jm-ui .order-header-card0 > div:first-child{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; }
+.jm-ui .order-header-card0 > div:first-child h4, .jm-ui .order-header-card0 > div:first-child .text-muted{ color:#fff !important; }
+.jm-ui .order-header-card0 > div:first-child .text-muted{ opacity:.88; }
+.jm-ui [style*="#ebf3f2"]{ background-color:#eef2ff !important; }
+.jm-ui .order-header-card0 .text-muted{ color:#64748b; }
+.jm-ui [style*="color:#28a745"]{ color:#15803d !important; }
+.jm-ui .order-header-card0 .bg-light{ background:#fff !important; border:1px solid #c7d2fe; border-inline-start:4px solid #4f46e5; }
+.jm-ui .order-header-card0 .text-primary, .jm-ui .order-header-card0 .phone-link, .jm-ui .order-header-card0 .email-link{ color:#4f46e5 !important; font-weight:700; }
+.jm-ui .products-table-card{ border:1px solid #c7d2fe !important; border-radius:14px !important; background:#fff !important; }
+.jm-ui .products-table-card .card-header{ background:#eef2ff; border-bottom:1px solid #c7d2fe; }
+.jm-ui .products-table-card .card-header h5{ color:#3730a3; font-weight:800; }
+.jm-ui .products-count .badge, .jm-ui .badge.bg-primary{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; }
+.jm-ui .table thead th{ background:#eef2ff; color:#3730a3; border-bottom:2px solid #c7d2fe; }
+.jm-ui .product-number{ background:#4f46e5; }
+.jm-ui .product-row:hover{ background-color:rgba(79,70,229,.05) !important; }
+.jm-ui .return-badge{ background:#eef2ff; color:#3730a3; }
+.jm-ui .progress-bar.success{ background:#16a34a; }
+.jm-ui .products-table-card .card-footer{ background:#f5f7ff; border-top:1px solid #c7d2fe; }
+.jm-ui .card-header[style*="#f8f9fa"]{ background:#eef2ff !important; border-bottom:1px solid #c7d2fe !important; }
+.jm-ui div.bg-primary[style*="#007bff"]{ background:#4f46e5 !important; }
+.jm-ui .text-primary[style*="#007bff"]{ color:#4f46e5 !important; }
+.jm-ui #btnhead .btn-primary{ background:#fff; color:#4f46e5; border:1px solid #c7d2fe; }
+
+/* ============ عرض أمر البيع: التصميم الجديد (كارت موحّد + أزرار متنوعة) ============ */
+.jm-ui .order-header-card0{ border:0 !important; border-radius:18px !important; overflow:hidden; background:#fff; box-shadow:0 1px 3px rgba(15,23,42,.1) !important; }
+.jm-ui .ohc-top{ background:linear-gradient(135deg,#6366f1,#8b5cf6) !important; color:#fff; padding:14px 16px; }
+.jm-ui .ohc-r1{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.jm-ui .ohc-no{ margin:0; font-size:19px; font-weight:800; letter-spacing:.3px; color:#fff !important; word-break:break-all; }
+.jm-ui .ohc-status{ font-size:12px; font-weight:700; padding:5px 12px !important; border-radius:99px !important; box-shadow:0 0 0 2px rgba(255,255,255,.4); white-space:nowrap; }
+.jm-ui .ohc-meta{ margin-top:6px; font-size:13px; opacity:.92; display:flex; flex-wrap:wrap; gap:4px 14px; }
+.jm-ui .ohc-meta i{ opacity:.85; }
+.jm-ui .ohc-tot{ margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.25); display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+.jm-ui .ohc-chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.jm-ui .ohc-chips span{ background:rgba(255,255,255,.18); border-radius:99px; padding:3px 10px; font-size:12px; }
+.jm-ui .ohc-amount{ text-align:left; line-height:1.2; }
+.jm-ui .ohc-amount small{ display:block; opacity:.8; font-size:12px; line-height:1.4; }
+.jm-ui .ohc-amount b{ font-size:28px; font-weight:800; color:#fff; }
+.jm-ui .ohc-body{ padding:12px; background:#fff !important; }
+.jm-ui .ohc-client{ background:#f1f5f9; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.jm-ui .ohc-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.jm-ui .ohc-name{ font-size:16px; font-weight:800; color:#0f172a; }
+.jm-ui .ohc-client .phone-link, .jm-ui .ohc-client a.tel-pick{ display:inline-flex; align-items:center; gap:8px; background:#fff; border-radius:12px; box-shadow:inset 0 0 0 1px #c7d2fe; color:#3730a3 !important; font-weight:800; padding:4px 12px 4px 4px; direction:ltr; }
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ content:"\f095"; font-family:"Font Awesome 6 Free","Font Awesome 5 Free"; font-weight:900; background:#16a34a; color:#fff; width:34px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:13px; }
+.jm-ui .ohc-ln{ display:flex; gap:8px; align-items:flex-start; color:#334155; }
+.jm-ui .ohc-ln i{ color:#6366f1; margin-top:4px; width:16px; text-align:center; flex:none; }
+.jm-ui .ohc-body .comment-section{ border-radius:12px; }
+
+/* ===== الموبايل ===== */
+@media (max-width: 991.98px){
+  .jm-ui .modern-order-container{ padding-bottom:88px; }
+  .jm-ui #btnhead{ display:none !important; }
+  /* المنتجات كروت */
+  .jm-ui .products-table-card .table-responsive{ overflow:visible; }
+  .jm-ui .products-table-card table, .jm-ui .products-table-card tbody{ display:block; width:100%; }
+  .jm-ui .products-table-card thead{ display:none; }
+  .jm-ui .products-table-card tr.product-row{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px 6px; padding:12px 14px 12px 12px; border-bottom:1px solid #eef2ff; position:relative; white-space:normal !important; }
+  .jm-ui .products-table-card tr.product-row::before{ content:""; position:absolute; inset-block:10px; inset-inline-start:0; width:4px; border-radius:4px; background:#4f46e5; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.success){ }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.danger){ background:#fffdf5; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.danger)::before{ background:#d97706; }
+  .jm-ui .products-table-card tr.product-row:has(.stock-badge.success)::before{ background:#16a34a; }
+  .jm-ui .products-table-card tr.product-row > td{ display:block; border:0 !important; padding:0 !important; text-align:start !important; min-width:0; }
+  .jm-ui .products-table-card tr.product-row > td::before{ display:block; font-size:11px; color:#64748b; margin-bottom:1px; font-weight:600; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(1){ grid-column:1 / -1; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(2){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(2)::before{ content:"الكمية"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(3){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(3)::before{ content:"السعر"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(4){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(4)::before{ content:"الخصم"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(5){ grid-column:span 2; font-size:16px; } .jm-ui .products-table-card tr.product-row > td:nth-child(5)::before{ content:"الإجمالي"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(6){ grid-column:span 4; } .jm-ui .products-table-card tr.product-row > td:nth-child(6)::before{ content:"الحالة / المخزون"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(7){ grid-column:span 4; } .jm-ui .products-table-card tr.product-row > td:nth-child(7)::before{ content:"التسليم"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(8){ grid-column:span 2; } .jm-ui .products-table-card tr.product-row > td:nth-child(8)::before{ content:"مرتجع"; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(9){ grid-column:1 / -1; }
+  .jm-ui .products-table-card tr.product-row > td:nth-child(9) .btn{ width:100%; height:auto !important; padding:8px; border-radius:12px; background:#fff1f2; border:0 !important; box-shadow:inset 0 0 0 1px #fda4af; }
+  .jm-ui .products-table-card .card-body{ padding:0; }
+  .jm-ui .products-table-card .card-footer{ display:none; }
+  /* شريط الأزرار السفلي */
+  .jm-ui .control-panel-card{ position:fixed; bottom:0; left:0; right:0; z-index:1040; margin:0; border:0 !important; border-radius:0 !important; background:#fff !important; box-shadow:0 -3px 12px rgba(15,23,42,.15); }
+  .jm-ui .control-panel-card .card-body{ padding:8px 10px; }
+  .jm-ui .control-panel-card .row{ display:flex; flex-wrap:nowrap; margin:0; align-items:center; gap:8px; }
+  .jm-ui .control-panel-card .row > div{ flex:1 1 auto; min-width:0; max-width:none; width:auto; padding:0; margin:0 !important; }
+  .jm-ui .control-panel-card .row > div:last-child{ flex:0 0 auto; }
+  .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:nowrap !important; overflow-x:auto; gap:8px !important; scrollbar-width:none; }
+}
+
+/* ===== أزرار لوحة التحكم (موبايل وديسكتوب) ===== */
+.jm-ui .control-panel-card .btn{ display:inline-flex !important; align-items:center; justify-content:center; gap:6px; height:46px !important; min-width:46px; width:auto !important; padding:0 14px !important; border:0 !important; border-radius:14px !important; font-weight:800; font-size:14px; white-space:nowrap; background:#eef2ff; color:#3730a3 !important; flex:none; }
+.jm-ui .control-panel-card .btn i{ font-size:15px; }
+.jm-ui .control-panel-card .btn .badge:empty{ display:none; }
+.jm-ui .control-panel-card .btn.text-info{ background:#eef2ff; color:#3730a3 !important; }
+.jm-ui .control-panel-card .btn.text-warning{ background:#fffbeb; color:#92400e !important; }
+.jm-ui .control-panel-card .btn.text-success{ background:#f0fdf4; color:#15803d !important; }
+.jm-ui .control-panel-card .btn.text-primary{ background:#eef2ff; color:#4f46e5 !important; }
+.jm-ui .control-panel-card .btn.text-danger{ background:#fff1f2; color:#be123c !important; box-shadow:inset 0 0 0 1.5px #fda4af; font-size:0 !important; padding:0 !important; width:46px !important; }
+.jm-ui .control-panel-card .btn.text-danger i{ font-size:16px; }
+.jm-ui .control-panel-card #btnOedit{ background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff !important; box-shadow:0 4px 10px rgba(79,70,229,.35); }
+.jm-ui .control-panel-card .btn.disble{ opacity:.45; }
+.jm-ui .control-panel-card .btn-back{ background:#eef2ff; color:#4f46e5 !important; font-size:0 !important; padding:0 !important; width:46px !important; }
+.jm-ui .control-panel-card .btn-back i{ font-size:16px; margin:0 !important; }
+.jm-ui .products-table-card td.text-primary, .jm-ui .products-table-card td .text-primary{ color:#4f46e5 !important; }
+.jm-ui .products-table-card .image-placeholder{ background:#eef2ff; color:#6366f1; }
+.jm-ui .products-table-card .quantity-badge{ background:#eef2ff; color:#3730a3; }
+/* الحاوية نفسها فيها كلاس btn: لا تأخذ نمط الأزرار */
+.jm-ui .control-panel-card div.btn{ background:none !important; padding:0 !important; height:auto !important; box-shadow:none !important; min-width:0; width:auto !important; border-radius:0 !important; font-size:inherit; display:block !important; }
+/* الملخص المالي أكثر ضغطًا */
+.jm-ui .order-summary-card{ border:1px solid #c7d2fe !important; border-radius:14px !important; background:#fff !important; overflow:hidden; }
+.jm-ui .order-summary-card .card-header{ background:#eef2ff; border-bottom:1px solid #c7d2fe; }
+.jm-ui .order-summary-card .card-header h5{ color:#3730a3; font-weight:800; font-size:1.05rem; }
+.jm-ui .order-summary-card .card-body{ padding:6px 14px 12px; }
+.jm-ui .summary-list{ margin-bottom:6px; }
+.jm-ui .summary-item{ padding:8px 0; border-bottom-color:#e0e7ff; }
+.jm-ui .summary-divider{ border-bottom:1.5px solid #4f46e5; margin:4px 0; }
+.jm-ui .summary-total{ padding:8px 0; }
+.jm-ui .total-label{ font-size:1.05rem; font-weight:800; color:#3730a3; }
+.jm-ui .summary-total .total-amount{ font-size:1.6rem; color:#15803d; }
+.jm-ui .payment-info{ padding-top:8px; margin-top:0 !important; border-top-color:#e0e7ff; }
+.jm-ui .order-summary-card, .jm-ui .products-table-card{ margin-bottom:12px; }
+.jm-ui .control-panel-card .btn-back{ margin:0 !important; align-self:center; position:static; }
+.jm-ui .control-panel-card .row > div .btn-back{ vertical-align:middle; }
+.jm-ui .products-table-card .btn-primary{ background:#4f46e5; border-color:#4f46e5; }
+.jm-ui .products-table-card .btn-outline-primary{ color:#4f46e5; border-color:#4f46e5; }
+
+/* ===== مطابقة التصور المعتمد (proto_m2) ===== */
+.jm-ui .prm, .jm-ui .prm-line, .jm-ui .os-stepper, .jm-ui .os-fold-hd{ display:none; }
+/* شارة الحالة: داكنة شفافة + نقطة بلون الحالة */
+.jm-ui .ohc-status{ background:rgba(15,23,42,.38) !important; color:#fff !important; box-shadow:none !important; }
+.jm-ui .ohc-status .fa-circle{ color:#fff; }
+.jm-ui .ohc-status.bg-success .fa-circle{ color:#4ade80; } .jm-ui .ohc-status.bg-danger .fa-circle{ color:#f87171; }
+.jm-ui .ohc-status.bg-warning .fa-circle{ color:#fbbf24; } .jm-ui .ohc-status.bg-info .fa-circle{ color:#22d3ee; }
+.jm-ui .ohc-status.bg-primary .fa-circle{ color:#93c5fd; }
+/* الهاتف: بطاقة فيها زر الاتصال ملتصق */
+.jm-ui .ohc-client .phone-link, .jm-ui .ohc-client a.tel-pick{ padding:0 12px 0 0; gap:0; overflow:hidden; border-radius:12px; }
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ width:42px; height:38px; border-radius:0; margin-inline-end:10px; order:2; }
+/* الملاحظة: صندوق أصفر هادئ بدون عنوان */
+.jm-ui .ohc-body .comment-section{ background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:10px 12px; display:flex; gap:8px; align-items:flex-start; color:#92400e; }
+.jm-ui .ohc-body .comment-header{ margin:0; padding:0; color:#92400e; font-size:0; }
+.jm-ui .ohc-body .comment-header i{ font-size:15px; margin:3px 0 0 0 !important; }
+.jm-ui .ohc-body .comment-text{ color:#92400e; padding:0; margin:0; background:none; }
+
+@media (max-width: 991.98px){
+  /* المنتجات: صف مضغوط + زر المزيد */
+  .jm-ui .modern-order-container .products-table-card tr.product-row{ grid-template-columns:repeat(12,1fr); gap:8px 6px; padding:12px 54px 12px 12px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(1){ grid-column:1 / span 8; grid-row:1 / span 2; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5){ grid-column:9 / span 4; grid-row:1; text-align:end !important; font-size:15px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5)::before{ content:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6){ grid-column:9 / span 4; grid-row:2; text-align:end !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6)::before{ content:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(2),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(3),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(4),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(7),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(8),
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(9){ display:none !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(2), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(3), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(4), .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(8){ display:block !important; grid-column:span 4; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(7){ display:block !important; grid-column:span 8; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row.open > td:nth-child(9){ display:block !important; grid-column:1 / -1; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) > td:nth-child(6) small.stock-badge.product-options{ display:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) .product-details small.d-block{ display:none; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(6) .product-options{ margin:0 !important; }
+  .jm-ui .prm{ display:grid; place-items:center; position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); width:34px; height:34px; border:0; border-radius:10px; background:#f1f5f9; color:#64748b; }
+  .jm-ui .products-table-card tr.product-row.open .prm{ background:#eef2ff; color:#4f46e5; }
+  .jm-ui .prm-line{ display:block; color:#64748b; font-size:12px; margin-top:2px; }
+  .jm-ui .products-table-card .product-image{ width:42px; height:42px; flex:none; }
+  .jm-ui .products-table-card .product-image img, .jm-ui .products-table-card .image-placeholder{ width:42px; height:42px; border-radius:12px; }
+  /* الملخص ملتصق بكارت المنتجات */
+  .jm-ui .modern-order-container .products-table-card{ margin-bottom:0; border-bottom:0 !important; border-radius:14px 14px 0 0 !important; }
+  .jm-ui .modern-order-container .order-summary-card{ margin-top:0; border-top:0 !important; border-radius:0 0 14px 14px !important; margin-bottom:12px; }
+  .jm-ui .order-summary-card .card-header, .jm-ui .order-summary-card .payment-info, .jm-ui .order-summary-card .summary-list .summary-item:nth-child(n+3), .jm-ui .order-summary-card .summary-divider{ display:none; }
+  .jm-ui .order-summary-card .summary-list{ margin:0; }
+  .jm-ui .order-summary-card .summary-item:last-child{ border-bottom:0; }
+  .jm-ui .order-summary-card .summary-total{ border-top:1.5px solid #4f46e5; margin-top:2px; }
+  .jm-ui .order-summary-card .total-label{ font-size:1rem; }
+  .jm-ui .order-summary-card .total-amount{ font-size:1.25rem; }
+  /* المسار + الطيّ */
+  .jm-ui .sidebar-sticky{ background:#fff; border:1px solid #c7d2fe; border-radius:14px; overflow:hidden; position:static; }
+  .jm-ui .os-stepper{ display:block; padding:12px 14px; }
+  .jm-ui .os-hd{ font-weight:800; color:#3730a3; margin-bottom:10px; } .jm-ui .os-hd small{ font-weight:600; color:#b91c1c; }
+  .jm-ui .os-dots{ display:flex; align-items:center; }
+  .jm-ui .os-d{ width:16px; height:16px; border-radius:50%; background:#c7d2fe; flex:none; }
+  .jm-ui .os-d.done{ background:#4f46e5; } .jm-ui .os-d.on{ background:#4f46e5; box-shadow:0 0 0 4px #e0e7ff; }
+  .jm-ui .os-l{ flex:1; height:3px; background:#c7d2fe; } .jm-ui .os-l.done{ background:#4f46e5; }
+  .jm-ui .os-lbls{ display:flex; justify-content:space-between; margin-top:6px; color:#64748b; font-size:12px; } .jm-ui .os-lbls .on{ color:#3730a3; font-weight:800; }
+  .jm-ui .os-fold{ border-top:1px solid #eef2ff; }
+  .jm-ui .os-fold-hd{ display:flex; justify-content:space-between; align-items:center; padding:10px 14px; color:#3730a3; font-weight:800; cursor:pointer; }
+  .jm-ui .os-fold-hd i:first-child{ margin-inline-end:8px; color:#6366f1; }
+  .jm-ui .os-chev{ width:34px; height:34px; border-radius:10px; background:#f1f5f9; color:#64748b; display:grid; place-items:center; }
+  .jm-ui .os-fold.open .os-chev{ background:#eef2ff; color:#4f46e5; } .jm-ui .os-fold.open .os-chev i{ transform:rotate(180deg); }
+  .jm-ui .os-fold-bd{ display:none; padding:0 8px 10px; } .jm-ui .os-fold.open .os-fold-bd{ display:block; }
+  .jm-ui .os-fold-bd .status-timeline-card{ height:auto !important; max-height:70vh; }
+  /* زر التحويل: أيقونة داخل مربع ملوّن */
+  .jm-ui .control-panel-card .btn.text-warning{ padding-inline-start:6px !important; }
+  .jm-ui .control-panel-card .btn.text-warning i{ width:32px; height:32px; border-radius:10px; background:#fde68a; display:grid; place-items:center; font-size:13px; }
+}
+@media (min-width: 992px){ .jm-ui .os-fold-bd{ display:block !important; } }
+@media (max-width: 991.98px){
+  .jm-ui .modern-order-container .products-table-card tr.product-row{ padding:12px 12px 12px 54px; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row:not(.open) .product-details small.d-block{ display:none !important; }
+  .jm-ui .modern-order-container .products-table-card tr.product-row > td:nth-child(5){ font-weight:800; }
+}
+.jm-ui .ohc-client .phone-link::before, .jm-ui .ohc-client a.tel-pick::before{ margin-inline-end:0; margin-inline-start:10px; }
+
+/* ===== وضوح أزرار لوحة التحكم: ألوان أقوى + حدود ===== */
+.jm-ui .control-panel-card{ background:#f8fafc !important; border-top:1px solid #c7d2fe !important; }
+.jm-ui .control-panel-card button.btn{ border:1.5px solid #a5b4fc !important; background:#e0e7ff !important; color:#312e81 !important; box-shadow:none; }
+.jm-ui .control-panel-card button.btn.text-info, .jm-ui .control-panel-card button.btn.text-primary{ background:#e0e7ff !important; color:#312e81 !important; border-color:#a5b4fc !important; }
+.jm-ui .control-panel-card button.btn.text-warning{ background:#fef3c7 !important; color:#78350f !important; border-color:#f59e0b !important; }
+.jm-ui .control-panel-card button.btn.text-warning i{ background:#f59e0b !important; color:#fff !important; }
+.jm-ui .control-panel-card button.btn.text-success{ background:#dcfce7 !important; color:#14532d !important; border-color:#4ade80 !important; }
+.jm-ui .control-panel-card button.btn.text-danger{ background:#ffe4e6 !important; color:#9f1239 !important; border-color:#fb7185 !important; box-shadow:none !important; }
+.jm-ui .control-panel-card button.btn.btn-back{ background:#e0e7ff !important; color:#3730a3 !important; border-color:#a5b4fc !important; }
+.jm-ui .control-panel-card button#btnOedit{ background:linear-gradient(135deg,#4f46e5,#7c3aed) !important; color:#fff !important; border-color:#4338ca !important; box-shadow:0 4px 10px rgba(79,70,229,.4) !important; }
+.jm-ui .control-panel-card button.btn i{ font-size:16px; }
+.jm-ui .control-panel-card button.btn.disble{ opacity:.5; }
+@media (max-width: 991.98px){
+  .jm-ui .control-panel-card .row > div:first-child > div{ flex-wrap:wrap !important; overflow:visible !important; gap:6px !important; }
+  .jm-ui .control-panel-card .row{ align-items:flex-end; }
+  .jm-ui .control-panel-card button.btn:not(.text-danger):not(.btn-back){ flex:1 1 auto; }
+  .jm-ui .modern-order-container{ padding-bottom:130px; }
+}
+/* شريط الأزرار السفلي تحت القائمة الجانبية (1038) وطبقة تعتيمها (1037) */
+@media (max-width: 991.98px){ .jm-ui .control-panel-card{ z-index:1035 !important; } } /* فوق الفوتر الثابت (1032) وتحت القائمة (1037/1038) */
+.jm-ui .os-lbls span{ flex:1; text-align:center; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+.jm-ui .os-lbls span b{ font-weight:inherit; }
+.jm-ui .os-lbls span em{ font-style:normal; font-size:10px; font-weight:500; color:#94a3b8; line-height:1.25; direction:ltr; white-space:normal; word-break:break-word; }
+.jm-ui .os-lbls span.done em,.jm-ui .os-lbls span.on em{ color:#475569; }
+.jm-ui .os-d.bad{ background:#dc2626; } .jm-ui .os-d.on.bad{ box-shadow:0 0 0 4px #fee2e2; } .jm-ui .os-l.bad{ background:#dc2626; }
+.jm-ui .os-lbls span.bad b{ color:#b91c1c; }
+.jm-ui .os-lbls span em{ white-space:nowrap; unicode-bidi:isolate; font-size:9.5px; }
+.jm-ui .os-lbls span em i{ display:block; font-style:normal; }
+
+/* شريط كروت أقسام المراجعة والتأكيد */
+.jm-exs{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
+.jm-ex{ flex:0 0 auto; display:flex; align-items:center; gap:7px; min-width:110px; padding:9px 14px; border-radius:14px; color:#fff !important; font-weight:700; font-size:13px; text-decoration:none !important; box-shadow:0 2px 6px rgba(15,23,42,.12); opacity:.8; }
+.jm-ex.on{ opacity:1; outline:3px solid #4f46e5; outline-offset:2px; }
+.jm-ex.g1{ background:linear-gradient(135deg,#4f46e5,#7c3aed); } .jm-ex.g2{ background:#f59e0b; } .jm-ex.g3{ background:#64748b; }
+.jm-ex.g4{ background:#1e293b; } .jm-ex.g5{ background:#dc2626; } .jm-ex.g6{ background:#16a34a; }
+@media (min-width:992px){ .jm-exs{ flex-wrap:wrap; overflow:visible; } }
+
+.jm-ex .jm-exn{ background:rgba(255,255,255,.25); border-radius:99px; padding:1px 8px; font-size:12px; min-width:22px; text-align:center; }
+.jm-ex .jm-exn:empty{ display:none; }
+
+.jm-exs{ scrollbar-width:thin; scrollbar-color:#c7d2fe transparent; }
+.jm-exs::-webkit-scrollbar{ height:6px; } .jm-exs::-webkit-scrollbar-thumb{ background:#c7d2fe; border-radius:6px; }
+.jm-exs.drag{ cursor:grabbing; user-select:none; } .jm-exs.drag .jm-ex{ pointer-events:none; }
+@media (hover:hover) and (pointer:fine){ .jm-exs{ cursor:grab; } }

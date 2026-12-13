@@ -81,6 +81,8 @@ function backToTiles() {
 }
 
 function showForm(formType) {
+    // القوائم تعتمد على الأرصدة الحالية: لا نستخدم نتائج بحث قديمة
+    Object.keys(searchCache).forEach(k => { searchCache[k] = {}; });
     $('#metro-container').hide();
     $('.form-container').removeClass('active').hide();
     $('#form-' + formType).addClass('active').show();
@@ -191,13 +193,16 @@ async function loadPartnerBalance(partnerId, type, targetId, amountFieldId = nul
     showBalanceLoading(targetId);
     
     const cacheKey = `${type}_${partnerId}`;
+    // الرصيد يتغير من شاشات أخرى (أوامر شراء/مرتجعات): لا نعتمد على نسخة قديمة محفوظة في الصفحة
+    delete balanceCache[cacheKey];
     let balance = balanceCache[cacheKey];
     
     if (balance === undefined) {
         const data = await request(API, {
             CONTROL: 'GetPartnersBalance',
             pid: partnerId,
-            pt: type
+            pt: type,
+            _t: Date.now()
         });
         if (data && data[0]) {
             balance = parseFloat(data[0].total_balance) || 0;
@@ -404,142 +409,140 @@ function autoDistributeSupplierPayment(amount) {
 
 }
 /*==================================================
-= CUSTOMER RETURN (اختيار وصرف عدة أوامر)
+= SUPPLIER PURCHASE ORDERS (صرف للمورد)
 ==================================================*/
-function formatReturnQuantity(value) {
-    return (parseFloat(value) || 0).toFixed(2);
+let payMax = 0;   // ما تدين به الشركة للمورد (الحد الأقصى للصرف)
+
+async function loadPayOrders(supplierId) {
+    const tb = $('#payOrdersTable tbody');
+    $('#payCheckAll').prop('checked', false);
+    if (!supplierId) { tb.html('<tr><td colspan="8" class="text-center text-muted">اختر المورد</td></tr>'); return; }
+    tb.html('<tr><td colspan="8" class="text-center"><i class="fas fa-spinner fa-spin"></i></td></tr>');
+    const res = await request(API, { CONTROL: 'GetSupplierOrderList', supplierId }, 'POST');
+    const rows = (res && res.data) ? res.data : [];
+    if (!rows.length) { tb.html('<tr><td colspan="8" class="text-center text-muted">لا توجد أوامر شراء غير مسددة (قد يكون المستحق رصيد أول مدة)</td></tr>'); return; }
+    tb.html(rows.map(r => `<tr>
+        <td><input type="checkbox" class="pay-check"></td>
+        <td>${r.ORDER_ID}</td><td>${r.CREATE_AT}</td>
+        <td>${formatMoney(r.TOTAL_PRICE)}</td><td>${formatMoney(r.RETURN_TOTAL)}</td><td>${formatMoney(r.TOTAL_PAYMENTS)}</td>
+        <td><span class="text-danger">${formatMoney(r.REMAIN)}</span></td>
+        <td><input type="number" class="form-control pay-input" style="width:140px" data-order="${r.ORDER_ID}" data-remain="${r.REMAIN}" value="0" min="0" max="${r.REMAIN}" step="0.01"></td>
+    </tr>`).join(''));
 }
 
-function updateCustomerReturnTotal() {
+function syncPayTotal() {
     let total = 0;
-    $('#clientReturnOrdersTable .customer-return-order-check:checked').each(function() {
-        total += parseFloat($(this).data('amount')) || 0;
-    });
-    $('#return-amount').text(formatMoney(total));
+    $('#payOrdersTable .pay-input').each(function() { total += parseFloat($(this).val()) || 0; });
+    const amountInput = $('#amount-morad');
+    if (!amountInput.is(':focus')) amountInput.val(total ? total.toFixed(2) : 0);
 }
 
-function renderCustomerReturnOrders(orders) {
-    const tbody = $('#clientReturnOrdersTable tbody').empty();
-
-    if (!Array.isArray(orders) || !orders.length) {
-        tbody.append($('<tr>').append(
-            $('<td>', { colspan: 12, class: 'text-muted' }).text('لا توجد أوامر بيع لها مستحقات مرتجعات غير مصروفة')
-        ));
-        updateCustomerReturnTotal();
-        return;
+function distributePay(amount) {
+    if (amount > payMax) {
+        showAlert('warning', 'تنبيه', `المبلغ يتجاوز إجمالي المستحق للمورد (${formatMoney(payMax)})`);
+        amount = payMax;
+        $('#amount-morad').val(amount);
     }
-
-    orders.forEach(function(order) {
-        const amount = parseFloat(order.payable_balance) || 0;
-        const isPaid = Number(order.payment_status) === 1;
-        const checkbox = $('<input>', {
-            type: 'checkbox',
-            class: 'customer-return-order-check',
-            disabled: !isPaid,
-            title: isPaid ? 'الأمر مسدد ويمكن صرف مستحق المرتجع' : 'لا يمكن صرف مستحق المرتجع قبل سداد أمر البيع',
-            css: {
-                display: 'inline-block',
-                float: 'none',
-                margin: '0',
-                position: 'static'
-            },
-            'aria-label': 'تحديد أمر البيع ' + (order.order_number || order.id)
-        }).val(order.id).data('amount', amount);
-
-        const row = $('<tr>');
-        const values = [
-            order.order_number || order.id,
-            order.client_name || '',
-            formatReturnQuantity(order.required_qty),
-            formatMoney(order.order_total),
-            formatReturnQuantity(order.delivered_qty),
-            formatMoney(order.delivered_total),
-            formatReturnQuantity(order.returned_qty),
-            formatMoney(order.returned_total),
-            Number(order.payment_status) === 1 ? 'مسدد' : 'غير مسدد',
-            formatMoney(order.paid_amount),
-            formatMoney(amount)
-        ];
-
-        values.forEach(function(value) {
-            row.append($('<td>').text(value));
-        });
-        row.append($('<td>').append(checkbox));
-        tbody.append(row);
+    let left = Math.round(amount * 100) / 100;
+    $('#payOrdersTable .pay-input').each(function() {
+        const remain = parseFloat($(this).data('remain')) || 0;
+        const take = Math.max(0, Math.min(left, remain));
+        $(this).val(take);
+        $(this).closest('tr').find('.pay-check').prop('checked', take > 0);
+        left = Math.round((left - take) * 100) / 100;
     });
-
-    updateCustomerReturnTotal();
 }
 
-async function loadCustomerReturnOrders(clientId) {
-    const tbody = $('#clientReturnOrdersTable tbody');
-    $('#return-amount').text('0.00');
-
-    if (!clientId) {
-        tbody.html('<tr><td colspan="12" class="text-muted">اختر العميل لعرض أوامر البيع المستحقة</td></tr>');
-        return;
-    }
-
-    tbody.html('<tr><td colspan="12"><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل أوامر البيع...</td></tr>');
-    const data = await request(API, {
-        CONTROL: 'GetClientRetrnOrder',
-        cid: clientId
-    });
-
-    if (data) renderCustomerReturnOrders(data);
-    else tbody.html('<tr><td colspan="12" class="text-danger">تعذر تحميل أوامر البيع</td></tr>');
-}
-
+/*==================================================
+= CUSTOMER RETURN (مع جلب الرصيد)
+==================================================*/
 function initCustomerReturnSection() {
-    initPartnerSelect2('#select-client', 'GetClientData_in', 'اختر العميل');
+    let clientSelect = $('#select-client');
+    initPartnerSelect2('#select-client', 'GetClientReturnDueData', 'اختر عميلاً له مرتجعات مستحقة');
 
-    $('#select-client').off('change.customerReturn').on('change.customerReturn', function() {
-        loadCustomerReturnOrders($(this).val());
+    clientSelect.off('change').on('change', function() {
+        loadReturnOrders($(this).val());
     });
 
-    $('#clientReturnOrdersTable').off('change.customerReturn', '.customer-return-order-check')
-        .on('change.customerReturn', '.customer-return-order-check', updateCustomerReturnTotal);
+    // تحديد يدوي
+    $(document).on('change', '.return-check', function() { syncReturnTotal(); });
+    $('#returnCheckAll').on('change', function() {
+        $('#returnOrdersTable .return-check').prop('checked', $(this).is(':checked'));
+        syncReturnTotal();
+    });
+    // كتابة مبلغ => تحديد الأوامر الأقدم فالأحدث التي يغطيها المبلغ بالكامل
+    $('#amount-return').on('input', function() {
+        const amount = parseFloat($(this).val()) || 0;
+        let left = Math.round(amount * 100) / 100;
+        $('#returnOrdersTable .return-check').each(function() {
+            const v = parseFloat($(this).data('amount')) || 0;
+            const ok = v > 0 && v <= left + 0.005;
+            $(this).prop('checked', ok);
+            if (ok) left = Math.round((left - v) * 100) / 100;
+        });
+        let total = 0;
+        $('#returnOrdersTable .return-check:checked').each(function() { total += parseFloat($(this).data('amount')) || 0; });
+        $('#return-amount').text(formatMoney(total));
+        if (amount > 0 && left > 0.004) {
+            showAlert('warning', 'تنبيه', `المتبقي ${formatMoney(left)} لا يكفي لصرف أمر مرتجع كامل (كل أمر يُصرف كاملًا)`);
+        }
+    });
+}
+
+async function loadReturnOrders(clientId) {
+    const tb = $('#returnOrdersTable tbody');
+    $('#returnCheckAll').prop('checked', false);
+    $('#amount-return').val('');
+    $('#return-amount').text('0.00');
+    $('#return-due-total').text('0.00');
+    if (!clientId) { tb.html('<tr><td colspan="4" class="text-center text-muted">اختر العميل</td></tr>'); return; }
+    tb.html('<tr><td colspan="4" class="text-center"><i class="fas fa-spinner fa-spin"></i></td></tr>');
+    const res = await request(API, { CONTROL: 'GetClientReturnOrdersDue', cid: clientId, _t: Date.now() });
+    const rows = (res && res.data) ? res.data : [];
+    if (!rows.length) { tb.html('<tr><td colspan="4" class="text-center text-muted">لا توجد مرتجعات مستحقة الصرف لهذا العميل</td></tr>'); return; }
+    let due = 0;
+    tb.html(rows.map(r => { due += parseFloat(r.amount) || 0; return `<tr>
+        <td><input type="checkbox" class="return-check" data-order="${r.id}" data-amount="${r.amount}"></td>
+        <td>${r.name || r.id}</td><td>${r.last_update || ''}</td><td>${formatMoney(r.amount)}</td></tr>`; }).join(''));
+    $('#return-due-total').text(formatMoney(due));
+}
+
+function syncReturnTotal() {
+    let total = 0;
+    $('#returnOrdersTable .return-check:checked').each(function() { total += parseFloat($(this).data('amount')) || 0; });
+    $('#return-amount').text(formatMoney(total));
+    $('#amount-return').val(total ? total.toFixed(2) : '');
 }
 
 /*==================================================
 =            SAVE CUSTOMER RETURN
 ==================================================*/
 async function saveFinancialReturn() {
-    const clientId = $('#select-client').val();
-    const orderIds = $('#clientReturnOrdersTable .customer-return-order-check:checked')
-        .map(function() { return String($(this).val()); }).get();
-
-    if (!clientId) {
-        showAlert('warning', 'تنبيه', 'اختر العميل أولاً');
+    const ids = $('#returnOrdersTable .return-check:checked').map(function() { return $(this).data('order'); }).get();
+    if (!ids.length) {
+        showAlert('warning', 'نأسف', 'لم تقم بإختيار أمر مرتجع أولاً');
         return;
     }
-    if (!orderIds.length) {
-        showAlert('warning', 'تنبيه', 'حدد أمر بيع واحداً على الأقل للصرف');
-        return;
-    }
-
-    showLoading('جارى صرف مستحقات الأوامر المحددة...');
+    showLoading('جارى الحفظ...');
+    let done = 0, failMsg = null;
     try {
-        const data = await request(API_FINANCE, {
-            CONTROL: 'PaymentOfCustomerDues',
-            client_id: clientId,
-            order_ids: JSON.stringify(orderIds)
-        }, 'POST');
-
-        if (!data) return;
-
-        if (data[0] === 'success') {
-            $('#select-client').val(null).trigger('change');
-            $('#clientReturnOrdersTable tbody').html('<tr><td colspan="12" class="text-muted">اختر العميل لعرض أوامر البيع المستحقة</td></tr>');
-            $('#return-amount').text('0.00');
+        for (const oid of ids) {
+            const data = await request(API_FINANCE, { CONTROL: 'PaymentOfCustomerDues', oid }, 'POST');
+            if (data && data[0] === 'success') { done++; continue; }
+            failMsg = (data && data[2]) ? `أمر رقم ${oid}: ${data[2]}` : `تعذر صرف الأمر رقم ${oid}`;
+            break;
         }
-
-        showAlert(data[0], data[1], data[2]);
     } catch (err) {
-        showAlert('error', 'خطأ', err.message);
+        failMsg = err.message;
     } finally {
         hideLoading();
     }
+    if (failMsg) {
+        showAlert('error', 'تم صرف ' + done + ' من ' + ids.length, failMsg);
+    } else {
+        showAlert('success', 'ناجح', `تم صرف ${done} أمر مرتجع للعميل`);
+    }
+    await loadReturnOrders($('#select-client').val());
 }
 
 /*==================================================
@@ -568,7 +571,7 @@ async function saveSupplierPayment(){
 
     let index = 0;
 
-	$('#supplierOrdersTable .payment-input').each(function(){
+	$('#payOrdersTable .pay-input').each(function(){
 	
 	    let orderId = $(this).data('order');
 	
@@ -855,8 +858,8 @@ $(function() {
     initBackButton();
 
     // تهيئة المندوب والمسوق والمورد
-    initPartnerSelect2('#select-mandob', 'GetDeliveryData', 'اختر المندوب');
-    initPartnerSelect2('#select-masouq', 'GetMasouqData', 'اختر المسوق');
+    initPartnerSelect2('#select-mandob', 'GetDeliveryDueData', 'اختر مندوباً له مستحقات');
+    initPartnerSelect2('#select-masouq', 'GetMasouqDueData', 'اختر مسوقاً له مستحقات');
     initPartnerSelect2('#select-morad', 'GetMoradData', 'اختر المورد');
 	
     // أحداث تحميل الرصيد مع مؤشر التحميل
@@ -871,54 +874,49 @@ $(function() {
         $('.payment-input').val(0).change();
         $('#amount-morad').val(0).change();
         await loadPartnerBalance(sid, 'SUPPLIER', '#total-morad', '#total-morad');
-        sidnaw = !sid ? -1 : sid;
-        loadSupplierOrders(sidnaw);
+        payMax = sid ? Math.max(0, parseFloat(balanceCache['SUPPLIER_' + sid]) || 0) : 0;
+        loadPayOrders(sid);
     });
 
-    // أحداث جدول المورد والتوزيع
-    $(document).on('input', '.payment-input', function() {
+    // أحداث جدول أوامر الشراء (توزيع تلقائي من الأقدم للأحدث أو تحديد يدوي)
+    $(document).on('input', '.pay-input', function() {
         let remain = parseFloat($(this).data('remain')) || 0;
         let val = parseFloat($(this).val()) || 0;
         if (val > remain) val = remain;
+        if (val < 0) val = 0;
         $(this).val(val);
-        $(this).closest('tr').find('.order-check').prop('checked', val > 0);
-        calculateSupplierTotal();
+        $(this).closest('tr').find('.pay-check').prop('checked', val > 0);
+        syncPayTotal();
     });
-    $(document).on('change', '.order-check', function() {
-        const row = $(this).closest('tr');
-        const input = row.find('.payment-input');
-        const remain = parseFloat(input.data('remain')) || 0;
-        input.val($(this).is(':checked') ? remain : 0);
-        calculateSupplierTotal();
+    $(document).on('change', '.pay-check', function() {
+        const input = $(this).closest('tr').find('.pay-input');
+        input.val($(this).is(':checked') ? (parseFloat(input.data('remain')) || 0) : 0);
+        syncPayTotal();
     });
-    // بدلاً من الربط بـ 'input' فقط، نستخدم معالجة محسنة
-	$('#amount-morad').on('input', function() {
-	    let rawValue = $(this).val();
-	    // السماح فقط بالأرقام والنقطة أو الفاصلة
-	    rawValue = rawValue.replace(/[^0-9.,]/g, '');
-	    // استبدال الفاصلة بنقطة
-	    rawValue = rawValue.replace(',', '.');
-	    // منع أكثر من نقطة
-	    let parts = rawValue.split('.');
-	    if (parts.length > 2) {
-	        rawValue = parts[0] + '.' + parts.slice(1).join('');
-	    }
-	    $(this).val(rawValue);
-	    
-	    // تحويل إلى رقم وتوزيع
-	    let numeric = parseFloat(rawValue);
-	    if (!isNaN(numeric)) {
-	        autoDistributeSupplierPayment(numeric);
-	    } else if (rawValue === '') {
-	        autoDistributeSupplierPayment(0);
-	    }
-	});
+    $('#payCheckAll').on('change', function() {
+        const on = $(this).is(':checked');
+        $('#payOrdersTable .pay-check').prop('checked', on).each(function() {
+            const input = $(this).closest('tr').find('.pay-input');
+            input.val(on ? (parseFloat(input.data('remain')) || 0) : 0);
+        });
+        syncPayTotal();
+    });
+    // كتابة مبلغ => يوزَّع تلقائيًا من الأقدم للأحدث
+    $('#amount-morad').on('input', function() {
+        let raw = $(this).val().replace(/[^0-9.,]/g, '').replace(',', '.');
+        const parts = raw.split('.');
+        if (parts.length > 2) raw = parts[0] + '.' + parts.slice(1).join('');
+        $(this).val(raw);
+        distributePay(parseFloat(raw) || 0);
+    });
 
     // قسم العميل والمرتجعات
     initCustomerReturnSection();
 
     // أزرار الحفظ
-    $('#saveFinancialReturn').on('click', saveFinancialReturn);
+    $('#saveFinancialReturn').on('click', function() {
+        saveFinancialReturn();
+    });
 
     // أزرار إظهار النماذج
     $('#btn-mandob').click(() => showForm('mandob'));
@@ -926,7 +924,6 @@ $(function() {
     $('#btn-morad').click(() => showForm('morad'));
     $('#btn-client-return').click(() => {
         $('#select-client').val(null).trigger('change');
-        $('#clientReturnOrdersTable tbody').html('<tr><td colspan="12" class="text-muted">اختر العميل لعرض أوامر البيع المستحقة</td></tr>');
         $('#return-amount').text('0.00');
         showForm('client-return');
     });
@@ -943,3 +940,58 @@ $(function() {
 	    $(this).select();
 	});
 });
+
+/*==================================================
+= الصرف/الاستلام المفتوح (صرف): الأسباب = حسابات من دليل الحسابات، وآخر اختيار لإضافة بند جديد
+==================================================*/
+(function () {
+    const KIND = 'PAYOUT';
+    const CTRL = '../../inc/controller/openCash.control.php';
+    const NEW = '__new__';
+    async function oc(control, extra) {
+        const body = new URLSearchParams(Object.assign({ CONTROL: control, kind: KIND }, extra || {}));
+        const r = await fetch(CTRL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+        return r.json();
+    }
+    async function loadReasons(selectId) {
+        const res = await oc('OpenCashAccounts');
+        const sel = $('#reason-select');
+        sel.empty().append('<option value="">اختر السبب</option>');
+        (res[3] || []).forEach(a => sel.append($('<option>').val(a.id).text(a.account_name)));
+        sel.append($('<option>').val(NEW).text('+ إضافة بند جديد'));
+        if (selectId) sel.val(String(selectId));
+    }
+    $(function () {
+        if (!$('#form-open').length) return;
+        loadReasons();
+        $('#btn-open').on('click', () => loadReasons());
+        $('#reason-select').off('change.oc').on('change.oc', async function () {
+            if ($(this).val() !== NEW) return;
+            $(this).val('');
+            const r = await Swal.fire({ title: 'بند جديد', input: 'text', inputLabel: 'اسم البند', showCancelButton: true,
+                confirmButtonText: 'إضافة', cancelButtonText: 'إلغاء', inputValidator: v => (!v || !v.trim()) ? 'اكتب اسم البند' : null });
+            if (!r.isConfirmed) return;
+            const res = await oc('OpenCashAddAccount', { name: r.value });
+            if (res[0] !== 'success') { Swal.fire('خطأ', res[2] || 'تعذرت الإضافة', 'error'); return; }
+            await loadReasons(res[3].id);
+        });
+        $('#saveOpen').off('click.oc').on('click.oc', async function () {
+            const account = $('#reason-select').val();
+            const amount = parseFloat($('#amount-open').val()) || 0;
+            if (!account || account === NEW) { Swal.fire('تنبيه', 'اختر السبب أولاً', 'warning'); return; }
+            if (amount <= 0) { Swal.fire('تنبيه', 'قم بإدخال مبلغ صحيح', 'warning'); return; }
+            const btn = $(this).prop('disabled', true);
+            try {
+                const res = await oc('OpenCashSave', { account_id: account, amount, note: $('#notes').val() });
+                if (res[0] === 'success') {
+                    Swal.fire('ناجح', res[2], 'success');
+                    $('#amount-open').val(''); $('#notes').val(''); $('#reason-select').val('');
+                } else {
+                    Swal.fire('خطأ', res[2] || 'تعذر الحفظ', 'error');
+                }
+            } catch (e) {
+                Swal.fire('خطأ', 'تعذر الاتصال بالخادم', 'error');
+            } finally { btn.prop('disabled', false); }
+        });
+    });
+})();

@@ -184,11 +184,15 @@ class crmOrderLog {
 	    }
 	
 	    [$exists_id, $statuse] = $map[$result];
+
+	    // أمر مطلوب حذفه: لا تغيير لحالته من خدمة العملاء حتى تحذفه الإدارة أو تلغي طلب الحذف
+	    require_once(__DIR__ . '/../../Classes/OrderDeletionGuard.php');
+	    if (OrderDeletionGuard::isPending($this->conn, $oId)) throw new Exception(OrderDeletionGuard::MSG);
 	
 	    $stmt = $this->conn->prepare("
 	        UPDATE ORDERS 
 	        SET EXISTS_ID = ?, ORDER_STATUS = ?
-	        WHERE ORDER_ID = ? AND EXISTS_ID = 6
+	        WHERE ORDER_ID = ? AND EXISTS_ID = 6 AND ORDER_SUCCESS <> -1
 	    ");
 	    
 	    return $stmt->execute([$exists_id, $statuse, $oId]);
@@ -257,6 +261,7 @@ class crmOrderLog {
 			];
 
         } catch (Exception $e) {
+            if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
         	//error_log("AddCRMResult Error: " . $e->getMessage());
             return ['error','خطأ',$e->getMessage(),[]];
         } catch (PDOException $e) {

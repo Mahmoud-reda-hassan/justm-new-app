@@ -453,6 +453,9 @@ class inventory_BE {
 		        throw new Exception("لم يتم تأكيد حفظ أمر الشراء.");
 		    }
 		    $this->InventoryManager->processInventory('receiving', [$resA], $userActionId, $branch_id, null, $store_id);
+		    // قيد الأستاذ: مدين المخزون / دائن المورد
+		    include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+		    (new AccountingEvents($this->conn))->supplierReceipt((int)$resA, (int)$supplierId, (int)$store_id, (float)$totalPrice);
 			//processPurchaseOrder('receiving', $resA, $userActionId, $branch_id, );     
 		    		
 		    $this->conn->commit();
@@ -512,6 +515,11 @@ class inventory_BE {
 		     
 		    //if($deliveryProduct)  $this->inventoryMovement($products, $resA, $supplierId, 'refundpurchises',$store_id):true;
 		   	if($deliveryProduct)  $this->InventoryManager->processInventory('refundpurchises', [$resA], $userActionId, $branchId, null, $store_id);
+		   	if($deliveryProduct) {
+		   		// قيد الأستاذ: مدين المورد / دائن المخزون
+		   		include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+		   		(new AccountingEvents($this->conn))->supplierReturn((int)$resA, (int)$supplierId, (int)$store_id, (float)$totalPrice);
+		   	}
 		   	
 		    if ($resB2) {
 		        $this->conn->commit();
@@ -535,6 +543,163 @@ class inventory_BE {
 		}
 	}
 		
+	/**
+	 * المنتجات المتاحة للمرتجع لمورد معيّن: من واقع المستلم منه (أوامر الشراء) ناقص ما سبق إرجاعه،
+	 * بحيث لا تتخطى الكمية رصيد المنتج الفعلي في المخزن المختار.
+	 * @return array [PRO_CODE => ['received','returned','remaining','stock','max']]
+	 */
+	public function supplierReturnable($supplierId, $stoId) {
+		$supplierId = (int)$supplierId; $stoId = (int)$stoId;
+		if ($supplierId <= 0 || $stoId <= 0) { return []; }
+		$st = $this->conn->prepare("
+			SELECT pp.PRO_CODE,
+				SUM(pp.QTY_SUPPLIED) AS RECEIVED,
+				SUM(COALESCE(r.RET,0)) AS RETURNED,
+				SUM(GREATEST(pp.QTY_SUPPLIED - COALESCE(r.RET,0), 0)) AS REMAINING
+			FROM purchases_orders po
+			JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+			LEFT JOIN (
+				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+				FROM purchases_return_orders pro
+				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
+				GROUP BY pro.REFERANC, prp.PRO_CODE
+			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+			WHERE po.SUPPLIER_ID = ? AND pp.QTY_SUPPLIED > 0
+			GROUP BY pp.PRO_CODE
+			HAVING REMAINING > 0
+		");
+		$st->execute([$supplierId, $supplierId]);
+		$rows = $st->fetchAll(PDO::FETCH_ASSOC);
+		if (!$rows) { return []; }
+		$codes = array_column($rows, 'PRO_CODE');
+		$ph = implode(',', array_fill(0, count($codes), '?'));
+		$sq = $this->conn->prepare("SELECT PRO_CODE, STO_QTY FROM stores_product WHERE STO_ID = ? AND PRO_CODE IN ($ph)");
+		$sq->execute(array_merge([$stoId], $codes));
+		$stock = [];
+		foreach ($sq->fetchAll(PDO::FETCH_ASSOC) as $x) { $stock[$x['PRO_CODE']] = (float)$x['STO_QTY']; }
+		// آخر سعر شراء (من أحدث أمر شراء لسه فيه كمية قابلة للإرجاع) كسعر مقترح
+		$pq = $this->conn->prepare("
+			SELECT pp.PRO_CODE, pp.PURCHASE_UNIT_PRICE
+			FROM purchases_orders po
+			JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+			LEFT JOIN (
+				SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+				FROM purchases_return_orders pro
+				JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+				WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
+				GROUP BY pro.REFERANC, prp.PRO_CODE
+			) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+			WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED - COALESCE(r.RET,0) > 0
+			ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
+		");
+		$pq->execute(array_merge([$supplierId, $supplierId], $codes));
+		$price = [];
+		foreach ($pq->fetchAll(PDO::FETCH_ASSOC) as $x) { if (!isset($price[$x['PRO_CODE']])) { $price[$x['PRO_CODE']] = (float)$x['PURCHASE_UNIT_PRICE']; } }
+		$out = [];
+		foreach ($rows as $r) {
+			$c = $r['PRO_CODE'];
+			$have = $stock[$c] ?? 0;
+			$rem = (float)$r['REMAINING'];
+			$max = floor(min($rem, $have));
+			if ($max <= 0) { continue; }
+			$out[$c] = ['received' => (float)$r['RECEIVED'], 'returned' => (float)$r['RETURNED'], 'remaining' => $rem, 'stock' => $have, 'max' => $max, 'price' => $price[$c] ?? 0];
+		}
+		return $out;
+	}
+
+	/**
+	 * صرف مرتجع لمورد (إذن واحد على مستوى المورد).
+	 * الكمية تُخصم من أوامر شراء المورد الأحدث أولاً، وكل أمر مصدر ينشأ له مرتجعه بنفس سعر شرائه،
+	 * فتبقى التسويات والقيود كما هي في صرف مرتجع أمر الشراء.
+	 */
+	public function supplierReturnSave($stoId, $supplierId, $comment, $products) {
+		$stoId = (int)$stoId; $supplierId = (int)$supplierId;
+		$branchId = $_SESSION['BRANCH_ID']; $userActionId = $_SESSION['USER_ID'];
+		try {
+			if ($stoId <= 0) { throw new Exception("المخزن غير محدد."); }
+			if ($supplierId <= 0) { throw new Exception("اختر المورد أولاً."); }
+			if (!is_array($products) || !$products) { throw new Exception("لا توجد منتجات في الإذن."); }
+			$want = [];
+			foreach ($products as $p) {
+				$code = trim((string)($p['PRO_CODE'] ?? '')); $q = (float)($p['QTY'] ?? 0);
+				if ($code === '' || $q <= 0 || floor($q) != $q) { throw new Exception("كمية غير صحيحة للمنتج $code."); }
+				$want[$code] = ($want[$code] ?? 0) + $q;
+			}
+			$this->conn->beginTransaction();
+			$this->conn->exec("SET innodb_lock_wait_timeout = 5");
+			// قفل أوامر المورد لمنع مرتجعين متزامنين على نفس الكميات
+			$lk = $this->conn->prepare("SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ? FOR UPDATE");
+			$lk->execute([$supplierId]);
+			$codes = array_keys($want);
+			$ph = implode(',', array_fill(0, count($codes), '?'));
+			$sk = $this->conn->prepare("SELECT PRO_CODE, STO_QTY FROM stores_product WHERE STO_ID = ? AND PRO_CODE IN ($ph) FOR UPDATE");
+			$sk->execute(array_merge([$stoId], $codes));
+			$stock = [];
+			foreach ($sk->fetchAll(PDO::FETCH_ASSOC) as $x) { $stock[$x['PRO_CODE']] = (float)$x['STO_QTY']; }
+
+			$st = $this->conn->prepare("
+				SELECT pp.ORDER_ID, pp.PRO_CODE, pp.PURCHASE_UNIT_PRICE, pp.QTY_SUPPLIED, COALESCE(r.RET,0) AS RET
+				FROM purchases_orders po
+				JOIN purchases_products pp ON pp.ORDER_ID = po.ORDER_ID
+				LEFT JOIN (
+					SELECT pro.REFERANC AS ORDER_ID, prp.PRO_CODE, SUM(prp.QTY_RETURN) AS RET
+					FROM purchases_return_orders pro
+					JOIN purchases_return_products prp ON prp.ORDER_ID = pro.ORDER_ID
+					WHERE pro.REFERANC IN (SELECT ORDER_ID FROM purchases_orders WHERE SUPPLIER_ID = ?)
+					GROUP BY pro.REFERANC, prp.PRO_CODE
+				) r ON r.ORDER_ID = pp.ORDER_ID AND r.PRO_CODE = pp.PRO_CODE
+				WHERE po.SUPPLIER_ID = ? AND pp.PRO_CODE IN ($ph) AND pp.QTY_SUPPLIED > 0
+				ORDER BY po.CREATE_AT DESC, po.ORDER_ID DESC
+			");
+			$st->execute(array_merge([$supplierId, $supplierId], $codes));
+			$lines = $st->fetchAll(PDO::FETCH_ASSOC);
+
+			$byOrder = []; // ORDER_ID => [products]
+			foreach ($want as $code => $need) {
+				if ($need > ($stock[$code] ?? 0)) { throw new Exception("الكمية المطلوبة للمنتج $code ($need) أكبر من المتاح في المخزن (" . ($stock[$code] ?? 0) . ")."); }
+				$left = $need;
+				foreach ($lines as $ln) {
+					if ($ln['PRO_CODE'] !== $code || $left <= 0) { continue; }
+					$rem = (float)$ln['QTY_SUPPLIED'] - (float)$ln['RET'];
+					if ($rem <= 0) { continue; }
+					$take = min($rem, $left);
+					$byOrder[(int)$ln['ORDER_ID']][] = [
+						'PRO_CODE' => $code, 'PURCHASE_UNIT_PRICE' => (float)$ln['PURCHASE_UNIT_PRICE'], // سعر أمر الشراء المصدر دائماً (لا تعديل للسعر)
+						'QTY_SUPPLIED' => (float)$ln['QTY_SUPPLIED'], 'QTY_RETURN' => $take, 'QTY' => $take
+					];
+					$left -= $take;
+				}
+				if ($left > 0) { throw new Exception("الكمية المطلوبة للمنتج $code أكبر من المستلم من هذا المورد ناقص ما سبق إرجاعه."); }
+			}
+
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			$acc = new AccountingEvents($this->conn);
+			$note = trim((string)$comment) !== '' ? trim((string)$comment) : 'مرتجع للمورد';
+			$grand = 0.0; $docs = 0; $srcOrders = [];
+			foreach ($byOrder as $orderId => $prods) {
+				$total = 0.0;
+				foreach ($prods as $pr) { $total += $pr['PURCHASE_UNIT_PRICE'] * $pr['QTY']; }
+				$total = round($total, 2);
+				if ($total <= 0) { throw new Exception("لا يمكن حفظ المرتجع: سعر الشراء صفر في أمر الشراء رقم $orderId."); }
+				$retId = $this->purchase->returnPurchaseOrder($supplierId, $orderId, $total, 0, 'DEFERRED', $note, $prods, true);
+				if (!$retId) { throw new Exception("لم يتم تأكيد حفظ مرتجع أمر الشراء رقم $orderId."); }
+				if (!$this->finance->Add_invoice($retId, 'PURCHASES', $total, 0, 0, 0)) { throw new Exception("لم يتم تأكيد حفظ فاتورة المرتجع."); }
+				$this->InventoryManager->processInventory('refundpurchises', [$retId], $userActionId, $branchId, null, $stoId);
+				$acc->supplierReturn((int)$retId, $supplierId, $stoId, (float)$total);
+				$grand += $total; $docs++; $srcOrders[] = $orderId;
+			}
+			$this->conn->commit();
+			return ['success', 'تم الحفظ', 'تم صرف المرتجع للمورد بقيمة ' . number_format($grand, 2) . ' (على أمر/أوامر الشراء رقم: ' . implode('، ', $srcOrders) . ')', []];
+		} catch (PDOException $e) {
+			if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
+			return ['error', 'خطأ', 'حدث خطأ أثناء تنفيذ عملية الحفظ: ' . $e->getMessage(), []];
+		} catch (Exception $e) {
+			if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
+			return ['error', 'خطأ', 'حدث خطأ: ' . $e->getMessage(), []];
+		}
+	}
+
 	public function SuppliedStock($orderid, $note, $supplierId, $products) {
 		
 		$branch_id 	 = $_SESSION["BRANCH_ID"];
@@ -554,6 +719,9 @@ class inventory_BE {
 		    }
 
 			$this->InventoryManager->processInventory('partialreceipt', [$orderid], $userActionId, $branch_id, null, $store_id , null, $products);
+			// قيد الأستاذ: مدين المخزون / دائن المورد بقيمة الكميات المستلمة
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->purchasePartialReceipt((int)$orderid, $products, (int)$store_id);
 			
 		    if ($resC) {
 		        $this->conn->commit();
@@ -580,27 +748,46 @@ class inventory_BE {
 	}
 	
 	public function addScrap($stoId, $note, $products) {
-		
 		try {
-		    $this->conn->beginTransaction();
-			$this->conn->exec("SET innodb_lock_wait_timeout = 0");
-			$this->InventoryManager->
+			$note = trim((string)$note);
+			if ($note === '') { throw new Exception("سبب الهالك مطلوب."); }
+			if (!is_array($products) || !$products) { throw new Exception("لا توجد منتجات في الإذن."); }
+			$stoId = (int)$stoId;
+			if ($stoId <= 0) { throw new Exception("المخزن غير محدد."); }
+
+			$this->conn->beginTransaction();
+			$this->InventoryManager->imdetails = 'صرف هالك: ' . $note;
 			$response = $this->InventoryManager->processInventory(
-				'scrap', 			    // @param string $type نوع الحركة (sales, shipping, receiving, ...)
-				[0], 					// @param array $ordersIds مصفوفة IDs للأوامر المرتبطة بالحركة
-				$_SESSION['USER_ID'], 	// @param int $userActionId معرف المستخدم المنفذ
-				$_SESSION['BRANCH_ID'], // @param int $branchId معرف الفرع
-				null, 					// @param string|null $uniqueId معرف فريد للحركة (auto generate إذا فارغ)
-				$stoId, 				// @param int|null $fromStoreId مخزن الصرف/الإستلام
-				null, 					// @param int|null $toStoreId مخزن التحويل (للحركة Transfer)
-				$products 				// @param array $productArray مصفوفة المنتجات (لـ partialreceipt أو settlement)
+				'scrap', 			    // نوع الحركة
+				[0], 					// لا توجد أوامر مرتبطة
+				$_SESSION['USER_ID'], 	// المستخدم المنفذ
+				$_SESSION['BRANCH_ID'], // الفرع
+				null, 					// معرف فريد (تلقائي)
+				$stoId, 				// مخزن الصرف
+				null, 					// لا مخزن مستلم
+				$products 				// المنتجات [PRO_CODE, QTY]
 			);
-			
 			if(!$response){
 				throw new Exception("لم يتم تنفيذ الاجراء .. حدث خطاء غير معروف.");
 			}
+			$imId = (int)$this->InventoryManager->lastImId;
+
+			// قيد الهالك: مدين خسائر الهالك / دائن المخزون بتكلفة الأصناف
+			$cost = 0.0;
+			$cq = $this->conn->prepare("SELECT CODE_COST_PRICE FROM product_codes WHERE PRO_CODE = ?");
+			$qtyByCode = [];
+			foreach ($products as $p) { $qtyByCode[$p['PRO_CODE']] = ($qtyByCode[$p['PRO_CODE']] ?? 0) + (int)$p['QTY']; }
+			foreach ($qtyByCode as $code => $qty) {
+				$cq->execute([$code]);
+				$unit = (float)$cq->fetchColumn();
+				if ($unit <= 0) { throw new Exception("لا يمكن تسجيل الهالك: المنتج $code بلا سعر تكلفة. حدّد تكلفته أولاً."); }
+				$cost += round($unit * $qty, 2);
+			}
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->inventoryScrap($imId, $stoId, (int)$_SESSION['BRANCH_ID'], $cost, $note);
+
 			$this->conn->commit();
-			return ['success','تم الحفظ','تم حفظ محضر الاهلاك بنجاح'];
+			return ['success','تم الحفظ','تم حفظ إذن صرف الهالك بنجاح (القيمة بالتكلفة: ' . number_format($cost, 2) . ')'];
 			
 		} catch (PDOException $e) {
 		    if ($this->conn->inTransaction()) {

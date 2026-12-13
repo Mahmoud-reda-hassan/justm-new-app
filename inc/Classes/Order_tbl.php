@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__.'/OrderPhone.php'; // لا نعتمد على autoload (بعض نقاط الدخول لا تسجله)
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/purchases_BE.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/finance_BE.php');
@@ -14,6 +15,9 @@ class Order_tbl {
     public $order_type_id;
     public $delivery_id;
     public $order_by;
+    // قيود العرض في orderView: المسوّق يرى أوامره فقط، والمندوب أوامره المسندة له. null = بلا قيد (الإدارة/الاستخدام الداخلي)
+    public $restrictOrderBy = null;
+    public $restrictDeliveryId = null;
     public $city_id;
     public $address_id;
     public $address;
@@ -153,6 +157,7 @@ class Order_tbl {
             $globalSearch[] = ' A.SUB_ORDER_ID 						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' Concat(E.FORENAME," ",E.LASTNAME) 	LIKE "%'.$str.'%" ';
             $globalSearch[] = ' A.TELEPHONE    						LIKE "%'.$str.'%" ';
+            if (OrderPhone::ready($this->conn)) { $globalSearch[] = ' A.TELEPHONE2   						LIKE "%'.$str.'%" '; }
             $globalSearch[] = ' A.ADDRESS      						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' H.CLIENT_NAME  						LIKE "%'.$str.'%" ';
             $globalSearch[] = ' H.CLIENT_EMAIL 						LIKE "%'.$str.'%" ';
@@ -252,16 +257,18 @@ class Order_tbl {
         $where= array();
         $wh = '';
 		if ( isset($this->rq_parm['search']) && $this->rq_parm['search']['value'] != '') {
-	        $str = $this->rq_parm['search']['value'];
-	        $where[] = 'PR.PRO_NAME	LIKE "'.$str.'%" ';
+	        require_once __DIR__.'/secure/SqlSafe.php';
+	        $str = SqlSafe::str(is_array($this->rq_parm['search']['value']) ? '' : $this->rq_parm['search']['value']);
+	        $where[] = "PR.PRO_NAME LIKE '".$str."%' ";
 	    }
 
         if(is_array($codes) && count($codes)>0){
-            $where[] = 'A.PRO_CODE IN ('.implode(",",$codes).')';
+            require_once __DIR__.'/secure/SqlSafe.php';
+            $where[] = 'A.PRO_CODE IN ('.implode(",",array_map(function($c){ return "'".SqlSafe::str($c)."'"; },$codes)).')';
         }
         
         if($storeid && $storeid >0){
-        	$where[] = 'A.STO_ID =' .$storeid;
+        	$where[] = 'A.STO_ID =' .(int)$storeid;
         }
         if ( count( $where ) ) {
 			$wh = ' WHERE '.implode(' AND ', $where);
@@ -321,10 +328,19 @@ class Order_tbl {
 					    )
 					);
 	    
+        if ($this->restrictOrderBy !== null || $this->restrictDeliveryId !== null) {
+            if (!$orderIds) { return array(); }
+            $phr  = implode(',', array_fill(0, count($orderIds), '?'));
+            $cond = $this->restrictOrderBy !== null ? 'ORDER_BY = ?' : 'DELIVERY_ID = ?';
+            $stR  = $this->conn->prepare("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID IN ($phr) AND $cond");
+            $stR->execute(array_merge($orderIds, array((int)($this->restrictOrderBy !== null ? $this->restrictOrderBy : $this->restrictDeliveryId))));
+            $orderIds = array_map('intval', $stR->fetchAll(PDO::FETCH_COLUMN));
+            if (!$orderIds) { return array(); }
+        }
         $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
         
         //==========================================================================================================================
-        $sqlQuery0 = "SELECT A.ORDER_ID,
+        $sqlQuery0 = "SELECT A.ORDER_ID".OrderPhone::cols($this->conn, 'A').",
 							A.SUB_ORDER_ID,
 							A.ORDER_BY,
 							A.ORDER_TYPE_ID,
@@ -547,6 +563,8 @@ class Order_tbl {
             $row['umail'] = $record['CLIENT_EMAIL'];
             $row['telid'] = $record['TEL_ID'];
             $row['telstr'] = $record['TELEPHONE'];
+            $row['telid2'] = $record['TEL_ID2'] ?? null;
+            $row['telstr2'] = $record['TELEPHONE2'] ?? null;
             $row['addid'] = $record['ADDRESS_ID'];
             $row['cityid'] = $record['CITY_ID'];
             $row['addstr'] = $record['ADDRESS'];
@@ -850,6 +868,7 @@ class Order_tbl {
                     if ($stmt1->execute()) {
                         //=======================Save Items=====================================
                         $orderid = $this->conn->lastInsertId(); // orderid last Inserted
+                        $this->saveSecondPhone($orderid);
                         $sql1 = ' SELECT '.$orderid.' AS ORDER_ID,
 							 A.PRO_CODE,
 							 D.QTY,
@@ -931,7 +950,7 @@ class Order_tbl {
                     echo json_encode(array('e', $msg1, $errCode));
                 }
 
-            } catch (PDOException $e) {
+            } catch (Exception $e) {
             	if ($this->conn->inTransaction()) {
 					$this->conn->rollback();
 				}
@@ -977,6 +996,7 @@ class Order_tbl {
 							".$sqlset."	
 							A.LAST_UPDATE  = now(3) 
 						WHERE ORDER_ID = ? 
+						AND A.ORDER_SUCCESS <> -1
 						AND A.LAST_UPDATE = ?";
         //================================================================================
         $sqlQuery2 = "DELETE FROM `ORDER_PRODUCT` WHERE `ORDER_ID` = ? ";
@@ -1001,6 +1021,9 @@ class Order_tbl {
         $this->last_update = htmlspecialchars(strip_tags($this->orderObj['last_update']));
         $this->sub_order_id = htmlspecialchars(strip_tags($this->orderObj['sub_id']));
         //================================================================================
+        // أمر مطلوب حذفه: لا يُعدَّل قبل أن تحذفه الإدارة أو تلغي طلب الحذف
+        require_once(__DIR__ . '/OrderDeletionGuard.php');
+        if (OrderDeletionGuard::isPending($this->conn, $this->order_id)) throw new Exception(OrderDeletionGuard::MSG);
         if ($_POST['sttye'] == 1) {
             $this->sttype = "AQTY";
         } else {
@@ -1155,6 +1178,7 @@ class Order_tbl {
 	                	$this->conn->rollback();
 	                    throw new Exception('حدث تغيرات فى الخلفية على امر البيع .. قم بإغلاق امر البيع وفتح التعديل مرة اخرى لمعاينة التغيرات');
 	                }
+	                $this->saveSecondPhone($this->order_id);
 	           
 	                //=======================Delete Old Items=====================================
 	                if ($err1 === 0) {
@@ -1654,9 +1678,8 @@ class Order_tbl {
 				'delete'  => true
 			];
 
-			// غير مسموح بالتحويل فى حالة طلب المستخدم حذف امر البيع
-			if($record['ORDER_SUCCESS'] == -1 && 
-				$status_toRedirect >= 2){
+			// غير مسموح بأي تحويل (حالة أو حالة إدارية) لأمر مطلوب حذفه: تحذفه الإدارة أو تلغي طلب الحذف أولًا
+			if($record['ORDER_SUCCESS'] == -1){
 					$ordersISNotConditions[$record['ORDER_ID']]['delete'] = false;
 			} 
 
@@ -1901,10 +1924,53 @@ class Order_tbl {
         
 	}
 
-	public  function resetOrder($orderId, $lastUp)					{
+	/** الحالات التي يجوز إعادة الأمر المرفوض إليها: خدمة العملاء (1-4) وقيد التجهيز (7). */
+	const REACTIVATION_TARGETS = array(1, 2, 3, 4, 7);
+
+	/** هل أعمدة محاولات الشحن موجودة (PHASE1J_ORDER_ATTEMPT.sql)؟ إن لم تكن يعمل الإجراء بالسلوك القديم. */
+	/**
+	 * حفظ رقم التواصل الإضافي للأمر (اختياري، حد أقصى رقم إضافي واحد = رقمين للأمر).
+	 * - يُنفَّذ داخل نفس الـ transaction بعد حفظ الأمر.
+	 * - المفتاح telid2 غير موجود في الطلب => لا تغيير (شاشات قديمة). قيمة فارغة => يُمسح الرقم الإضافي.
+	 * - الرقم الإضافي يجب أن يكون من أرقام نفس العميل وغير الرقم الأساسي؛ نص الرقم يُؤخذ من telephones وليس من المتصفح.
+	 */
+	private function saveSecondPhone($orderId) {
+		if (!array_key_exists('telid2', $this->orderObj) || !OrderPhone::ready($this->conn)) { return; }
+		$t2 = trim((string)$this->orderObj['telid2']);
+		$num = null; $id2 = null;
+		if ($t2 !== '' && $t2 !== '0' && $t2 !== 'null') {
+			if (!ctype_digit($t2)) { throw new Exception('رقم التواصل الإضافي غير صحيح'); }
+			$q = $this->conn->prepare("SELECT T2.TEL_ID, T2.TEL_NUMBER FROM telephones T1 JOIN telephones T2 ON T2.CLIENT_ID = T1.CLIENT_ID WHERE T1.TEL_ID = ? AND T2.TEL_ID = ? AND T2.TEL_ID <> T1.TEL_ID");
+			$q->execute(array((int)$this->tel_id, (int)$t2));
+			$r = $q->fetch(PDO::FETCH_ASSOC);
+			if (!$r) { throw new Exception('رقم التواصل الإضافي يجب أن يكون من أرقام نفس العميل ومختلفًا عن الرقم الأساسي'); }
+			$id2 = (int)$r['TEL_ID']; $num = $r['TEL_NUMBER'];
+		}
+		$u = $this->conn->prepare("UPDATE orders SET TEL_ID2 = ?, TELEPHONE2 = ?, LAST_UPDATE = LAST_UPDATE WHERE ORDER_ID = ?");
+		$u->execute(array($id2, $num, (int)$orderId));
+	}
+
+	private function attemptColumnsReady(): bool {
+		static $ready = null;
+		if ($ready === null) {
+			$q = $this->conn->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME IN ('ATTEMPT_NO','ATTEMPT_STARTED_AT')");
+			$ready = ((int)$q->fetchColumn() === 2);
+		}
+		return $ready;
+	}
+
+	/**
+	 * إعادة شحن أمر مرفوض: يبدأ محاولة جديدة ويحوّل الأمر للحالة التي اختارها الموظف.
+	 * - الحالات المسموحة: REACTIVATION_TARGETS (حالة الأمر ORDER_STATUS تُؤخذ من order_exists.STA_ID كما في التحويل العادي).
+	 * - القيود المحاسبية القديمة لا تُمس؛ المحاولة الجديدة تُميَّز بـ ATTEMPT_NO / ATTEMPT_STARTED_AT.
+	 * - أسباب الرفض القديمة تُحفظ في سجل الأمر ثم تُفرَّغ لتبدأ المحاولة الجديدة.
+	 * - قيد التجهيز (7) يتحقق من توفر كل منتجات الأمر في مخزنه (الأمر يحجز الكمية بعد التحويل).
+	 */
+	public  function resetOrder($orderId, $lastUp, $targetExists = 1)	{
 	    $userId    = $_SESSION['USER_ID'];
 	    $userGroup = $_SESSION['USER_GRUOP_NAME'];
 	    $lockedOrders =[];
+	    $targetExists = (int)$targetExists;
 	    // التحقق من البيانات
 	    if (empty($userId)   || !is_numeric($userId)  ||
 	        empty($userGroup)|| !is_string($userGroup)||
@@ -1912,6 +1978,9 @@ class Order_tbl {
 	        empty($lastUp)   || !is_string($lastUp)
 	    ) {
 	        throw new Exception("المدخلات غير مكتمله");
+	    }
+	    if (!in_array($targetExists, self::REACTIVATION_TARGETS, true)) {
+	        return array('error','خطاء','الحالة المختارة غير مسموح بإعادة الأمر إليها',[]);
 	    }
 		
 	    try {
@@ -1937,7 +2006,58 @@ class Order_tbl {
 	        $stmtx2 = $this->conn->prepare("SELECT LAST_UPDATE FROM ORDERS WHERE ORDER_ID = ? AND ORDER_STATUS <> 5 ");
 	        if (!$stmtx2->execute([$orderId])) throw new Exception("خطاء اثناء التحقق من حالة امر البيع");
 	        if ($stmtx2->rowCount() > 0) throw new Exception("خطاء حالة امر البيع لا تسمح بتنفيذ هذا الاجراء يمكنك اعادة تفعيل امر البيع من الحاله مرفوض");
+
+	        // لا إعادة شحن لأمر ما زال على عهدة مندوب (لم تُسوَّ عهدته)
+	        $stmtc = $this->conn->prepare("SELECT 1 FROM custody_orders WHERE ORDER_ID = ? LIMIT 1");
+	        $stmtc->execute([$orderId]);
+	        if ($stmtc->fetchColumn()) throw new Exception("الأمر ما زال على عهدة مندوب؛ سوِّ العهدة أولاً ثم أعد المحاولة");
+
+	        // الحالة المختارة: بياناتها من order_exists (STA_ID = حالة الأمر عند الوصول لها)
+	        $stmtex = $this->conn->prepare("SELECT STA_ID, EXISTS_NAME FROM order_exists WHERE EXISTS_ID = ? LIMIT 1");
+	        $stmtex->execute([$targetExists]);
+	        $exRow = $stmtex->fetch(PDO::FETCH_ASSOC);
+	        if (!$exRow || $exRow['STA_ID'] === null) throw new Exception("غير قادر على جلب بيانات الحالة المحول لها");
+	        $newStatus = (int)$exRow['STA_ID'];
+	        $exName    = trim($exRow['EXISTS_NAME']);
+
+	        $attemptReady = $this->attemptColumnsReady();
+	        $curAttempt = 1;
+	        if ($attemptReady) {
+	        	$stmta = $this->conn->prepare("SELECT ATTEMPT_NO FROM ORDERS WHERE ORDER_ID = ? LIMIT 1");
+	        	$stmta->execute([$orderId]);
+	        	$curAttempt = max(1, (int)$stmta->fetchColumn());
+	        }
 	        
+	        /*
+	        |------------------------------------------
+	        | حفظ أسباب الرفض القديمة في سجل الأمر قبل تفريغها
+	        |------------------------------------------
+	        */
+	        // كل منتج مرفوض أو مسلَّم جزئيًا (حتى لو بلا سبب مسجل) أو له سبب مسجل، قبل تصفير حالات المنتجات
+	        $stmtOld = $this->conn->prepare("
+	        	SELECT OP.PRO_CODE,
+	        		COALESCE(NULLIF(POV.PRO_NAME, ''), PR.PRO_NAME, OP.PRO_CODE) AS PNAME,
+	        		OP.PRO_STATUSE, OP.QTY, OP.DELIVERED_QTY,
+	        		RFP.REASON_ID, R.REASON, RFP.`COMMENT`
+	        	FROM order_product OP
+	        	LEFT JOIN reasons_for_product_rejection RFP ON RFP.ORDER_ID = OP.ORDER_ID AND RFP.PRO_CODE = OP.PRO_CODE
+	        	LEFT JOIN reasons_data R ON R.ID = RFP.REASON_ID
+	        	LEFT JOIN PRODUCT_CODES PC ON PC.PRO_CODE = OP.PRO_CODE
+	        	LEFT JOIN PRODUCTS PR ON PR.PRO_ID = PC.PRODUCT_ID
+	        	LEFT JOIN PRODUCT_OPTIONS_VIEW POV ON POV.PRO_CODE = OP.PRO_CODE
+	        	WHERE OP.ORDER_ID = ? AND (OP.PRO_STATUSE IN ('partial', 'rejected') OR RFP.ID IS NOT NULL)
+	        	ORDER BY OP.PRO_CODE
+	        ");
+	        $stmtOld->execute([$orderId]);
+	        $oldParts = array();
+	        foreach ($stmtOld->fetchAll(PDO::FETCH_ASSOC) as $r) {
+	        	$st  = ($r['PRO_STATUSE'] === 'partial') ? 'تسليم جزئي' : (($r['PRO_STATUSE'] === 'rejected') ? 'مرفوض' : (string)$r['PRO_STATUSE']);
+	        	$why = trim((string)$r['REASON']);
+	        	if ($why === '') { $why = ($r['REASON_ID'] === null) ? 'لم يُسجَّل سبب' : 'سبب غير موجود في القائمة (رقم ' . (int)$r['REASON_ID'] . ')'; }
+	        	$line = 'المنتج: ' . trim($r['PNAME']) . ' [' . $r['PRO_CODE'] . '] - ' . $st . ' (المطلوب ' . (float)$r['QTY'] . ($r['DELIVERED_QTY'] !== null ? '، المسلَّم ' . (float)$r['DELIVERED_QTY'] : '') . ') - السبب: ' . $why;
+	        	if (trim((string)$r['COMMENT']) !== '') { $line .= ' - ملاحظة: ' . trim($r['COMMENT']); }
+	        	$oldParts[] = $line;
+	        }
 	        
 	        /*
 	        |------------------------------------------
@@ -1957,9 +2077,10 @@ class Order_tbl {
 	
 	        /*
 	        |------------------------------------------
-	        | تحديث الطلب
+	        | تحديث الطلب: الحالة المختارة + محاولة جديدة (القيود القديمة لا تُمس)
 	        |------------------------------------------
 	        */
+	        $attemptSql = $attemptReady ? ", ATTEMPT_NO = ATTEMPT_NO + 1, ATTEMPT_STARTED_AT = NOW(), SALE_ENTRY_ID = NULL" : "";
 	        $stmt2 = $this->conn->prepare("
 	            UPDATE orders
 	            SET
@@ -1967,24 +2088,80 @@ class Order_tbl {
 	                DELIVERY_ID= NULL,
 	                ORDER_SUCCESS = 0,
 	                PRINT = 0,
-	                EXISTS_ID = 1,
-	                ORDER_STATUS = 0,
+	                EXISTS_ID = ?,
+	                ORDER_STATUS = ?,
 	                DELIVERED_DATE = NULL,
-	                SHIPPING_DATE = NULL
+	                SHIPPING_DATE = NULL".$attemptSql."
 	            WHERE ORDER_ID = ? AND ORDER_SUCCESS <>-1 AND ORDER_STATUS = 5
 	        ");
 	
-	        if (!$stmt2->execute([$orderId])) throw new Exception("خطاء اثناء تحديث بيانات امر البيع");
+	        if (!$stmt2->execute([$targetExists, $newStatus, $orderId])) throw new Exception("خطاء اثناء تحديث بيانات امر البيع");
 	
 	        // التأكد إن الطلب موجود
 	        if ($stmt2->rowCount() == 0) throw new Exception("خطاء اثناء تحديث بيانات امر البيع");
+
+	        /*
+	        |------------------------------------------
+	        | قيد التجهيز: كل منتجات الأمر لازم تكون متوفرة (الأمر يحجز كمياته بعد التحويل، فالرصيد المتاح لا يقل عن صفر)
+	        |------------------------------------------
+	        */
+	        if ($newStatus == 1) {
+	        	$stmtAv = $this->conn->prepare("
+	        		SELECT OP.PRO_CODE, OP.QTY, SP.STO_QTY - COALESCE(R.RES, 0) AS AQTY, COALESCE(NULLIF(POV.PRO_NAME, ''), PR.PRO_NAME, OP.PRO_CODE) AS PNAME
+	        		FROM order_product OP
+	        		INNER JOIN orders O ON O.ORDER_ID = OP.ORDER_ID
+	        		LEFT JOIN stores_product SP ON SP.STO_ID = O.STO_ID AND SP.PRO_CODE = OP.PRO_CODE
+	        		LEFT JOIN (
+	        			SELECT B.STO_ID, A.PRO_CODE, SUM(CASE WHEN C.ADMIN_STORE = 1 THEN A.QTY ELSE 0 END) AS RES
+	        			FROM order_product A
+	        			INNER JOIN orders B ON A.ORDER_ID = B.ORDER_ID
+	        			LEFT JOIN order_exists C ON B.EXISTS_ID = C.EXISTS_ID
+	        			GROUP BY B.STO_ID, A.PRO_CODE
+	        		) R ON R.STO_ID = O.STO_ID AND R.PRO_CODE = OP.PRO_CODE
+	        		LEFT JOIN PRODUCT_CODES PC ON PC.PRO_CODE = OP.PRO_CODE
+	        		LEFT JOIN PRODUCTS PR ON PR.PRO_ID = PC.PRODUCT_ID
+	        		LEFT JOIN PRODUCT_OPTIONS_VIEW POV ON POV.PRO_CODE = OP.PRO_CODE
+	        		WHERE OP.ORDER_ID = ?
+	        	");
+	        	$stmtAv->execute([$orderId]);
+	        	$short = array();
+	        	foreach ($stmtAv->fetchAll(PDO::FETCH_ASSOC) as $r) {
+	        		if ($r['AQTY'] === null || (double)$r['AQTY'] < 0) { $short[] = trim($r['PNAME']); }
+	        	}
+	        	if ($short) throw new Exception("لا يمكن التحويل إلى قيد التجهيز: الرصيد غير كافٍ في المخزن للمنتجات: " . implode('، ', $short) . ". اختر حالة أخرى (مثل غير متوفر) أو وفّر الرصيد أولاً.");
+	        }
+
+	        /*
+	        |------------------------------------------
+	        | كشف حساب العميل: يعود لقيمة الأمر كاملة (كان المرفوض محتسبًا بالشحن فقط)
+	        |------------------------------------------
+	        */
+	        $stmtFin = $this->conn->prepare("
+	        	UPDATE partners_balance AS P
+	        	JOIN (
+	        		SELECT A.CLIENT_ID, O.ORDER_ID,
+	        			SUM((OP.PRICE - OP.DISCOUNT) * OP.QTY) + O.SHIPPING_VAL AS TOTAL_ORDER_PRICE
+	        		FROM orders O
+	        		JOIN order_product OP ON O.ORDER_ID = OP.ORDER_ID
+	        		JOIN addresses A ON O.ADDRESS_ID = A.ADDRESS_ID
+	        		WHERE O.ORDER_ID = ?
+	        		GROUP BY A.CLIENT_ID, O.ORDER_ID, O.SHIPPING_VAL
+	        	) AS O ON P.REFERENCE_ID = O.ORDER_ID AND P.PARTNER_ID = O.CLIENT_ID AND P.PARTNER_TYPE = 'CLIENT'
+	        	SET P.BALANCE = O.TOTAL_ORDER_PRICE,
+	        		P.NOTE = 'مديونية مستحقة على العميل لفاتورة مبيعات',
+	        		P.LAST_UPDATE = NOW(6)
+	        ");
+	        if (!$stmtFin->execute([$orderId])) throw new Exception("خطاء اثناء تحديث كشف حساب العميل");
 	
 	        /*
 	        |------------------------------------------
 	        | إضافة Log
 	        |------------------------------------------
 	        */
-	        $logStr = "تم تحديث امر البيع من قبل ".$userGroup."* المستخدم قام بإعادة تأهيل امر البيع لإعادة الشحن مرة اخرى بناء على طلب المنشئ";
+	        $newAttempt = $attemptReady ? $curAttempt + 1 : 0;
+	        $logStr = "تم تحديث امر البيع من قبل ".$userGroup."* المستخدم قام بإعادة شحن امر البيع" . ($newAttempt ? " (محاولة رقم ".$newAttempt.")" : "") . " وتحويله الى : ".$exName;
+	        // كل منتج في نقطة مستقلة في سجل الأمر (الشاشة تقسم النص عند علامة *)
+	        if ($oldParts) { $logStr .= " * أسباب الرفض في المحاولة السابقة :" . " * " . implode(" * ", array_map(function ($x) { return str_replace('*', '', $x); }, $oldParts)); }
 		                   
 	        $stmtLog = $this->conn->prepare("
 	            INSERT INTO orders_log (
@@ -2011,9 +2188,12 @@ class Order_tbl {
 	        // حفظ التعديلات
 	        $this->conn->commit();
 	
-	        return array('success','نجح','تم الحفظ بنجاح');
+	        return array('success','نجح','تمت إعادة الأمر الى : '.$exName);
 	
 	    } catch (PDOException $e) {
+	    	if ($this->conn->inTransaction()) {
+			   $this->conn->rollback();
+			}
 	    	throw new Exception($e->getMessage());
 	    }catch (Exception $e) {
 	       	if ($this->conn->inTransaction()) {
@@ -2121,9 +2301,11 @@ class Order_tbl {
 	
 	        // جلب قائمة أسباب الرفض المتاحة
 	        $stmt = $this->conn->query("
-	            SELECT ID, REASON
-	            FROM reasons_data
-	            ORDER BY ID
+	            SELECT R.ID, R.REASON, COUNT(F.REASON_ID) AS USED
+	            FROM reasons_data R
+	            LEFT JOIN reasons_for_product_rejection F ON F.REASON_ID = R.ID
+	            GROUP BY R.ID, R.REASON
+	            ORDER BY USED DESC, R.ID
 	        ");
 	
 	        $reasons = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -2167,7 +2349,13 @@ class Order_tbl {
 	        ");
 	        $stmt->execute([$orderId]);
 	        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-	        $reasonsStmt = $this->conn->query("SELECT ID, REASON FROM reasons_data ORDER BY ID");
+	        $reasonsStmt = $this->conn->query("
+	            SELECT R.ID, R.REASON, COUNT(F.REASON_ID) AS USED
+	            FROM reasons_data R
+	            LEFT JOIN reasons_for_product_rejection F ON F.REASON_ID = R.ID
+	            GROUP BY R.ID, R.REASON
+	            ORDER BY USED DESC, R.ID
+	        ");
 	        return ['status' => true, 'products' => $products, 'reasons' => $reasonsStmt->fetchAll(PDO::FETCH_ASSOC)];
 	    } catch (\Throwable $e) {
 	        error_log('getOrderRejectionReasons: ' . $e->getMessage());

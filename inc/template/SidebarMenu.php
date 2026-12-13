@@ -2,15 +2,6 @@
 $lang = $language['Menu'];
 $UserScript_menu = unserialize($_SESSION['USER_SCRIPT']);
 $usm= isset($UserScript_menu["Admin"])?$UserScript_menu["Admin"]:[];
-$dashboardMenuPermissions = $usm['dashboard'] ?? [];
-$canViewAdminDashboard = false;
-foreach (['Admin', 'CustomerService1', 'CustomerService2', 'Storage', 'Delivery'] as $dashboardRole) {
-    $roleValue = $dashboardMenuPermissions[$dashboardRole] ?? false;
-    if ($roleValue === true || $roleValue === 1 || $roleValue === '1' || $roleValue === 'true') {
-        $canViewAdminDashboard = true;
-        break;
-    }
-}
 
 if ($loginType === 1 && $pageType > 0) {
     ?>
@@ -48,7 +39,6 @@ if ($loginType === 1 && $pageType > 0) {
 					}
 				?>
 					
-                <?php if ($pageType !== 1 || $canViewAdminDashboard): ?>
                 <li id="Dashboard" class="nav-item has-treeview">
                     <a href="?" class="nav-link active">
                         <i class="nav-icon fas fa-tachometer-alt"></i>
@@ -57,7 +47,6 @@ if ($loginType === 1 && $pageType > 0) {
                         </p>
                     </a>
                 </li>
-                <?php endif; ?>
 				
 
             <?php if($_SESSION["ADMIN_TYPE"] && $pageType  === 1){ ?>
@@ -82,6 +71,7 @@ if ($loginType === 1 && $pageType > 0) {
                        (isset($usm["orderlist_ex3"]["View_order_list"]) && $usm["orderlist_ex3"]["View_order_list"] == "true")   ||
                        (isset($usm["orderlist_ex4"]["View_order_list"]) && $usm["orderlist_ex4"]["View_order_list"] == "true")   ||
                        (isset($usm["orderlist_ex5"]["View_order_list"]) && $usm["orderlist_ex5"]["View_order_list"] == "true")   ||
+                       (isset($usm["orderlist_ex6"]["View_order_list"]) && $usm["orderlist_ex6"]["View_order_list"] == "true")   ||
                        (isset($usm["orderlist_ex12"]["View_order_list"]) && $usm["orderlist_ex12"]["View_order_list"] == "true") ||
                        (isset($usm["orderlist_ex13"]["View_order_list"]) && $usm["orderlist_ex13"]["View_order_list"] == "true")
                     ){ ?>
@@ -95,12 +85,12 @@ if ($loginType === 1 && $pageType > 0) {
 		            </a>
 		        </li>
                 <?php } ?>
-
-                <!-- خدمات المتابعة والدعم -->
+                
+				<!-- خدمات المتابعة والدعم -->
                 <?php if((isset($usm["orderlist_ex12"]["View_order_list"]) && $usm["orderlist_ex12"]["View_order_list"]  == "true") ||
 	                     (isset($usm["SupportAfterSales"]["View_order_list"]) && $usm["SupportAfterSales"]["View_order_list"] == "true") ||
 	                     (isset($usm["SupportOrders"]["View_order_list"]) && $usm["SupportOrders"]["View_order_list"] == "true") ||
-                         (isset($usm["SupportOrders"]["View_order_list"]) && $usm["SupportOrders"]["View_order_list"] == "true")){?>
+	                     (isset($usm["CSPerformance"]["view"]) && $usm["CSPerformance"]["view"] == "true")){?>
                 <li class="nav-item has-treeview">
 		        	<a href="#" class="nav-link">
 			            <i class="fas fa-headset nav-icon"></i>
@@ -110,7 +100,7 @@ if ($loginType === 1 && $pageType > 0) {
 			            </p>
 		            </a>
 		            <ul class="nav nav-treeview badge-gray60">
-
+                        		
                         <!-- طلبات تم شحنها-->
                         <?php if(isset($usm["SupportAfterSales"]["View_order_list"]) && $usm["SupportAfterSales"]["View_order_list"] == "true"){ ?>
                         <li class="nav-item">
@@ -135,8 +125,18 @@ if ($loginType === 1 && $pageType > 0) {
                         </li>
                 		<?php } ?>
 						
+						<!-- أداء خدمة العملاء والمناديب -->
+                        <?php if(isset($usm["CSPerformance"]["view"]) && $usm["CSPerformance"]["view"] == "true"){ ?>
+                        <li class="nav-item">
+                            <a href="?Go=CSPerformance" class="nav-link">
+                                <i class="fa fa-ellipsis-v nav-icon "></i>
+                                <p>أداء خدمة العملاء والمناديب</p>
+                            </a>
+                        </li>
+                        <?php } ?>
+
 						<!-- تتبع تأكيد الشحنه من المندوبين-->
-                        <?php if($usm["orderlist_ex12"]["View_order_list"]  == "true"){ ?>
+                        <?php if(isset($usm["orderlist_ex12"]["View_order_list"]) && $usm["orderlist_ex12"]["View_order_list"]  == "true"){ ?>
                         <li class="nav-item">
                             <a href="?Go=Orderlist&ty=1&ex=12" class="nav-link">
                                 <i class="fa fa-ellipsis-v nav-icon "></i>
@@ -248,8 +248,7 @@ if ($loginType === 1 && $pageType > 0) {
                         (isset($usm["orderlist_ex10"]["View_order_list"]) && $usm["orderlist_ex10"]["View_order_list"]  == "true") ||
                         (isset($usm["StockReceipt"]['view']) && $usm["StockReceipt"]['view'] == "true") ||
                         (isset($usm["StockIssue"]['view']) && $usm["StockIssue"]['view'] == "true") ||
-                        (isset($usm["InternalTransfer"]['view']) && $usm["InternalTransfer"]['view']) ||
-                        (isset($usm["orderlist_ex6"]["View_order_list"]) && $usm["orderlist_ex6"]["View_order_list"] == "true")){ ?>
+                        (isset($usm["InternalTransfer"]['view']) && $usm["InternalTransfer"]['view'])){ ?>
                         <li class="nav-item has-treeview">
                             <a href="#" class="nav-link">
                                 <i class="fa-solid fa-warehouse nav-icon"></i>
@@ -259,14 +258,6 @@ if ($loginType === 1 && $pageType > 0) {
                                 </p>
                             </a>
                             <ul class="nav nav-treeview badge-gray60">
-                                <?php if(isset($usm["orderlist_ex6"]["View_order_list"]) && $usm["orderlist_ex6"]["View_order_list"] == "true"){ ?>
-                                <li class="nav-item">
-                                    <a href="?Go=Orderlist&ty=1&ex=6" class="nav-link">
-                                        <i class="fa fa-ellipsis-v nav-icon"></i>
-                                        <p>تأكيد الشحن والتوصيل</p>
-                                    </a>
-                                </li>
-                                <?php } ?>
                 			<?php if((isset($usm["orderlist_ex7"]["View_order_list"]) && $usm["orderlist_ex7"]["View_order_list"]  == "true") ||
                                    (isset($usm["orderlist_ex8"]["View_order_list"]) && $usm["orderlist_ex8"]["View_order_list"]  == "true") ||
                                    (isset($usm["orderlist_ex9"]["View_order_list"]) && $usm["orderlist_ex9"]["View_order_list"]  == "true") ||
@@ -358,6 +349,17 @@ if ($loginType === 1 && $pageType > 0) {
                             	
                         	<?php } ?>
                             
+                            <?php if((isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))
+                            		|| (($usm["CourierReopen"]["view"] ?? '') == "true") || (($usm["CourierReopen"]["reopen"] ?? '') == "true")){ ?>
+	                                <li class="nav-item">
+	                                    <a href="?Go=CourierReopen" class="nav-link">
+	                                        <i class="fa fa-undo nav-icon"></i>
+	                                        <p>
+	                                            رد أوامر المندوب للمخزن
+	                                        </p>
+	                                    </a>
+	                                </li>
+                            <?php } ?>
                             <?php if(isset($usm["StockAudit"]) && 
                             		 $usm["StockAudit"]['view'] == "true" ){ ?>    
 	                                <li class="badge badge-red0 pt-1 pb-1 pl-2 pr-2 nav-header" style="font-size: 10px;">جرد ومطابقة</li>
@@ -401,6 +403,16 @@ if ($loginType === 1 && $pageType > 0) {
 	                                        <i class="far fa-circle nav-icon"></i>
 	                                        <p>
 	                                            تقرير حركة عهدة المندوبين 
+	                                        </p>
+	                                    </a>
+	                                </li>
+                            	<?php } ?>
+                            	<?php if(isset($usm["DelegatesInventoryReport"]) && $usm["DelegatesInventoryReport"]["view"] == "true"){ ?>    
+                                	<li class="nav-item">
+	                                    <a href="?Go=WarehouseDashboard" class="nav-link">
+	                                        <i class="fas fa-tachometer-alt nav-icon"></i>
+	                                        <p>
+	                                            لوحة أمين المخزن 
 	                                        </p>
 	                                    </a>
 	                                </li>
@@ -530,6 +542,26 @@ if ($loginType === 1 && $pageType > 0) {
                                     </a>
                                 </li>
 								<?php } ?>
+								<?php if($UserScript_menu["Admin"]["Reports"]["View"] == "true"){ ?>
+                                <li class="nav-item">
+                                    <a href="?Go=PublicReports" class="nav-link">
+                                        <i class="fa fa-ellipsis-v nav-icon "></i>
+                                        <p>
+											تقرير عامه
+                                        </p>
+                                    </a>
+								</li>
+								<?php } ?>
+								<?php if((isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))|| (($usm["GlLedger"]["view"] ?? '') == "true") || (($usm["GlLedger"]["post"] ?? '') == "true") || (($usm["GlLedger"]["admin"] ?? '') == "true")){ ?>
+								<li class="nav-item">
+                                    <a href="?Go=GlLedger" class="nav-link">
+                                        <i class="fa fa-ellipsis-v nav-icon "></i>
+                                        <p>
+                                            الأستاذ العام
+                                        </p>
+                                    </a>
+                                </li>
+            					<?php } ?>
 							<?php } ?>
 							</ul>
                         </li>
@@ -751,20 +783,29 @@ if ($loginType === 1 && $pageType > 0) {
 					            		<?php
 					            		}
 					            		?>
-            							<?php
-            							if($UserScript_menu["Admin"]["Reports"]["View"] == "true"){
-            							?>
+            							
+            							<?php if((isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))
+                            		|| (($usm["ShippingCompanies"]["view"] ?? '') == "true") || (($usm["ShippingCompanies"]["admin"] ?? '') == "true")){ ?>
                                         <li class="nav-item">
-                                            <a href="?Go=PublicReports" class="nav-link">
+                                            <a href="?Go=ShippingCompanies" class="nav-link">
                                                 <i class="fa fa-ellipsis-v nav-icon "></i>
                                                 <p>
-                                                    تقرير عامه
+                                                    شركات الشحن
                                                 </p>
                                             </a>
                                         </li>
-            							<?php
-            							}
-            							?>
+            							<?php } ?>
+            							<?php if(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true)){ ?>
+                                        <li class="nav-item">
+                                            <a href="?Go=DatabaseUpdate" class="nav-link">
+                                                <i class="fa fa-ellipsis-v nav-icon "></i>
+                                                <p>
+                                                    تحديث قاعدة البيانات
+                                                </p>
+                                            </a>
+                                        </li>
+            							<?php } ?>
+            							
                                     </ul>
                                 </li>		
                 <?php
@@ -1114,3 +1155,6 @@ if ($loginType === 1 && $pageType > 0) {
         <?php
     }
     ?>
+	<aside>
+		<p class ="mt-5"><p>
+	</aside>

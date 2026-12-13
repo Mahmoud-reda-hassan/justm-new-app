@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 class Zones_tbl {
 	private $zonesTbl = 'ZONES';
 	public  $zone_id;
@@ -30,11 +31,11 @@ class Zones_tbl {
                             ON A.ZONE_ID = B.ZONE_ID
                              ';
 		if(!empty($_GET["search"]["value"])){
-			$sqlQuery .= ' WHERE (A.ZONE_ID     LIKE   "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.ZONE_NAME       LIKE     "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.ZONE_NAME_EN    LIKE  "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.SHIPPING_LOWEST LIKE      "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.SHIPPING_RATE   LIKE   "%'.$_GET["search"]["value"].'%") ';
+			$sqlQuery .= ' WHERE (A.ZONE_ID     LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.ZONE_NAME       LIKE     "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.ZONE_NAME_EN    LIKE  "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.SHIPPING_LOWEST LIKE      "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.SHIPPING_RATE   LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		}
 		    $sqlQuery .= ' GROUP BY A.ZONE_ID,
                               A.ZONE_NAME,
@@ -46,12 +47,12 @@ class Zones_tbl {
 							  A.SHIPPING_TYPE ';
 		if(!empty($_GET["order"])){
 			$columnsArray=['A.ZONE_ID', 'A.ZONE_NAME', 'A.ZONE_NAME_EN', 'A.SHIPPING_RATE', 'A.SHIPPING_TIME_MAX','A.STORE_ID', 'A.SHIPPING_TYPE'];
-			$sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+			$sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		} else {
 			$sqlQuery .= ' ORDER BY A.ZONE_ID DESC ';
 		}
 		if(!empty($_GET["length"]) && $_GET["length"] != -1){
-			$sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ' ;
+			$sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ' ;
 		}
 		$stmt = $this->conn->prepare($sqlQuery);
 		$stmt->execute();

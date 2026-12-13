@@ -1,18 +1,51 @@
 <?php
+include_once __DIR__.'/Classes/OrderPhone.php';
+$__tp = array('start' => microtime(true));
 ob_start("ob_gzhandler");
 include_once(__dir__.'/../config.php');
-include_once(ABSPATH.'/inc/Classes/user_permission.php');
+include_once(ABSPATH.'/inc/Classes/user_permission.php'); // session_start() هنا (قد ينتظر قفل الجلسة)
+// طلب أكبر من post_max_size (أو قطعه الخادم) يصل $_POST فارغًا؛ نرجّع رسالة واضحة بدل فشل صامت
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST) && empty($_FILES)) {
+	$__lim = ini_get('post_max_size'); $__u = strtoupper(substr($__lim, -1)); $__b = (int)$__lim;
+	if ($__u === 'G') { $__b *= 1073741824; } elseif ($__u === 'M') { $__b *= 1048576; } elseif ($__u === 'K') { $__b *= 1024; }
+	if ($__b > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $__b) {
+		ob_end_clean(); header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(array('e', 'حجم البيانات المرسلة أكبر من المسموح في الخادم. لم يتم الحفظ.'), JSON_UNESCAPED_UNICODE); exit;
+	}
+}
+// أوامر البيع الكبيرة تصل كـ JSON (انظر PostJson) حتى لا تُقطع عند حد max_input_vars
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !empty($_POST['jsonKeys'])) {
+	include_once(ABSPATH.'/inc/Classes/PostJson.php');
+	$__pjErr = PostJson::apply($_POST);
+	if ($__pjErr !== null) { ob_end_clean(); header('Content-Type: application/json; charset=utf-8'); echo json_encode(array('e', $__pjErr), JSON_UNESCAPED_UNICODE); exit; }
+}
+$__tp['session'] = microtime(true);
 include_once(ABSPATH.'/inc/auth_system.php'); // تحميل ملف التشفير
 include_once(ABSPATH.'/inc/Databases/dbconn.php');
 include_once(ABSPATH.'/inc/Classes/secure/TrafficGuard.php');
 
 $Database 	= new dbconn();
 $db        	= $Database->getConnection(DB_HOST,DB_PORT,DB_USER,DB_PASSWORD,DB_NAME,DB_CHARSET);
+$__tp['db'] = microtime(true);
 
 $trafficGuard = new TrafficGuard($db);
 $trafficContext = $trafficGuard->check(
     $_SESSION['USER_ID'] ?? null
 );
+$__tp['guard'] = microtime(true);
+// تشخيص الأداء: يظهر في المتصفح (Network > الطلب > Timing / Response Headers: Server-Timing)
+register_shutdown_function(function () use (&$__tp) {
+	if (headers_sent()) { return; }
+	$t = microtime(true);
+	$ms = function ($a, $b) { return round(max(0, $b - $a) * 1000); };
+	$first = isset($_SERVER['REQUEST_TIME_FLOAT']) ? (float)$_SERVER['REQUEST_TIME_FLOAT'] : $__tp['start'];
+	header('Server-Timing: boot;dur=' . $ms($first, $__tp['start']) .
+		', session;dur=' . $ms($__tp['start'], $__tp['session']) .
+		', dbconnect;dur=' . $ms($__tp['session'], $__tp['db']) .
+		', guard;dur=' . $ms($__tp['db'], $__tp['guard']) .
+		', handler;dur=' . $ms($__tp['guard'], $t) .
+		', total;dur=' . $ms($first, $t), false);
+});
 if (!$trafficContext['allowed']) {
 
     http_response_code(429);
@@ -147,7 +180,37 @@ if(isset($_SESSION) && count($_SESSION)>0 && isset($_SESSION['USER_ID']) && !emp
     	$uTDelivery = $_SESSION['DELIVERY_TYPE'];
     }
 }
+
+/**
+ * أي كمية تظهر في تقرير المخزون بلوحة التحكم:
+ *  - المسوق: USER_QTY (بعد خصم المحجوز)
+ *  - الإدارة/خدمة العملاء: ADMIN_QTY (مخزون خدمة العملاء بدون محجوز التجهيز والشحن)
+ *  - أمين المخزن (صلاحيات إذن استلام/صرف/تحويل/جرد) والمدير: STORE_QTY الفعلية، وله التبديل
+ */
+function dashInvPolicy($uTAdmin, $uTAffil, $UserScript) {
+	// المسوق: الكمية المتاحة له فقط (USER_QTY)
+	if ($uTAffil && (!$uTAdmin || (isset($_POST['page']) && $_POST['page'] === 'Affiliate'))) { return array('modes' => array('USER_QTY' => 'المستخدم'), 'default' => 'USER_QTY'); }
+	// الإدارة: 3 أزرار — المستخدم / خدمة العملاء / الفعلي. الافتراضي: خدمة العملاء، ولأمين المخزن: الفعلي
+	$modes = array('USER_QTY' => 'المستخدم', 'ADMIN_QTY' => 'خدمة العملاء', 'STORE_QTY' => 'الفعلي');
+	$def = 'ADMIN_QTY';
+	$a = isset($UserScript['Admin']) ? $UserScript['Admin'] : array();
+	foreach (array('StockReceipt','StockIssue','StockTransfer','StockAudit') as $k) { if (isset($a[$k]['view']) && $a[$k]['view'] == 'true') { $def = 'STORE_QTY'; } }
+	return array('modes' => $modes, 'default' => $def);
+}
+// صلاحيات عرض الأمر: لا عرض بدون تسجيل دخول. الإدارة ترى الكل، المسوّق أوامره فقط، المندوب الأوامر المسندة له
+function orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery) {
+	if (empty($_SESSION['USER_ID'])) { http_response_code(401); ResponseData(['e','يجب تسجيل الدخول']); exit; }
+	if ($uTAdmin) { return; }
+	if ($uTAffil) { $order_tbl->restrictOrderBy = (int)$_SESSION['USER_ID']; return; }
+	if ($uTDelivery) { $order_tbl->restrictDeliveryId = (int)$_SESSION['USER_ID']; return; }
+	http_response_code(403); ResponseData(['e','غير مصرح']); exit;
+}
 $http_RQM = $_SERVER['REQUEST_METHOD'];
+// طلبات قراءة فقط: نحرر قفل الجلسة مبكرًا حتى لا تنتظر الطلبات المتوازية بعضها (قراءة $_SESSION تظل متاحة)
+$__ctl = $_GET['CONTROL'] ?? ($_POST['CONTROL'] ?? '');
+if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGroup', 'ProductsData', 'ProductsPicker', 'supplierslist'), true) && session_status() === PHP_SESSION_ACTIVE) {
+	session_write_close();
+}
 /*=======================================
 	$Database => USERS TABLE
 ========================================*/
@@ -403,6 +466,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		    $Users_tbl->AFFILIATEED_WITH   = $x['AFFILIATEED_WITH'];
 		    $Users_tbl->LIVEL              = 0;
 		    $Users_tbl->COMMISSION_SALES   = $x['COMMISSION_SALES'];
+		    $Users_tbl->COMMISSION_TYPE    = $x['COMMISSION_TYPE'] ?? 'PER_PIECE';
 		    $Users_tbl->TEAM_COMMISSION    = $x['TEAM_COMMISSION'];
 		    //---------Delivery-------------
 		    $Users_tbl->ZONE_ID            = $x['ZONE_ID'];
@@ -466,6 +530,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		    //---------affilate-------------
 		    $Users_tbl->AFFILIATEED_WITH   = $x['AFFILIATEED_WITH'];
 		    $Users_tbl->COMMISSION_SALES   = $x['COMMISSION_SALES'];
+		    $Users_tbl->COMMISSION_TYPE    = $x['COMMISSION_TYPE'] ?? 'PER_PIECE';
 		    $Users_tbl->TEAM_COMMISSION    = $x['TEAM_COMMISSION'];
 		    //---------Delivery-------------
 		    $Users_tbl->ZONE_ID            = $x['ZONE_ID'];
@@ -498,6 +563,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 	    if($UserScript['Admin']['Administrative-Structure']['Addnew'] == "true" || $UserScript['Admin']['Administrative-Structure']['Update'] == "true"){
 			$UserGroup_tbl = new User_group_tbl($db);
 			$UserGroup_tbl->user_group_id = $_POST['data_id'];
+			$UserGroup_tbl->format = (isset($_POST['format']) && $_POST['format'] === 'json') ? 'json' : 'html';
 			$UserGroup_tbl->user_permission_array();
 	    } else {
 			ResponseData('not_permission_view');
@@ -1218,6 +1284,23 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 	    exit;
 	}
 	
+	if($uTAdmin ==1 && $http_RQM == 'POST' && isset($_POST['CONTROL']) && $_POST['CONTROL'] == 'uploadProductImage') {
+	    if($UserScript['Admin']['Products']["Addnew"] == "true" || $UserScript['Admin']['Products']["Update"] == "true"){
+	        session_write_close();
+	        try {
+	            require_once __DIR__ . '/Classes/ProductImage.php';
+	            $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
+	            $url = ProductImage::save($_FILES['image'] ?? [], $base);
+	            ResponseData(array('success', 'تم', 'تم رفع الصورة', array('url' => $url)));
+	        } catch (Exception $e) {
+	            ResponseData(array('error', 'خطأ', $e->getMessage(), []));
+	        }
+	    } else {
+	        echo 'not_permission_view';
+	    }
+	    exit;
+	}
+
 	if($uTAdmin ==1 && $http_RQM == 'POST' && isset($_POST['CONTROL']) && $_POST['CONTROL'] == 'addProduct') {
 	    if($UserScript['Admin']['Products']["Addnew"] == "true"){
 	        if(!empty($_POST['ProductName']) &&
@@ -1381,6 +1464,11 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		$Products_tbl->selectProduct();
 	    exit;
 	}
+	if($http_RQM == 'GET'  && !empty($_GET['CONTROL'])  && $_GET['CONTROL']  === 'ProductsPicker' ) {
+		$Products_tbl		= new Products_tbl($db);
+		$Products_tbl->ProductsPicker();
+		exit();
+	}
 	if($http_RQM == 'GET'  && !empty($_GET['CONTROL'])  && $_GET['CONTROL']  === 'ProductsData' ) {	
 		$Products_tbl		= new Products_tbl($db);
 		$Products_tbl->ProductsData();
@@ -1454,6 +1542,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		if(!empty($_GET["order_id"])){
 			$order_tbl          = new Order_tbl($db);
 			$order_tbl->order_id = $_GET['order_id'];
+			orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery);
 			ResponseData($order_tbl->orderView());
 		}else{
 			ResponseData('Failure_params');
@@ -1470,14 +1559,37 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		$params  = $_POST['orderData'];
 		$orderid = array_key_first($params);
 		$lastUp  = $params[$orderid]['olup'];
-		ResponseData($order_tbl->resetOrder($orderid, $lastUp));
+		ResponseData($order_tbl->resetOrder($orderid, $lastUp, (int)($_POST['existsId'] ?? 1)));
+        exit;
+    }
+    if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventoryScopes') {
+		session_write_close();
+		require_once __DIR__ . '/Classes/InventoryScopes.php';
+		$__sc = (new InventoryScopes($db))->scopes();
+		$__pol = dashInvPolicy($uTAdmin, $uTAffil, $UserScript);
+		$__sc['qty'] = array('default' => $__pol['default'], 'modes' => array_map(function($k, $v){ return array('key' => $k, 'label' => $v); }, array_keys($__pol['modes']), array_values($__pol['modes'])));
+		ResponseData($__sc);
         exit;
     }
     if(($uTAdmin || $uTAffil) && $http_RQM == 'POST'  && isset($_POST['CONTROL']) && $_POST['CONTROL'] === 'getInventory') {
 		$order_tbl          = new Order_tbl($db);
 		$order_tbl->rq_parm = $_POST;
+		// المخزن لازم يكون مخزن بيع مباشر، وإلا يُستخدم مخزن بيع الفرع الرئيسي
+		require_once __DIR__ . '/Classes/InventoryScopes.php';
+		$invStore = (new InventoryScopes($db))->resolveStore($_POST['stoid'] ?? 0);
+		$order_tbl->rq_parm['stoid'] = $invStore;
 	
-		ResponseData($order_tbl->getInventory(array() ,$_POST['stoid']));
+		$__r = $order_tbl->getInventory(array() ,$invStore);
+		if (!empty($_POST['dash'])) {
+			// لوحة التحكم: نُرجع أعمدة الكميات المسموحة للمستخدم فقط (QTY_USER_QTY ...) وباقي الأعمدة تُحذف
+			$__pol = dashInvPolicy($uTAdmin, $uTAffil, $UserScript);
+			foreach ($__r['data'] as &$__row) {
+				foreach (array_keys($__pol['modes']) as $__k) { $__row['QTY_' . $__k] = (int)$__row[$__k]; }
+				unset($__row['USER_QTY'], $__row['ADMIN_QTY'], $__row['PROCES_QTY'], $__row['STORE_QTY']);
+			}
+			unset($__row);
+		}
+		ResponseData($__r);
         exit;
     }
 /*===================================================
@@ -1487,11 +1599,19 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 	/*===================================================
 	** $Database ORDER_SERVEICE table 
 	**====================================================*/
+		// صلاحيات التذاكر: الإدارة (صفحة الإدارة وحساب إداري) ترى كل التذاكر. غير ذلك (المسوّق...) يقتصر على تذاكره وتذاكر أوامره،
+		// ونوع المرسل يُحدَّد من الخادم ولا يُصدَّق ptype القادم من المتصفح
+		$osReq    = array_merge($_GET, $_POST);
+		$osPType  = (int)($osReq['ptype'] ?? 0);
+		$osIsAdm  = ($uTAdmin && $osPType === 1);
+		$osType   = $osIsAdm ? 1 : (($osPType === 1 || $osPType === 0) ? 2 : $osPType);
+		$osRestr  = $osIsAdm ? null : (int)$_SESSION['USER_ID'];
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'addOrderServeiceOS') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->ORDER_ID 	= $_POST['orderid'];
 			$OS_tbl->USER_ID	= $_SESSION["USER_ID"];
-			$OS_tbl->USER_TYPE  = $_POST['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			$OS_tbl->last_update= $_POST['lu'];
 			$OS_tbl->OST_ID		= $_POST['ostid'];
 			$OS_tbl->OSTX_MSG	= $_POST['ostxmsg'];
@@ -1499,15 +1619,137 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceSENDMSG') {
-			if($_POST['ptype'] == 0){
+			if($osPType == 0){
 				ResponseData(['e','غير قادر على تحديث حالة الرسائل']);
 			} 
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OS_ID	    	= $_POST['osid'];
 			$OS_tbl->OSTX_MSG		= $_POST['ostxmsg'];
 			$OS_tbl->USER_ID		= $_SESSION['USER_ID'];
-			$OS_tbl->USER_TYPE      = $_POST['ptype'];
+			$OS_tbl->USER_TYPE      = $osType;
+			$OS_tbl->msgInternal    = (!empty($_POST['internal']) && $osIsAdm) ? 1 : 0; // ملاحظة داخلية: للإدارة فقط
 			ResponseData($OS_tbl->OSinsert('msg'));
+			exit;
+		}
+		// ---- مساحة عمل الدعم (للإدارة من صفحة الإدارة فقط) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceINBOX') {
+			$cs = new Order_Service_Case($db);
+			ResponseData(['s', $cs->inbox()]);
+			exit;
+		}
+		// ---- مركز تنبيهات الإدارة (زر الجرس): قراءة فقط ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlerts') {
+			$al = Admin_Alerts::fromSession($db);
+			ResponseData(['s', $al->summary()]);
+			exit;
+		}
+		// ---- مكالمات موظفي خدمة العملاء + غيابهم عن الشاشة ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && in_array($_GET['CONTROL'], ['CSPresenceConfig','CSAbsenceReport','CSCallLog','CSAbsenceAck','CSAbsenceMinutes','CSCallLimits'], true)) {
+			try {
+				$cp = CS_Presence::fromSession($db);
+				switch($_GET['CONTROL']) {
+					case 'CSPresenceConfig': ResponseData(['s', $cp->config()]); break;
+					case 'CSAbsenceReport':  ResponseData(['s', ['id' => $cp->report($_POST['away'] ?? 0)]]); break;
+					case 'CSCallLog':        ResponseData(['s', $cp->logCall($_POST['oid'] ?? 0, $_POST['result'] ?? null, $_POST['sec'] ?? 0, $_POST['note'] ?? '', !empty($_POST['snooze']), $_POST['mins'] ?? 0)]); break;
+					case 'CSAbsenceAck':     ResponseData(['s', ['n' => !empty($_POST['all']) ? $cp->ackAll() : $cp->ack((array)($_POST['ids'] ?? []))]]); break;
+					case 'CSCallLimits':     ResponseData(['s', $cp->setCallLimits($_POST['min'] ?? 0, $_POST['max'] ?? 0)]); break;
+					case 'CSAbsenceMinutes': ResponseData(['s', ['m' => $cp->setMinutes($_POST['m'] ?? 0)]]); break;
+				}
+			} catch (Throwable $e) { error_log('CSPresence: ' . $e->getMessage()); ResponseData(['e', ($e instanceof PDOException || !($e instanceof Exception)) ? 'تعذّر تنفيذ العملية' : ($e->getMessage() ?: 'تعذّر تنفيذ العملية')]); }
+			exit;
+		}
+		// ---- لوحة أداء خدمة العملاء والمناديب (قراءة فقط، بصلاحية CSPerformance.view) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'CSPerformance') {
+			$cp = CS_Performance::fromSession($db);
+			if($cp === null) { ResponseData(['e', 'لا تملك صلاحية عرض هذه الشاشة']); exit; }
+			try { $cp->setLimits(CS_Presence::callLimits($db)); if(!empty($_GET['day'])) { $rr = $cp->day($_GET['day']); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); exit; } $rr = $cp->run($_GET['from'] ?? '', $_GET['to'] ?? ''); $rr['canSet'] = CS_Presence::fromSession($db)->canManage(); ResponseData(['s', $rr]); }
+			catch (Throwable $e) { error_log('CSPerformance: ' . $e->getMessage()); ResponseData(['e', 'تعذّر حساب الأداء الآن']); }
+			exit;
+		}
+		// ---- البحث الموحد في القائمة الرئيسية (قراءة فقط، بنفس صلاحيات ونطاق المستخدم) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminSearch') {
+			try {
+				$as = Admin_Search::fromSession($db);
+				if(isset($_GET['client'])) { ResponseData(['s', ['orders' => $as->clientOrders($_GET['client'])]]); }
+				else { ResponseData(['s', $as->run($_GET['q'] ?? '')]); }
+			} catch (Throwable $e) { error_log('AdminSearch: ' . $e->getMessage()); ResponseData(['e', 'تعذّر البحث الآن']); }
+			exit;
+		}
+		// ---- نافذة "عرض" الأمر من لوحة التنبيهات (قراءة فقط) ----
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'AdminAlertOrder') {
+			$al = Admin_Alerts::fromSession($db);
+			try { $d = $al->orderDetail($_GET['oid'] ?? 0); }
+			catch (Throwable $e) { error_log('AdminAlertOrder: ' . $e->getMessage()); ResponseData(['e', 'تعذّر تحميل بيانات الأمر']); exit; }
+			ResponseData($d ? ['s', $d] : ['e', 'الأمر غير متاح لك أو لم يعد في نطاقك']);
+			exit;
+		}
+		// ---- إجراء حذف/رفض حذف من لوحة التنبيهات: حارس صلاحيات ثم نفس دوال Order_tbl الحالية ----
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'AdminAlertDelete') {
+			$al = Admin_Alerts::fromSession($db);
+			$g  = $al->deleteGuard($_POST['oid'] ?? 0, $_POST['lup'] ?? null, $_POST['mode'] ?? null);
+			if(!$g['ok'] || empty($_POST['lup']) || !in_array($_POST['mode'] ?? '', ['execute', 'reject'], true)){
+				ResponseData(['error', 'تعذّر التنفيذ', $g['ok'] ? 'بيانات الطلب غير مكتملة' : $g['msg']]);
+				exit;
+			}
+			$order_tbl              = new Order_tbl($db);
+			$order_tbl->order_id    = (int)$_POST['oid'];
+			$order_tbl->last_update = htmlspecialchars(strip_tags($_POST['lup']));
+			if($_POST['mode'] === 'execute'){ $order_tbl->deleteOrder(); } else { $order_tbl->unDeleteOrder(); }
+			exit;
+		}
+		if($osIsAdm && !empty($_GET['CONTROL']) && $_GET['CONTROL'] == 'OrderServeiceCARDPREVIEW') {
+			$cs = new Order_Service_Case($db);
+			$t  = (string)($_GET['type'] ?? '');
+			$ck = new Order_Service_tbl($db);
+			if(!$ck->canAccess($_GET['osid'] ?? 0)){ ResponseData(['e','غير مصرح لك بالوصول لهذه التذكرة']); exit; }
+			$snap = $cs->snapshot((int)($_GET['osid'] ?? 0), $t);
+			ResponseData($snap ? ['s', $snap, $t === 'stock' ? $cs->stockNumbers((int)$_GET['osid']) : null] : ['e','تعذر تجهيز البيانات']);
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceCARDSEND') {
+			if(!Order_Service_Case::extReady($db)){ ResponseData(['e','يلزم تشغيل سكريبت التحديث أولاً (SUPPORT_CASE_WORKSPACE.sql)']); exit; }
+			$cs = new Order_Service_Case($db);
+			$titles = ['order'=>'بيانات الأمر','log'=>'سجل الأمر','ship'=>'حركة الشحن','stock'=>'المنتجات والتوفر'];
+			$types = array_values(array_unique(array_filter((array)($_POST['types'] ?? []), function($t) use ($titles){ return isset($titles[$t]); })));
+			if(!$types){ ResponseData(['e','لم يتم اختيار بيانات للإرسال']); exit; }
+			$out = [];
+			foreach($types as $t){
+				$snap = $cs->snapshot((int)($_POST['osid'] ?? 0), $t);
+				if(!$snap){ $out[] = ['e',$t]; continue; }
+				$OS_tbl = new Order_Service_tbl($db);
+				$OS_tbl->OS_ID = $_POST['osid'];
+				$OS_tbl->USER_ID = $_SESSION['USER_ID'];
+				$OS_tbl->USER_TYPE = 1;
+				$OS_tbl->OSTX_MSG = $titles[$t];
+				$OS_tbl->msgKind = 1;
+				$OS_tbl->msgPayload = json_encode($snap, JSON_UNESCAPED_UNICODE);
+				$out[] = $OS_tbl->OSinsert('msg');
+			}
+			ResponseData(['s', $out]);
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceDECISION') {
+			if(!Order_Service_Case::extReady($db)){ ResponseData(['e','يلزم تشغيل سكريبت التحديث أولاً (SUPPORT_CASE_WORKSPACE.sql)']); exit; }
+			$payload = Order_Service_Case::decisionPayload((string)($_POST['code'] ?? ''), (string)($_POST['note'] ?? ''));
+			if(!$payload){ ResponseData(['e','قرار غير معروف']); exit; }
+			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->OS_ID = $_POST['osid'];
+			$OS_tbl->USER_ID = $_SESSION['USER_ID'];
+			$OS_tbl->USER_TYPE = 1;
+			$OS_tbl->OSTX_MSG = $payload['text'];
+			$OS_tbl->msgKind = 2;
+			$OS_tbl->msgPayload = json_encode($payload, JSON_UNESCAPED_UNICODE);
+			ResponseData($OS_tbl->OSinsert('msg'));
+			exit;
+		}
+		if($osIsAdm && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceMETA') {
+			$ck = new Order_Service_tbl($db);
+			if(!$ck->canAccess($_POST['osid'] ?? 0)){ ResponseData(['e','غير مصرح لك بالوصول لهذه التذكرة']); exit; }
+			$cs = new Order_Service_Case($db);
+			$as = $_POST['assign'] ?? null; $as = in_array($as, ['me','none'], true) ? $as : null;
+			$pr = isset($_POST['priority']) && $_POST['priority'] !== '' ? (int)$_POST['priority'] : null;
+			ResponseData($cs->setMeta((int)$_POST['osid'], $as, $pr, $_SESSION['USER_ID']));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'addOrderServeiceTYPE') {
@@ -1517,23 +1759,29 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_GET['CONTROL'])  &&  $_GET['CONTROL'] == 'OrderServeiceCHAT') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OS_ID		= $_GET['osid'];
-			$OS_tbl->USER_TYPE  = $_GET['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			ResponseData($OS_tbl->OSview('osch'));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceREADMSG') {
 			$OS_tbl = new Order_Service_tbl($db);
+			$OS_tbl->restrictUserId = $osRestr;
 			$OS_tbl->OSTX_ID		= $_POST['ostxid'];
-			$OS_tbl->USER_TYPE      = $_POST['ptype'];
+			$OS_tbl->USER_TYPE      = $osType;
 			ResponseData($OS_tbl->OSupdate('readmsg'));
 			exit;
 		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'OrderServeiceClose') {
+			if(!$osIsAdm){
+				ResponseData(['e','غير مصرح لك بإغلاق التذكرة']);
+				exit;
+			}
 			$OS_tbl = new Order_Service_tbl($db);
 			$OS_tbl->OS_ID		= $_POST['osid'];
 			$OS_tbl->USER_ID	= $_SESSION["USER_ID"];
-			$OS_tbl->USER_TYPE  = $_POST['ptype'];
+			$OS_tbl->USER_TYPE  = $osType;
 			ResponseData($OS_tbl->OSupdate('osClose'));
 			exit;
 		}
@@ -1690,6 +1938,17 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 					exit;
 				}
 			}
+		// أرقام العميل + إضافة/اختيار رقم التواصل الإضافي لأمر البيع
+		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'clientPhoneList') {
+			$Client_tbl = new Client_tbl($db);
+			ResponseData(array('ready' => OrderPhone::ready($db), 'phones' => $Client_tbl->clientPhoneList((int)($_POST['cli_id'] ?? 0))));
+			exit;
+		}
+		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'orderSecondPhone') {
+			$Client_tbl = new Client_tbl($db);
+			ResponseData($Client_tbl->orderSecondPhone($_POST['cli_id'] ?? 0, $_POST['tel_id'] ?? 0, $_POST['cli_tel'] ?? '', $_POST['whatsapp'] ?? 0, $_POST['telegram'] ?? 0));
+			exit;
+		}
 		if(($uTAdmin || $uTAffil) && !empty($_POST['CONTROL']) && $_POST['CONTROL'] == 'deleteClientTel') {
 					$Client_tbl		    = new Client_tbl($db);
 					$Client_tbl->tel_id    = $_POST['tel_id'];
@@ -1957,6 +2216,7 @@ $http_RQM = $_SERVER['REQUEST_METHOD'];
 				if(!empty($_POST["order_id"])){
 					$order_tbl          = new Order_tbl($db);
 					$order_tbl->order_id = $_POST['order_id'];
+					orderViewScope($order_tbl, $uTAdmin, $uTAffil, $uTDelivery);
 					$order_tbl->orderView();
 				}else{
 					ResponseData('Failure_params');

@@ -828,21 +828,25 @@ function custodyTotal (dt) {
 	}*/
 function Reactivation(orderData) {
 	if (ptype == 1) { // && userlogin_data['uScript']['Admin'][orderlistDir]['transformation'] == "true")
-		
-		Swal.fire({
-			title: 'هل أنت متأكد؟',
-			text: 'سيتم إعادة تفعيل الطلب',
-			icon: 'warning',
-			showCancelButton: true,
-			confirmButtonText: 'نعم، تنفيذ',
-			cancelButtonText: 'إلغاء',
-			confirmButtonColor: '#3085d6',
-			cancelButtonColor: '#d33'
+
+		// الموظف يختار الحالة التي يعود إليها الأمر (EXISTS_ID): خدمة العملاء أو قيد التجهيز
+		RJUI.pickStatus({
+			title: 'إعادة شحن الأمر',
+			subtitle: 'اختر الحالة التي سيعود إليها الأمر المرفوض',
+			confirmText: 'إعادة الشحن',
+			options: [
+				{ id: '1', icon: '🔎', label: 'قيد المراجعة', desc: 'تراجعه خدمة العملاء قبل التجهيز' },
+				{ id: '2', icon: '⏳', label: 'مؤجل', desc: 'تأجيل الشحن حسب طلب العميل' },
+				{ id: '3', icon: '📦', label: 'غير متوفر', desc: 'منتجات غير متوفرة حاليًا (حجز مسبق)' },
+				{ id: '4', icon: '📵', label: 'العميل لا يستجيب', desc: 'لحين الوصول للعميل' },
+				{ id: '7', icon: '🏭', label: 'قيد التجهيز', desc: 'مباشرة للمخزن، ويتحقق من توفر كل المنتجات' }
+			],
+			note: 'تبدأ محاولة شحن جديدة ويتصفّر المسلَّم والمرتجع، وتبقى القيود المحاسبية القديمة كما هي، وتُحفظ أسباب الرفض السابقة في سجل الأمر.'
 		}).then((result) => {
 
 			if (result.isConfirmed) {
 
-				let res = sendRequest('../../inc/Api.php',{'CONTROL': 'resetOrder','orderData': orderData}, false);
+				let res = sendRequest('../../inc/Api.php',{'CONTROL': 'resetOrder','orderData': orderData,'existsId': result.value}, false);
 
 				responseMsg(res);
 			}
@@ -1943,6 +1947,9 @@ function ShipmentDelivery(orderId) {
 			            console.log("Rejection Reasons:", reasons);
 			
 			            renderProductsTable(response, reasons);
+			            if (Go === "OrdersCustody" && window.ScCustodyStmt) {
+			                window.ScCustodyStmt.panel(Object.keys(orderId || {})[0]).then(h => { if (h) { $(".swal2-html-container").prepend(h); } });
+			            }
 			
 			            $(".swal2-cancel").show();
 			            Swal.hideLoading();
@@ -2121,6 +2128,17 @@ function ShipmentDelivery(orderId) {
 						
 						chkShipping.checked = true;
 						chkShipping.dispatchEvent(new Event("change", { bubbles: true }));
+					}
+					// عهدة شركة شحن: تحديد "رفض دفع الشحن" تلقائيًا حسب كشف الشركة (يبقى قابلًا للتعديل)
+					if (Go === "OrdersCustody" && window.ScCustodyStmt) {
+						window.ScCustodyStmt.shippingRefused(Object.keys(orderId || {})[0]).then(r => {
+							if (!r || !document.getElementById('chkShipping')) { return; }
+							if (chkShipping.checked !== r.refused) {
+								chkShipping.checked = r.refused;
+								chkShipping.dispatchEvent(new Event("change", { bubbles: true }));
+							}
+							$('#shipval').show().append('<div class="small text-info">تم التحديد تلقائيًا — ' + r.why + '</div>');
+						});
 					}
 			    },
 			
@@ -2349,86 +2367,17 @@ function showProductRejectionReason(orderId, proCode) {
                 return;
             }
 
-            const reasons = response.reasons || [];
             const current = response.current || {};
-			const currentReasonId = String(response.current?.REASON_ID ?? '');
-            const $select = $('<select>', {
-                id: 'rejection-reason-id',
-                class: 'form-control'
-            });
-
-            $select.append(
-                $('<option>', {
-                    value: '',
-                    text: 'اختر سبب الرفض'
-                })
-            );
-
-            reasons.forEach(reason => {
-                $select.append(
-                    $('<option>', {
-                        value: reason.ID,
-                        text: reason.REASON,
-                        selected: String(currentReasonId)
-                    })
-                );
-            });
-			
-           // $select.val(currentReasonId);
-            //$select.val(currentReasonId).trigger('change');
-
-			
-            const $comment = $('<textarea>', {
-                id: 'rejection-comment',
-                class: 'form-control',
-                rows: 3,
-                placeholder: 'ملاحظات الرفض...'
-            }).val(current.COMMENT || '');
-
-            const $content = $('<div>', {
-                class: 'text-right'
-            });
-
-            $content.append(
-                $('<label>').text('سبب الرفض'),
-                $select,
-                $('<label>', {
-                    class: 'mt-3'
-                }).text('ملاحظات الرفض'),
-                $comment
-            );
-
-            Swal.fire({
+            RJUI.open({
                 title: 'سبب رفض المنتج',
-                html: $content,
-                showCancelButton: true,
-                confirmButtonText: 'حفظ',
-                cancelButtonText: 'إلغاء',
-
-                preConfirm: function () {
-
-                    const reasonId = $select.val();
-
-                    if (!reasonId) {
-                        Swal.showValidationMessage(
-                            'اختر سبب الرفض'
-                        );
-                        return false;
-                    }
-
-                    return {
-                        ORDER_ID: orderId,
-                        PRO_CODE: proCode,
-                        REASON_ID: reasonId,
-                        COMMENT: $comment.val().trim()
-                    };
-                }
-
+                subtitle: 'أمر #' + orderId + ' · المنتج ' + proCode,
+                reasons: response.reasons || [],
+                products: [{ code: String(proCode), name: 'المنتج ' + proCode, reasonId: current.REASON_ID, comment: current.COMMENT || '' }],
+                confirmText: 'حفظ'
             }).then(function (result) {
-
                 if (!result.isConfirmed) return;
-
-                saveProductRejectionReason(result.value);
+                const v = result.value[0];
+                saveProductRejectionReason({ ORDER_ID: orderId, PRO_CODE: proCode, REASON_ID: v.REASON_ID, COMMENT: v.COMMENT });
             });
         },
 
@@ -2495,6 +2444,7 @@ let phoneNumber 			 = null;
 let callStartTime			 = null;
 let timerInterval			 = null;
 let duration				 = null;
+let awaySec				 = null; // مدة الغياب الفعلية: مغادرة المتصفح ← رجوعه (تتجمد عند الرجوع)
 let orderId 				 = null;
 let isOpen					 = false;
 let visibilityHandlerContact = null;
@@ -2568,7 +2518,7 @@ function activate(button, method) {
 };
 
 function updateOrderStatus() {
-	contactCustomerObj['call_duration_sec'] = duration;
+	contactCustomerObj['call_duration_sec'] = (awaySec != null ? awaySec : duration);
 	contactCustomerObj['CONTROL'] = 'AddCRM';
 	localStorage.removeItem(' clientData');
 	// هنا AJAX لتحديث الحالة في السيرفر
@@ -2807,7 +2757,7 @@ function Contact_result(phone,order) {
                 btn.addEventListener('click', function(){
                 	let statuse = this.dataset.status;
                 	contactCustomerObj['result'] = this.dataset.status;
-                    contactCustomerObj['call_duration_sec'] = duration;
+                    contactCustomerObj['call_duration_sec'] = (awaySec != null ? awaySec : duration);
                     
                     if(statuse === 'recall'){
                     	ShipConfirmRecall();
@@ -2831,7 +2781,7 @@ function Contact_result(phone,order) {
 function contactCustomerFlow(order) {
 	clientdatafromlocal = JSON.parse(localStorage.getItem(' clientData'));
 	clientNameEl.textContent = clientdatafromlocal['CLIENT_NAME'];
-    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'];
+    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'] + (clientdatafromlocal['TELEPHONE2'] ? ' / ' + clientdatafromlocal['TELEPHONE2'] : '');
 	clientAddressEl.textContent = clientdatafromlocal['ADDRESS'];
 	
 	const el = document.getElementById('callWidget');
@@ -2855,6 +2805,7 @@ function contactCustomerFlow(order) {
 	contactCustomerObj['action_type'] = null;
 	contactCustomerObj['result'] = null;
 	contactCustomerObj['call_duration_sec'] = null;
+	awaySec = null;
 	contactCustomerObj['notes'] = null;
 	contactCustomerObj['shipDate'] = '';
     // المرحلة الأولى: اختيار وسيلة التواصل
@@ -2862,7 +2813,7 @@ function contactCustomerFlow(order) {
         title: 'التواصل مع العميل',
         html: `<div class="call-details1" id="">
 					<div>${clientdatafromlocal['CLIENT_NAME']}</div>
-					<div>${clientdatafromlocal['TELEPHONE']}</div>
+					<div>${clientdatafromlocal['TELEPHONE']}${window.telExtra(clientdatafromlocal['TELEPHONE2'])}</div>
 					<div>${clientdatafromlocal['ADDRESS']}</div>
 				</div>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:15px;">
@@ -2892,6 +2843,7 @@ function contactCustomerFlow(order) {
 				if (!document.hidden && callStartTime) {
 					 duration = (Date.now() - callStartTime) / 1000;
 					if(duration> 0){
+						awaySec = Math.round(duration);
 											   	
 						startCall(order);
 						document.removeEventListener('visibilitychange', visibilityHandlerContact);
@@ -2948,7 +2900,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		
 		clientdatafromlocal = cliData;//JSON.parse(localStorage.getItem(' clientData'));
 		clientNameEl.textContent = clientdatafromlocal['CLIENT_NAME'];
-	    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'];
+	    clientPhoneEl.textContent = clientdatafromlocal['TELEPHONE'] + (clientdatafromlocal['TELEPHONE2'] ? ' / ' + clientdatafromlocal['TELEPHONE2'] : '');
 		clientAddressEl.textContent = clientdatafromlocal['ADDRESS'];
 		const phone = cliData.TELEPHONE;
 		orderId = cliData.oid;
@@ -3714,6 +3666,11 @@ document.addEventListener("DOMContentLoaded", function() {
 	    	}
 		}
 	});*/
+	$(document).on("click", "#btnSupportInbox", async function () {
+	    if (typeof loadSupportChat === 'function' && await loadSupportChat() && window.SupportChat) {
+	        SupportChat.openInbox();
+	    }
+	});
 	$(document).on("click", ".btnosClose", function () {
 	    closedTiketSuport($(this).attr('data-osid'),true);
 	});
@@ -4182,115 +4139,22 @@ function showOrderRejectionReasons(orderId) {
                 return;
             }
 
-            const $content = $('<div>', { class: 'table-responsive text-right order-rejection-responsive' });
-            const $style = $('<style>').text(`
-                .swal2-popup .order-rejection-responsive { width: 100%; }
-                .swal2-popup .order-rejection-table { width: 100%; table-layout: fixed; }
-                .swal2-popup .order-rejection-table th,
-                .swal2-popup .order-rejection-table td { vertical-align: middle; overflow-wrap: anywhere; }
-                .swal2-popup .order-rejection-table select,
-                .swal2-popup .order-rejection-table textarea { min-width: 0; width: 100%; }
-                @media (max-width: 767px) {
-                    .swal2-popup .order-rejection-responsive { overflow-x: hidden; max-height: 65vh; overflow-y: auto; }
-                    .swal2-popup .order-rejection-table,
-                    .swal2-popup .order-rejection-table tbody { display: block; width: 100%; }
-                    .swal2-popup .order-rejection-table thead { display: none; }
-                    .swal2-popup .order-rejection-table tr {
-                        display: block; width: 100%; margin: 0 0 12px;
-                        border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden;
-                    }
-                    .swal2-popup .order-rejection-table td {
-                        display: flex; align-items: flex-start; justify-content: space-between;
-                        gap: 10px; width: 100%; padding: 9px 10px;
-                        text-align: right; border: 0; border-bottom: 1px solid #eee;
-                    }
-                    .swal2-popup .order-rejection-table td:last-child { border-bottom: 0; }
-                    .swal2-popup .order-rejection-table td::before {
-                        content: attr(data-label); flex: 0 0 28%;
-                        font-weight: 600; white-space: normal;
-                    }
-                    .swal2-popup .order-rejection-table td > * { flex: 1 1 auto; }
-                }
-            `);
-            const $table = $('<table>', { class: 'table table-bordered table-sm order-rejection-table', css: { width: '100%' } });
-            const $head = $('<thead>').append($('<tr>').append(
-                $('<th>').text('المنتج'), $('<th>').text('الحالة'), $('<th>').text('الكمية'),
-                $('<th>').text('سبب الرفض'), $('<th>').text('ملاحظات')
-            ));
-            const $body = $('<tbody>');
-            const productInputs = [];
-
-            products.forEach(function (product) {
-                const $select = $('<select>', { class: 'form-control order-rejection-reason' });
-                $select.append($('<option>', { value: '', text: 'اختر سبب الرفض' }));
-                reasons.forEach(function (reason) {
-                    $select.append($('<option>', { value: String(reason.ID), text: reason.REASON }));
-                });
-                $select.val(product.REASON_ID ? String(product.REASON_ID) : '');
-
-                const $comment = $('<textarea>', {
-                    class: 'form-control order-rejection-comment', rows: 2, placeholder: 'ملاحظات...'
-                }).val(product.COMMENT || '');
-
-                const $name = $('<div>', { class: 'order-rejection-product-name', css: { backgroundColor: '#e8f1ff', color: '#174a8b', padding: '8px 10px', borderRadius: '6px', fontWeight: '600' } }).text(product.PRODUCT_NAME || product.PRO_CODE);
-                if (product.PRODUCT_ATTRIBUTES) {
-                    $name.append($('<small>', { class: 'd-block text-muted' }).text(product.PRODUCT_ATTRIBUTES));
-                }
-                const statusText = product.PRO_STATUSE === 'partial' ? 'تسليم جزئي' : 'مرفوض';
-                const quantityText = String(product.QTY ?? '') +
-                    (product.DELIVERED_QTY !== null ? ' / تم تسليم ' + product.DELIVERED_QTY : '');
-
-                $body.append($('<tr>').append(
-                    $('<td>', { 'data-label': 'المنتج' }).append($name),
-                    $('<td>', { 'data-label': 'الحالة' }).text(statusText),
-                    $('<td>', { 'data-label': 'الكمية' }).text(quantityText),
-                    $('<td>', { 'data-label': 'سبب الرفض' }).append($select),
-                    $('<td>', { 'data-label': 'ملاحظات' }).append($comment)
-                ));
-                productInputs.push({ PRO_CODE: product.PRO_CODE, $select: $select, $comment: $comment });
-            });
-
-            $table.append($head, $body);
-            $content.append($style, $table);
-            Swal.fire({
-                title: 'أسباب رفض منتجات أمر البيع',
-                html: $content,
-                width: 'min(1000px, calc(100vw - 24px))',
-                showCancelButton: true,
-                confirmButtonText: 'حفظ الأسباب',
-                cancelButtonText: 'إلغاء',
-                focusConfirm: false,
-                preConfirm: function () {
-                    const popup = Swal.getPopup();
-                    const rows = popup ? popup.querySelectorAll('.order-rejection-table tbody tr') : [];
-                    const items = [];
-
-                    for (const row of rows) {
-                        const select = row.querySelector('.order-rejection-reason');
-                        const comment = row.querySelector('.order-rejection-comment');
-                        const product = productInputs[items.length];
-
-                        const reasonId = select ? String(select.value || '').trim() : '';
-                        if (!reasonId) {
-                            Swal.showValidationMessage('اختر سبب الرفض لكل المنتجات المعروضة');
-                            if (select) select.focus();
-                            return false;
-                        }
-
-                        items.push({
-                            PRO_CODE: product ? product.PRO_CODE : '',
-                            REASON_ID: reasonId,
-                            COMMENT: comment ? comment.value.trim() : ''
-                        });
-                    }
-
-                    if (!items.length || items.some(item => !item.PRO_CODE)) {
-                        Swal.showValidationMessage('تعذر قراءة بيانات المنتجات، أغلق النافذة وافتحها مرة أخرى');
-                        return false;
-                    }
-
-                    return items;
-                }
+            RJUI.open({
+                title: 'أسباب رفض منتجات الأمر #' + orderId,
+                subtitle: 'اختار سبب لكل منتج مرفوض أو مسلّم جزئيًا',
+                reasons: reasons,
+                products: products.map(function (product) {
+                    return {
+                        code: String(product.PRO_CODE),
+                        name: product.PRODUCT_NAME || product.PRO_CODE,
+                        attrs: product.PRODUCT_ATTRIBUTES || '',
+                        status: product.PRO_STATUSE,
+                        qtyText: 'الكمية ' + (product.QTY ?? '') + (product.DELIVERED_QTY !== null && product.DELIVERED_QTY !== undefined ? ' · تم تسليم ' + product.DELIVERED_QTY : ''),
+                        reasonId: product.REASON_ID,
+                        comment: product.COMMENT || ''
+                    };
+                }),
+                confirmText: 'حفظ الأسباب'
             }).then(function (result) {
                 if (!result.isConfirmed) return;
                 Swal.fire({
@@ -4341,3 +4205,231 @@ $(document).on('click', '#ReasonsForRejection', function (event) {
     }
     showOrderRejectionReasons(orderId);
 });
+
+/* =====================================================================
+   واجهة أسباب الرفض (مشتركة بين نافذة الأمر ونافذة المنتج الواحد)
+   - أسباب الرفض كأزرار اختيار على سطر واحد قابل للسحب (موبايل) وتلتف على أكثر من سطر (كمبيوتر)
+   - الأسباب مرتّبة بعدد مرات الاستخدام (من الخادم)، وأول 6 فقط ظاهرة، والباقي من "الكل" مع بحث
+   - "+ سبب جديد" يُسجَّل في القائمة العامة ويُختار للمنتج
+   - "نفس السبب لكل المنتجات" في نافذة الأمر
+   ===================================================================== */
+const RJUI = (function () {
+    const TOP = 6;
+    const CSS = `
+.rj-cont.swal2-container{padding:8px}
+.rj-pop.swal2-popup{padding:0;border-radius:22px;overflow:hidden;width:min(560px,calc(100vw - 16px));background:#f1f5f9;text-align:right;direction:rtl;font-family:inherit}
+.rj-pop .swal2-html-container{margin:0;padding:0;overflow:visible;text-align:right;font-size:inherit}
+.rj-pop .swal2-actions{margin:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -6px 20px #0f172a14;width:100%;gap:10px;flex-wrap:nowrap}
+.rj-pop .swal2-confirm{flex:1 1 auto;margin:0;padding:13px 10px;border-radius:14px;font-weight:800;font-size:15px;background:linear-gradient(135deg,#16a34a,#15803d)!important;box-shadow:0 6px 16px #16a34a55}
+.rj-pop .swal2-cancel{margin:0;padding:13px 18px;border-radius:14px;font-weight:700;background:#e2e8f0!important;color:#475569!important}
+.rj-pop .swal2-validation-message{margin:0;border-radius:0;font-size:13px}
+.rj-show{animation:rjUp .45s cubic-bezier(.2,.9,.3,1.1)}.rj-hide{animation:rjDown .22s ease-in both}
+@keyframes rjUp{from{transform:translateY(60px) scale(.96);opacity:0}}@keyframes rjDown{to{transform:translateY(40px);opacity:0}}
+.rj-hd{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:18px 18px 14px;position:relative;overflow:hidden}
+.rj-hd:after{content:"";position:absolute;inset:auto -40px -70px auto;width:170px;height:170px;border-radius:50%;background:#ffffff22}
+.rj-hd h2{margin:0;font-size:19px;font-weight:800;color:#fff;position:relative}.rj-hd small{opacity:.88;position:relative;display:block;margin-top:2px}
+.rj-pr{height:8px;background:#ffffff40;border-radius:9px;margin-top:12px;overflow:hidden;position:relative}.rj-pr i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.rj-body{padding:14px;max-height:min(58vh,540px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.rj-all-btn:focus{outline:0}.rj-all-btn:focus-visible{box-shadow:0 0 0 3px #4f46e540}.rj-all-btn{background:#fff;border:2px dashed #c7d2fe;border-radius:14px;padding:11px 12px;color:#4f46e5;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;text-align:right}
+.rj-all-btn small{margin-inline-start:auto;font-weight:400;color:#64748b;font-size:12px}
+.rj-apply{display:none;background:#eef2ff;border-radius:14px;padding:10px;animation:rjIn .3s both}.rj-apply.open{display:block}
+.rj-card{background:#fff;border-radius:16px;padding:12px;box-shadow:0 2px 10px #0f172a14;border-inline-start:5px solid #e11d48;animation:rjIn .5s both;transition:border-color .3s}
+.rj-card.done{border-inline-start-color:#16a34a}.rj-card.miss{animation:rjShake .5s;box-shadow:0 0 0 3px #e11d4855}
+@keyframes rjIn{from{opacity:0;transform:translateY(16px) scale(.97)}}@keyframes rjShake{25%{transform:translateX(7px)}50%{transform:translateX(-7px)}75%{transform:translateX(4px)}}
+.rj-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rj-nm{font-weight:800;color:#0f172a;font-size:15px;overflow-wrap:anywhere}.rj-op{font-size:12px;color:#64748b;overflow-wrap:anywhere}
+.rj-tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:#ffe4e6;color:#e11d48;white-space:nowrap}.rj-tag.p{background:#fef3c7;color:#b45309}
+.rj-q{font-size:12px;color:#64748b;margin:4px 0 8px}
+.rj-acts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+.rj-act{background:none;border:0;color:#4f46e5;font:inherit;font-size:13px;font-weight:800;padding:4px 0;cursor:pointer}.rj-act.new{color:#7c3aed}
+.rj-row{display:flex;flex-wrap:wrap;gap:7px;flex:1 1 auto;min-width:0}
+.rj-ch{border:1.5px solid #e2e8f0;background:#f8fafc;color:#334155;padding:8px 12px;border-radius:99px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.3;transition:transform .15s,background .2s}
+.rj-ch:active{transform:scale(.95)}
+.rj-ch.on{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 4px 12px #4f46e55a}.rj-ch.on.pop{animation:rjPop .35s}
+@keyframes rjPop{50%{transform:scale(1.14)}}
+.rj-panel{display:none;margin-top:8px;animation:rjIn .3s both}.rj-panel.open{display:block}
+.rj-nb{display:flex;gap:6px}.rj-nb input,.rj-srch{flex:1;width:100%;border:2px solid #4f46e5;border-radius:12px;padding:10px;font:inherit;font-size:14px;outline:0;box-shadow:0 0 0 4px #4f46e520;background:#fff;color:#0f172a}
+.rj-nb button{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.rj-nb button:disabled{opacity:.6}
+.rj-allist{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;max-height:150px;overflow-y:auto}
+.rj-opt{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:12px 14px;cursor:pointer;text-align:right;width:100%;font:inherit;animation:rjIn .45s both;transition:transform .15s,border-color .2s,box-shadow .2s}
+.rj-opt:active{transform:scale(.98)}.rj-opt.on{border-color:#7c3aed;box-shadow:0 6px 18px #7c3aed33;background:#faf5ff}
+.rj-opt-ic{font-size:26px;width:44px;height:44px;border-radius:14px;background:#eef2ff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.rj-opt.on .rj-opt-ic{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+.rj-opt-tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.rj-opt-tx b{color:#0f172a;font-size:15px}.rj-opt-tx small{color:#64748b;font-size:12px;overflow-wrap:anywhere}
+.rj-opt-ck{width:26px;height:26px;border-radius:50%;background:#e2e8f0;color:transparent;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto;transition:.25s}
+.rj-opt.on .rj-opt-ck{background:#16a34a;color:#fff;animation:rjPop .35s}
+.rj-note-box{background:#fff7ed;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.6}
+.rj-note{display:none;margin-top:6px;width:100%;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px;font:inherit;font-size:13px;background:#f8fafc;min-height:60px;color:#0f172a}.rj-note.open{display:block;animation:rjIn .25s both}
+@media (max-width:640px){
+ .rj-pop.swal2-popup{width:100%;border-radius:22px 22px 0 0}
+ .rj-cont.swal2-container{padding:0;align-items:flex-end}
+ .rj-row{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 14px 6px;margin-inline:-14px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+ .rj-row::-webkit-scrollbar{display:none}.rj-row .rj-ch{flex:0 0 auto}
+ .rj-body{max-height:62vh}
+}
+@media (prefers-reduced-motion:reduce){.rj-pop,.rj-pop *{animation:none!important;transition:none!important}}
+`;
+    function css() { if (document.getElementById('rj-css')) return; const s = document.createElement('style'); s.id = 'rj-css'; s.textContent = CSS; document.head.appendChild(s); }
+    function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function btn(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+    // إضافة سبب جديد للقائمة العامة (الخادم يرجّع الموجود إن كان مكررًا)
+    function addReason(ctx, text, cb, fail) {
+        $.ajax({
+            url: urlship, type: 'POST', dataType: 'json',
+            data: { CONTROL: 'addRejectionReason', reason: text },
+            success: function (rs) {
+                if (!rs || !rs.ID) { fail('تعذر إضافة السبب'); return; }
+                if (!ctx.reasons.some(r => String(r.ID) === String(rs.ID))) { ctx.reasons.push({ ID: rs.ID, REASON: rs.REASON, USED: 0 }); }
+                cb(String(rs.ID));
+            },
+            error: function () { fail('تعذر الاتصال بالخادم'); }
+        });
+    }
+
+    // منتقي الأسباب: سطر الأزرار + لوحة "سبب جديد" + لوحة "الكل" مع بحث
+    function picker(ctx, getSel, onPick) {
+        const root = el('div', 'rj-pk');
+        const row = el('div', 'rj-row'), acts = el('div', 'rj-acts');
+        const pNew = el('div', 'rj-panel'), pAll = el('div', 'rj-panel');
+        const bNew = btn('rj-act new', '＋ سبب جديد', function () { pAll.classList.remove('open'); pNew.classList.toggle('open'); if (pNew.classList.contains('open')) inp.focus(); });
+        const bAll = btn('rj-act', '', function () { pNew.classList.remove('open'); pAll.classList.toggle('open'); if (pAll.classList.contains('open')) { srch.value = ''; fill(); srch.focus(); } });
+        acts.append(bNew, bAll);
+
+        const nb = el('div', 'rj-nb'), inp = el('input'), add = btn('', 'إضافة', function () {
+            const t = inp.value.trim(); if (!t) { inp.focus(); return; }
+            add.disabled = true;
+            addReason(ctx, t, function (id) { add.disabled = false; inp.value = ''; pNew.classList.remove('open'); onPick(id); ctx.repaint(); },
+                function (m) { add.disabled = false; Swal.showValidationMessage(m); });
+        });
+        inp.type = 'text'; inp.placeholder = 'اكتب سبب الرفض الجديد'; inp.maxLength = 255;
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+        nb.append(inp, add); pNew.append(nb);
+
+        const srch = el('input', 'rj-srch'), list = el('div', 'rj-allist');
+        srch.type = 'text'; srch.placeholder = 'ابحث في كل الأسباب...';
+        function fill() {
+            const q = srch.value.trim(); list.textContent = '';
+            ctx.reasons.filter(r => !q || r.REASON.indexOf(q) !== -1).forEach(function (r) {
+                list.appendChild(chip(r));
+            });
+            if (!list.firstChild) list.appendChild(el('span', 'rj-op', 'لا توجد أسباب مطابقة، استخدم "＋ سبب جديد"'));
+        }
+        srch.addEventListener('input', fill); pAll.append(srch, list);
+
+        function chip(r, pop) {
+            const on = String(getSel()) === String(r.ID);
+            const c = btn('rj-ch' + (on ? ' on' + (pop ? ' pop' : '') : ''), (on ? '✓ ' : '') + r.REASON, function () { pAll.classList.remove('open'); onPick(String(r.ID), true); });
+            return c;
+        }
+        function paint(pop) {
+            const sel = String(getSel() || ''), rs = ctx.reasons;
+            let show = rs.slice(0, TOP);
+            const cur = rs.find(r => String(r.ID) === sel);
+            if (cur && !show.includes(cur)) { show = [cur].concat(rs.slice(0, TOP - 1)); }
+            else if (cur) { show = [cur].concat(show.filter(r => r !== cur)); }
+            row.textContent = '';
+            show.forEach(r => row.appendChild(chip(r, pop)));
+            bAll.textContent = rs.length > show.length ? '⋯ كل الأسباب (' + rs.length + ')' : '⋯ بحث';
+            bAll.style.display = rs.length > 3 ? '' : 'none';
+            if (pAll.classList.contains('open')) fill();
+        }
+        root.append(row, acts, pNew, pAll);
+        const api = { el: root, acts: acts, paint: paint };
+        ctx.pickers.push(api); paint();
+        return api;
+    }
+
+    function open(o) {
+        css();
+        const ctx = { reasons: (o.reasons || []).map(r => ({ ID: r.ID, REASON: r.REASON, USED: r.USED })), pickers: [] };
+        ctx.repaint = function () { ctx.pickers.forEach(p => p.paint()); };
+        const many = o.products.length > 1;
+        const state = o.products.map(p => ({ p: p, sel: p.reasonId ? String(p.reasonId) : '', card: null, note: null }));
+
+        const root = el('div', 'rj-root');
+        const hd = el('div', 'rj-hd'); hd.append(el('h2', '', o.title), el('small', '', o.subtitle || ''));
+        const pr = el('div', 'rj-pr'), prBar = el('i'); pr.appendChild(prBar); if (many) hd.appendChild(pr);
+        const body = el('div', 'rj-body');
+
+        function progress() {
+            const done = state.filter(s => s.sel).length;
+            prBar.style.width = (state.length ? Math.round(done * 100 / state.length) : 0) + '%';
+            state.forEach(s => s.card && s.card.classList.toggle('done', !!s.sel));
+            const cb = Swal.getConfirmButton();
+            if (cb) cb.textContent = many ? 'حفظ الأسباب (' + done + ' من ' + state.length + ')' : 'حفظ';
+        }
+
+        if (many && o.applyAll !== false) {
+            const ap = el('div', 'rj-apply'); let commonSel = '';
+            const apPk = picker(ctx, () => commonSel, function (id) {
+                commonSel = id; state.forEach(s => { s.sel = id; s.pk.paint(true); }); apPk.paint(true); progress();
+            });
+            ap.appendChild(apPk.el);
+            const ab = btn('rj-all-btn', '⚡ نفس السبب لكل المنتجات', function () { ap.classList.toggle('open'); });
+            ab.appendChild(el('small', '', 'وفّر وقتك'));
+            body.append(ab, ap);
+        }
+
+        state.forEach(function (s, i) {
+            const p = s.p, card = el('div', 'rj-card' + (s.sel ? ' done' : '')); card.style.animationDelay = (i * 70) + 'ms';
+            const top = el('div', 'rj-top'), info = el('div');
+            info.append(el('div', 'rj-nm', p.name || p.code));
+            if (p.attrs) info.append(el('div', 'rj-op', p.attrs));
+            top.appendChild(info);
+            if (p.status) top.appendChild(el('span', 'rj-tag' + (p.status === 'partial' ? ' p' : ''), p.status === 'partial' ? 'تسليم جزئي' : 'مرفوض'));
+            card.appendChild(top);
+            if (p.qtyText) card.appendChild(el('div', 'rj-q', p.qtyText));
+            s.pk = picker(ctx, () => s.sel, function (id) { s.sel = id; card.classList.remove('miss'); s.pk.paint(true); progress(); });
+            card.appendChild(s.pk.el);
+            const note = el('textarea', 'rj-note'); note.placeholder = 'ملاحظات الرفض...'; note.value = p.comment || '';
+            if (note.value) note.classList.add('open');
+            const nbtn = btn('rj-notebtn', note.value ? '✎ الملاحظة' : '＋ إضافة ملاحظة', function () { note.classList.toggle('open'); if (note.classList.contains('open')) note.focus(); });
+            nbtn.className = 'rj-act'; s.pk.acts.appendChild(nbtn); card.appendChild(note); s.card = card; s.note = note; body.appendChild(card);
+        });
+        root.append(hd, body);
+
+        return Swal.fire({
+            html: root, showCancelButton: true, confirmButtonText: o.confirmText || 'حفظ', cancelButtonText: 'إلغاء', focusConfirm: false,
+            width: 'min(560px, calc(100vw - 16px))',
+            customClass: { popup: 'rj-pop', container: 'rj-cont' }, showClass: { popup: 'rj-show' }, hideClass: { popup: 'rj-hide' },
+            didOpen: progress,
+            preConfirm: function () {
+                const miss = state.filter(s => !s.sel);
+                if (miss.length) {
+                    miss[0].card.classList.remove('miss'); void miss[0].card.offsetWidth; miss[0].card.classList.add('miss');
+                    miss[0].card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    Swal.showValidationMessage('اختر سبب الرفض لكل المنتجات (متبقي ' + miss.length + ')');
+                    return false;
+                }
+                return state.map(s => ({ PRO_CODE: s.p.code, REASON_ID: s.sel, COMMENT: s.note.value.trim() }));
+            }
+        });
+    }
+
+    // اختيار حالة من قائمة (بطاقات) — يُستخدم في إعادة شحن الأمر المرفوض
+    function pickStatus(o) {
+        css();
+        const root = el('div', 'rj-root');
+        const hd = el('div', 'rj-hd'); hd.append(el('h2', '', o.title), el('small', '', o.subtitle || ''));
+        const body = el('div', 'rj-body'); let sel = '';
+        const cards = [];
+        o.options.forEach(function (op, i) {
+            const c = btn('rj-opt', '', function () { sel = op.id; cards.forEach(x => x.classList.toggle('on', x === c)); const cb = Swal.getConfirmButton(); if (cb) cb.disabled = false; });
+            c.style.animationDelay = (i * 60) + 'ms';
+            const ic = el('span', 'rj-opt-ic', op.icon || '•'), tx = el('span', 'rj-opt-tx'), ck = el('span', 'rj-opt-ck', '✓');
+            tx.append(el('b', '', op.label), el('small', '', op.desc || ''));
+            c.append(ic, tx, ck); cards.push(c); body.appendChild(c);
+        });
+        if (o.note) body.appendChild(el('div', 'rj-note-box', 'ℹ️ ' + o.note));
+        root.append(hd, body);
+        return Swal.fire({
+            html: root, showCancelButton: true, confirmButtonText: o.confirmText || 'تأكيد', cancelButtonText: 'إلغاء', focusConfirm: false,
+            width: 'min(560px, calc(100vw - 16px))',
+            customClass: { popup: 'rj-pop', container: 'rj-cont' }, showClass: { popup: 'rj-show' }, hideClass: { popup: 'rj-hide' },
+            didOpen: function () { const cb = Swal.getConfirmButton(); if (cb) cb.disabled = true; },
+            preConfirm: function () { if (!sel) { Swal.showValidationMessage('اختر الحالة أولاً'); return false; } return sel; }
+        });
+    }
+    return { open: open, pickStatus: pickStatus };
+})();
+

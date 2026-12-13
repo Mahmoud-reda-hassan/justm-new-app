@@ -1,3 +1,11 @@
+// عرض الحالة: لأمر "قيد التأكيد" (0) تظهر الحالة الإدارية (order_exists) بدلاً منها وبلونها، وإلا حالة الأمر بلونها من order_statuse
+function jmStatusView(row, name) {
+	var ex = row['EXISTS_NAME'];
+	if ((row['OStat'] !== undefined ? row['OStat'] : row['ORDER_STATUS']) == 0 && ex && row['custstat'] !== 'FREEZE') {
+		return { name: ex, cls: String(row['EXISTS_COLOR'] || 'badge-light').trim(), same: true };
+	}
+	return { name: name, cls: 'badge-' + String(row['COLOR_CLASS'] || 'light').trim(), same: false };
+}
 
 let dt_serverside   = window.APP_CONFIG.datatablesServerSide; //المنسقين و موظفين الشحن
 let dt_serverside0  = window.APP_CONFIG.datatablesServerSideEx0; //تتبع طلبات العملاء
@@ -96,6 +104,9 @@ const retryCount = 3;
 function updateDataTable(newData) {
     let table = $("#tbl").DataTable();
 	newData.sort((a, b) => Number(a.oid) - Number(b.oid));
+	// أوامر "أعد المحاولة": تُخفى على هذا المتصفح حتى موعدها ثم تظهر بلون مميز (انظر csSnz في custom.js)
+	let snzChanged = {};
+	if (window.csSnz && ptype == 1 && [1, 2, 3, 4, 13].indexOf(Number(Exists)) > -1) { let sr = csSnz.apply(newData); newData = sr.rows; snzChanged = sr.changed; csSnz.schedule(); }
     let existingData = table.rows().data().toArray();
     let newDataMap = new Map(newData.map(row => [row.oid, row]));
     let page = table.page(); // حفظ رقم الصفحة الحالية
@@ -110,11 +121,14 @@ function updateDataTable(newData) {
         return !existingRow || JSON.stringify(existingRow) !== JSON.stringify(newRow);
     });
 
+    if (Object.keys(snzChanged).length) { table.rows(function (i, d) { return snzChanged[Number(d.oid)]; }).invalidate(); } // إعادة رسم الصفوف التي تغيّر لونها
     if (filteredData.length > 0) {
         table.rows.add(filteredData).draw(false);
         table.page(page).draw(false); // العودة لنفس الصفحة بعد التحديث
     }
-    table.order([0, 'desc']).draw();
+    // قوائم الأوامر المفتوحة (تأكيد/مؤجل/غير متوفر/لا يستجيب/ملغى/إلغاء لعدم الرد): الأقدم أولًا، وباقي القوائم كما كانت (الأحدث أولًا)
+    var oldFirst = (typeof Exists !== 'undefined') && [1, 2, 3, 4, 5, 13].indexOf(Number(Exists)) > -1;
+    table.order([0, oldFirst ? 'asc' : 'desc']).draw();
     //table.columns.adjust();
 }
 
@@ -1217,7 +1231,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		(ptype == 1 && Exists == 10 && !dt_serverside10)
 	){
 		$('#tbl #searchStatus').html(`
-		    <option value="">الكل</option>
+		    <option value="">كل الحالات</option>
 			<option data-type="2" value="11">بيع مباشر</option>
 			<option data-type="2" value="قيد المراجعه">قيد التأكيد</option>
 			<option data-type="2" value="مؤجل">مؤجل</option>
@@ -1278,6 +1292,7 @@ document.addEventListener("DOMContentLoaded", function() {
 	    		ordering: true, // يسمح بالترتيب ولكن فقط على الهيدر الأول
 		        processing: false,
 		        serverSide: false,
+				rowCallback: function (row, data) { $(row).toggleClass('jm-snz-back', !!(data && data.SNOOZE_BACK)); }, // أمر رجع بعد "أعد المحاولة": لون مميز
 				rowId : function(row){
 					return 'row-' + row.oid;
 				},
@@ -1328,16 +1343,17 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    return `
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
+		                        	<div class="badge ${jmStatusView(row, data).cls} w-100"><i class="fa-regular fa-clock"></i> ${jmStatusView(row, data).name}</div>
 		                        </div>
-		                        <hr class="mb-1 mt-1">
+		                        ${jmStatusView(row, data).same ? '' : `<hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-		                        </div>
+		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
+		                        </div>`}
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
 		                    	</div>
+		                    	${row['CALL_ATTEMPTS'] > 0 ? `<hr class="mb-1 mt-1"><div class="d-flex justify-content-between m-2" style ="position: relative;"><div class="badge badge-light w-100 call-attempts"><i class="fa-solid fa-phone"></i> المحاولات: ${row['CALL_ATTEMPTS']}</div></div>` : ''}
 		                    </div>`;
 		                }
 		            },
@@ -1355,7 +1371,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'],'',row['oid'] || row['ORDER_ID'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
@@ -1712,7 +1728,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		$('.progress-container').hide();
 		$('#progressBar').hide();
 		$('#tbl #searchStatus').html(`
-		    <option value="">الكل</option>
+		    <option value="">كل الحالات</option>
 			<option data-type="2" value="11">بيع مباشر</option>
 			<option data-type="2" value="1">قيد التأكيد</option>
 			<option data-type="2" value="2">مؤجل</option>
@@ -1743,6 +1759,7 @@ document.addEventListener("DOMContentLoaded", function() {
 	    		ordering: true, // يسمح بالترتيب ولكن فقط على الهيدر الأول
 		        processing: true,
 		        serverSide: true,
+				rowCallback: function (row, data) { $(row).toggleClass('jm-snz-back', !!(data && data.SNOOZE_BACK)); if (window.csSnz && data && [1, 2, 3, 4, 13].indexOf(Number(Exists)) > -1) $(row).toggle(!csSnz.hidden(data.oid)); }, // وضع الخادم: إخفاء مؤقت على هذا المتصفح
 		        ajax: {
 		        	type:'post',
 		        	url: urlvo,
@@ -1756,6 +1773,13 @@ document.addEventListener("DOMContentLoaded", function() {
 							d.includeMissingRejectionReason = currentOrdersPage === 'SupportAfterSales' && includeMissingRejectionReason ? 1 : 0;
 							d.did = $('#SelectUserDelivery').val();
 							d.columnFilters = getColumnFilters();
+							// فلاتر الواجهة الجديدة (ordersFilterUI.js): بحث بحقل محدد + فلتر المنتج ومواصفاته
+							if (window.ojFilters) {
+								if (window.ojFilters.fieldSearch) { d.fieldSearch = window.ojFilters.fieldSearch; }
+								if (window.ojFilters.prod) {
+									d.prodFilter = { pid: window.ojFilters.prod.pid, opts: window.ojFilters.prod.opts.map(function (o) { return o.id; }) };
+								}
+							}
 				            // فلترة التاريخ
 				            d.dateFilter = getDateFilter();
 				            // فلترة المندوب
@@ -1824,16 +1848,17 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    return `
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
+		                        	<div class="badge ${jmStatusView(row, data).cls} w-100"><i class="fa-regular fa-clock"></i> ${jmStatusView(row, data).name}</div>
 		                        </div>
-		                        <hr class="mb-1 mt-1">
+		                        ${jmStatusView(row, data).same ? '' : `<hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-		                        </div>
+		                        	<div class="badge badge-${row['EXISTS_COLOR'] || 'light'} w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
+		                        </div>`}
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
 		                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
 		                    	</div>
+		                    	${row['CALL_ATTEMPTS'] > 0 ? `<hr class="mb-1 mt-1"><div class="d-flex justify-content-between m-2" style ="position: relative;"><div class="badge badge-light w-100 call-attempts"><i class="fa-solid fa-phone"></i> المحاولات: ${row['CALL_ATTEMPTS']}</div></div>` : ''}
 		                    </div>`;
 		                }
 		            },
@@ -1851,7 +1876,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
 					            <div class="d-flex justify-content-between m-2" style ="position: relative;">
 									<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-		                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
+		                            <div class="badge"><i class="fas fa-mobile-alt"></i>${window.telLink(row['TELEPHONE'],row['TELEPHONE2'],'',row['oid'] || row['ORDER_ID'])}</div>
 		                        </div>
 		                        <hr class="mb-1 mt-1">
 		                        <div class="d-flex justify-content-between m-2" style ="position: relative;">

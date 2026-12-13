@@ -5,6 +5,119 @@
 document.addEventListener('DOMContentLoaded', function () {
       
 });
+/*==========================================
+*	إخفاء الأمر مؤقتًا ("أعد المحاولة بعد ..") على متصفح الموظف
+*	- التخزين في localStorage: { oid: {until, at} } ، ويُحذف بعد 24 ساعة من موعد الرجوع
+*	- قبل الموعد: الأمر لا يظهر في الجدول. بعد الموعد: يظهر بلون سماوي حتى يُتخذ فيه قرار
+*	- الخادم يسجّل الإخفاء فقط (crm_order_logs)، وعلامة SNOOZE_BACK = آخر سجل للأمر هو "إعادة محاولة"
+* ==========================================*/
+window.csSnz = (function () {
+	var KEY = 'csSnooze_v1', DAY = 86400000, timer = null;
+	function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+	function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+	function prune(o) { var n = Date.now(), ch = false; Object.keys(o).forEach(function (k) { if (!o[k] || !(o[k].until + DAY > n)) { delete o[k]; ch = true; } }); return ch; }
+	var api = {
+		add: function (oid, mins) { oid = Number(oid); if (!(oid > 0)) return; var o = load(); prune(o); var n = Date.now(); o[oid] = { until: n + Math.max(1, Number(mins) || 15) * 60000, at: n }; save(o);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) r.SNOOZE_SRV = 1; }); } catch (e) {} // الخادم سجّل الإخفاء الآن
+			api.schedule(); },
+		/** محاولة اتصال جديدة سُجّلت: يزيد عدّاد المحاولات في ذاكرة القائمة ويعيد رسم الصف */
+		bump: function (oid) {
+			oid = Number(oid);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) r.CALL_ATTEMPTS = (Number(r.CALL_ATTEMPTS) || 0) + 1; }); } catch (e) {}
+			try { if ($.fn.dataTable.isDataTable('#tbl')) { var t = $('#tbl').DataTable(); t.rows(function (i, d) { return Number(d.oid) === oid; }).invalidate().draw(false); } } catch (e) {}
+		},
+		/** اتُّخذ قرار في الأمر: تُمسح علامته محليًا (وتُصفَّر في ذاكرة القائمة حتى لا تعود من قيمة الخادم القديمة) */
+		clear: function (oid) {
+			api.remove(oid); oid = Number(oid);
+			try { if (typeof orderslist !== 'undefined') orderslist.forEach(function (r) { if (Number(r.oid) === oid) { r.SNOOZE_SRV = 0; r.SNOOZE_BACK = 0; } }); } catch (e) {}
+			try { if ($.fn.dataTable.isDataTable('#tbl')) { var t = $('#tbl').DataTable(); t.rows(function (i, d) { return Number(d.oid) === oid; }).invalidate().draw(false); } } catch (e) {}
+		},
+		remove: function (oid) { var o = load(); if (o[Number(oid)]) { delete o[Number(oid)]; save(o); } },
+		count: function () { var o = load(); return Object.keys(o).length; },
+		/** يُطبَّق على كل بيانات القائمة: يحذف المخفي مؤقتًا، ويضع SNOOZE_BACK على العائد. يعيد {rows, changed} */
+		apply: function (rows) {
+			var o = load(), n = Date.now(), dirty = prune(o), changed = {}, out = [];
+			rows.forEach(function (r) {
+				var id = Number(r.oid), e = o[id];
+				if (r.SNOOZE_SRV === undefined) r.SNOOZE_SRV = r.SNOOZE_BACK ? 1 : 0; // قيمة الخادم الأصلية
+				var was = r.SNOOZE_BACK ? 1 : 0, now = 0;
+				if (e && e.until > n) return; // مخفي مؤقتًا
+				if (e) { if (r.SNOOZE_SRV) now = 1; else { delete o[id]; dirty = true; } } // عاد: ملوّن ما دام آخر سجل هو الإخفاء، وإلا اتخذ أحد فيه قرارًا فتُحذف العلامة
+				else if (r.SNOOZE_SRV) { o[id] = { until: n, at: n }; dirty = true; now = 1; } // ظهر على جهاز آخر وعليه إخفاء مسجَّل: نسجّله هنا ونلوّنه
+				r.SNOOZE_BACK = now; if (was !== now) changed[id] = 1;
+				out.push(r);
+			});
+			if (dirty) save(o);
+			return { rows: out, changed: changed };
+		},
+		/** مؤقت: عند حلول أقرب موعد يُعاد رسم الجدول فيظهر الأمر بلونه */
+		schedule: function () {
+			clearTimeout(timer); timer = null;
+			var o = load(), n = Date.now(), next = null;
+			Object.keys(o).forEach(function (k) { if (o[k].until > n && (next === null || o[k].until < next)) next = o[k].until; });
+			if (next === null) return;
+			timer = setTimeout(function () { api.refresh(); api.schedule(); }, Math.max(1000, Math.min(next - n + 500, 2147000000)));
+		},
+		/** حالة صف واحد: مخفي مؤقتًا؟ (يُستخدم في الجدول بوضع "من الخادم" حيث لا يمكن حذف الصف من البيانات) */
+		hidden: function (oid) { var e = load()[Number(oid)]; return !!(e && e.until > Date.now()); },
+		/** بعد كل رسم للجدول (أي وضع): يدوّر على صفوف الصفحة ويخفي المؤقت إخفاؤه ويلوّن العائد */
+		sweep: function () {
+			try {
+				if (!$.fn.dataTable.isDataTable('#tbl')) return;
+				if (typeof Exists === 'undefined' || [1, 2, 3, 4, 13].indexOf(Number(Exists)) < 0) return; var t = $('#tbl').DataTable();
+				t.rows().every(function () { var d = this.data(), n = this.node(); if (!n || !d) return; var e = load()[Number(d.oid)]; $(n).toggle(!api.hidden(d.oid)).toggleClass('jm-snz-back', !!(d.SNOOZE_BACK || (e && e.until <= Date.now()))); });
+			} catch (e) {}
+		},
+		refresh: function () { api.sweep(); try { if (typeof updateDataTable === 'function' && typeof orderslist !== 'undefined' && $.fn.dataTable.isDataTable('#tbl')) updateDataTable(orderslist); } catch (e) {} }
+	};
+	document.addEventListener('visibilitychange', function () { if (!document.hidden) { api.refresh(); api.schedule(); } });
+	$(document).on('draw.dt', '#tbl', function () { api.sweep(); }); // بعد عرض الجدول للبيانات
+	return api;
+})();
+// رقم التواصل الإضافي للأمر: يرجع HTML صغير (شارة "إضافي" + رابط اتصال) أو نص فارغ لو مفيش رقم
+window.telExtra = function (t2) {
+	t2 = String(t2 == null ? '' : t2).replace(/[^0-9+]/g, '');
+	if (!t2) return '';
+	return ' <span class="badge badge-success" style="font-size:11px">إضافي</span> <a href="tel:' + t2 + '" dir="ltr">' + t2 + '</a>';
+};
+// رابط اتصال بالرقم الأساسي؛ لو فيه رقم إضافي يظهر اختيار الرقم (SweetAlert) عند الضغط ثم يفتح الاتصال
+window.telLink = function (t1, t2, cls, oid) {
+	var clean = function (v) { return String(v == null ? '' : v).replace(/[^0-9+]/g, ''); };
+	var a = clean(t1), b = clean(t2);
+	var c = cls ? ' class="' + cls + '"' : '';
+	var o = oid > 0 ? ' data-oid="' + (oid | 0) + '"' : '';
+	if (!b) return '<a href="tel:' + t1 + '"' + c + o + '> ' + t1 + '</a>';
+	return '<a href="tel:' + a + '"' + (cls ? ' class="tel-pick ' + cls + '"' : ' class="tel-pick"') + ' data-t1="' + a + '" data-t2="' + b + '"' + o + '> ' + t1 + '</a> <span class="badge badge-success" style="font-size:11px" dir="ltr" title="يوجد رقم إضافي">+1</span>';
+};
+(function () {
+	// قائمة صغيرة تظهر تحت الرقم (بدل نافذة كاملة): الرقم الأساسي والإضافي، والضغط على أي رقم يفتح الاتصال
+	var css = '#telpick-menu{position:absolute;z-index:99999;min-width:220px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:6px;direction:rtl}'
+		+ '#telpick-menu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#0f172a!important;text-decoration:none!important}'
+		+ '#telpick-menu a:hover,#telpick-menu a:active{background:#eff6ff}'
+		+ '#telpick-menu i{color:#16a34a;font-size:15px}'
+		+ '#telpick-menu .n{display:block;direction:ltr;font-size:17px;font-weight:800;text-align:right}'
+		+ '#telpick-menu .l{display:block;font-size:12px;color:#64748b}'
+		+ '#telpick-menu .tx{flex:1}';
+	var closeMenu = function () { $('#telpick-menu').remove(); };
+	$(document).on('click', 'a.tel-pick', function (e) {
+		var t1 = $(this).attr('data-t1'), t2 = $(this).attr('data-t2');
+		if (!t2) return;
+		e.preventDefault(); e.stopPropagation();
+		var open = $('#telpick-menu').length && $('#telpick-menu').data('for') === this;
+		closeMenu();
+		if (open) return;
+		if (!document.getElementById('telpick-css')) { $('head').append('<style id="telpick-css">' + css + '</style>'); }
+		var po = $(this).attr('data-oid'), poa = po ? ' data-oid="' + (po | 0) + '"' : '';
+		var row = function (n, l) { return '<a href="tel:' + n + '"' + poa + '><i class="fas fa-phone"></i><span class="tx"><span class="n">' + n + '</span><span class="l">' + l + '</span></span></a>'; };
+		var $m = $('<div id="telpick-menu">' + row(t1, 'الرقم الأساسي') + row(t2, 'الرقم الإضافي') + '</div>').data('for', this).appendTo('body');
+		var r = this.getBoundingClientRect(), w = $m.outerWidth(), left = r.right + window.scrollX - w;
+		left = Math.max(8, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 8));
+		$m.css({ top: r.bottom + window.scrollY + 6, left: left });
+	});
+	$(document).on('click', function (e) { if (!$(e.target).closest('#telpick-menu, a.tel-pick').length) closeMenu(); });
+	$(window).on('scroll resize', closeMenu);
+	$(document).on('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+})();
 // اظهار علامة التحميل
 function showSpinner() {
 	document.getElementById("overlay2").style.display = "flex";
@@ -176,9 +289,9 @@ const characters_random ='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01
 	urlParams      = new URLSearchParams(queryString),
 	Go             = urlParams.get('Go'),
 	ordernum       = urlParams.get('on'),
-	subOrderid     = urlParams.get('sid'),
-	Exists         = urlParams.get('ex'),
-	oService       = urlParams.get('os'),
+	subOrderid     = urlParams.get('sid');
+let Exists         = urlParams.get('ex');
+const oService       = urlParams.get('os'),
 	oCustody	   = urlParams.get('cu'),
 	partnertype    = urlParams.get('ptr'),
 	ost			   = '' | urlParams.get('st'),
@@ -300,6 +413,10 @@ viewOrder كل وظائف عرض اوامر البيع
 	                	tablerow +=`<td class="col-12">${sticon(res[key]['freeze'])}</td>`
 	                	vicon('freeze');
 	                }
+	                if('delete' in res[key]){
+	                	tablerow +=`<td class="col-12">${sticon(res[key]['delete'])}</td>`
+	                	vicon('delete');
+	                }
 	                tablerow +=`</tr>`;
 	            }
 	            
@@ -325,7 +442,7 @@ viewOrder كل وظائف عرض اوامر البيع
 	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">مسموح لموظف الشحن تسليم امر البيع للعميل </span></div>`;
 	                }
 					if( viewArr.includes('delete')){
-	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">طلب المستخدم حذف امر البيع</span></div>`;
+	                	tablehtml += `<div style="margin:-4px 0px 0px 0px"><i class="fa-solid fa-lock-open text-primary"></i><span class="ml-2 text-info">الأمر عليه طلب حذف: تحذفه الإدارة أو تلغي الطلب أولًا</span></div>`;
 	                }
 	            tablehtml += `</div>
 	            <hr style="margin:0px 30px 0px 30px"><div class="text-center mt-2 text-primary"  style="font-size:0.85rem;"> علامة  <i class="fa-solid fa-check text-success"></i> تعنى نجح  وعلامة <i class="fa-solid fa-xmark text-danger"></i> تعنى فشل </div>
@@ -738,6 +855,23 @@ function order and product
     
     
 },
+    loadSupportChat         = (()=>{
+        let p = null;
+        return ()=> p || (p = new Promise((res)=>{
+            const v = '20261210u';
+            if(!document.getElementById('sc-css')){
+                const l = document.createElement('link');
+                l.id = 'sc-css'; l.rel = 'stylesheet'; l.href = '/dist/css/support-chat.css?v=' + v;
+                document.head.appendChild(l);
+            }
+            if(window.SupportChat){ return res(true); }
+            const sc = document.createElement('script');
+            sc.src = '/dist/js/support_chat.js?v=' + v;
+            sc.onload = ()=> res(true);
+            sc.onerror = ()=> res(false); // نرجع للشكل القديم لو فشل التحميل
+            document.head.appendChild(sc);
+        }));
+    })(),
     scrollToBottom          = (target, speed = 600)=>{
         target.click(() => {
             target.stop();
@@ -756,7 +890,8 @@ function order and product
             'CONTROL':'OrderServeiceSENDMSG',
             'osid': osid,
             'ostxmsg': ostxmsg,
-            'ptype': ptype
+            'ptype': ptype,
+            'internal': (window.SupportChat && SupportChat.isNote()) ? 1 : 0
         },
         ms = $('#msgtemp1'),
         md = $('#swlTicket .msgdir'),
@@ -768,6 +903,12 @@ function order and product
         mt1.html('الان');
         mtx1.html(ostxmsg);
         const returnRQ = sendRequest(urlApi,obj,false);
+        if(window.SupportChat){
+            $('#swlTicket .msgdir').append(SupportChat.localBubble(ostxmsg, returnRQ[0]=='s', obj.internal==1));
+            if(returnRQ[0]!='s'){ Toast_fire(returnRQ); }
+            const mdd = $('#swlTicket .msgdir'); mdd.scrollTop(mdd.prop('scrollHeight'));
+            return returnRQ;
+        }
         if(returnRQ[0]=='s'){
             mrd1.addClass('text-success');
             mrd1.html('نجح الارسال');
@@ -782,7 +923,12 @@ function order and product
     },
     ticketView              = async (oid,osid,type,view=0,newMsg=false)=>{
         let intrval;
+        await loadSupportChat();
+        if(window.SupportChat){ SupportChat.state.lastDay = ''; }
         Swal.fire({
+            width: 'min(96vw, 560px)',
+            padding: 0,
+            customClass: { popup: 'sc-popup', htmlContainer: 'sc-htmlc' },
             html: `<div id="swlTicket" style="margin-top: !important; padding-bottom:0px !important">
                         <div class="text-center">
                           <div class="spinner-border m-5" role="status">
@@ -808,7 +954,9 @@ function order and product
                             if(x.OS_STATUSE ==1 && x.OS_ID == osid){
                                 $('#swlTicket .msgForm').remove();
                             }
-                            if(a == 'msg'){
+                            if(a == 'msg' && window.SupportChat){
+                                $('#swlTicket .msgdir').append(SupportChat.bubble(x, ptype));
+                            } else if(a == 'msg'){
                                 $('#msgtemp1 .msgraed').html('');
                                 if(x.MSG_ME ==1 && x.OSTX_USER_TYPE == ptype){
                                     $('#msgtemp1 .msguser1').html('');
@@ -844,6 +992,11 @@ function order and product
                     $('#swlTicket .inmsgtext').attr('data-id', osid);
                     $('#swlTicket .countmsg').html(Object.keys(resolve.contact).length || 0);
                     newMsg(resolve);
+                    if(window.SupportChat){
+                        SupportChat.fillHeader($('#swlTicket'), resolve, osid);
+                        SupportChat.mountAdmin($('#swlTicket'), osid, ptype, resolve);
+                        SupportChat.tour('chat', '#swlTicket .sc-r1');
+                    }
                     if(scrollRun ==0){
                         scrollToBottom($('#swlTicket .msgdir'),2000);
                     }
@@ -924,9 +1077,12 @@ let addressOpti    =[]; //sendRequestGET(`${urlApi}?CONTROL=getSelectOptionCount
                 <i class="fas fa-file-invoice text-primary"></i>
                 طلب رقم #${d['subOid']}
             </h5>
-            <span class="badge badge-${textClass}">
-                ${d['STA_NAME']}
-            </span>
+            <div class="text-center">
+                <span class="badge ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? String(d['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + (d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass)}">
+                    ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? d['EXISTS_NAME'] : d['STA_NAME']}
+                </span>
+                ${(d['EXISTS_NAME'] && d['ORDER_STATUS'] != 0) ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+            </div>
         </div>
 
         <div class="card-body">
@@ -950,7 +1106,7 @@ let addressOpti    =[]; //sendRequestGET(`${urlApi}?CONTROL=getSelectOptionCount
                     <div class="border rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${d['CLIENT_NAME']}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}${window.telExtra(d['TELEPHONE2'])}</p>
                         <p class="mb-0"><strong>العنوان:</strong> ${d['ADDRESS']}</p>
                     </div>
                 </div>
@@ -1055,9 +1211,12 @@ console.log(d);
                 <i class="fas fa-file-invoice text-primary"></i>
                 طلب رقم #${d['subOid']}
             </h5>
-            <span class="badge badge-${textClass}">
-                ${d['STA_NAME']}
-            </span>
+            <div class="text-center">
+                <span class="badge ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? String(d['EXISTS_COLOR'] || 'badge-light').trim() : 'badge-' + (d['COLOR_CLASS'] ? String(d['COLOR_CLASS']).trim() : textClass)}">
+                    ${(d['ORDER_STATUS'] == 0 && d['EXISTS_NAME']) ? d['EXISTS_NAME'] : d['STA_NAME']}
+                </span>
+                ${(d['EXISTS_NAME'] && d['ORDER_STATUS'] != 0) ? `<div class="mt-1"><span class="badge badge-${d['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${d['EXISTS_NAME']}</span></div>` : ''}
+            </div>
         </div>
 
         <div class="card-body">
@@ -1081,7 +1240,7 @@ console.log(d);
                     <div class="border rounded p-3 h-100 bg-light">
                         <h6 class="text-primary mb-3">بيانات العميل</h6>
                         <p class="mb-1"><strong>الاسم:</strong> ${d['CLIENT_NAME']}</p>
-                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}</p>
+                        <p class="mb-1"><strong>الهاتف:</strong> ${d['TELEPHONE']}${window.telExtra(d['TELEPHONE2'])}</p>
                         <p class="mb-0 text-wrap"><strong>العنوان:</strong> ${d['ADDRESS']}</p>
                     </div>
                 </div>
@@ -1356,7 +1515,7 @@ function addDays(date, days) {
 }
 function getClientData(id, tel_id, add_id, number) {
     let datarq;
-    datarq = sendRequestGET(urlApi+'?CONTROL=searchClient&cli_search='+number+'&cli_id='+id+'&tel_id='+tel_id+'&add_id='+add_id);
+    datarq = sendRequestGET(urlApi+'?CONTROL=searchClient&cli_search='+encodeURIComponent(number)+'&cli_id='+id+'&tel_id='+tel_id+'&add_id='+add_id);
     return datarq;
 }
 function generateString(length) {
@@ -1889,7 +2048,7 @@ function addressclient(el, css = '', co = '', go = '', ci = '') {
                     <div class="d-flex justify-content-center">
 
                         <div class="form-check col-auto">
-                            <input class="form-check-input areq"
+                            <input id="address_type1" class="form-check-input areq"
                                    type="radio"
                                    value="home"
                                    name="addressType"
@@ -1901,7 +2060,7 @@ function addressclient(el, css = '', co = '', go = '', ci = '') {
                         </div>
 
                         <div class="form-check col-auto">
-                            <input class="form-check-input areq"
+                            <input id="address_type2" class="form-check-input areq"
                                    type="radio"
                                    value="work"
                                    name="addressType">
@@ -2526,3 +2685,112 @@ $(document).ready(function () {
 	$('.nav-sidebar .active').parent('li').parent('ul').parent('li').children('a').addClass('active');
 	
 }); //end document.ready
+
+/* أي نافذة SweetAlert2 فيها preConfirm (حفظ/تأكيد): يظهر مؤشر التحميل على زر التأكيد فورًا قبل بدء الطلب،
+   بدل أن تبدو الشاشة متجمّدة حتى يأتي رد السيرفر. لا يغيّر نتيجة preConfirm (قيمة أو false أو رسالة تحقق). */
+(function () {
+	try {
+		if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function' || Swal.__loaderOnConfirm) { return; }
+		var origFire = Swal.fire;
+		Swal.fire = function () {
+			var args = Array.prototype.slice.call(arguments);
+			var o = args[0];
+			if (o && typeof o === 'object' && typeof o.preConfirm === 'function' && !o.toast && o.showLoaderOnConfirm !== false && !o.__lw) {
+				var pc = o.preConfirm, copy = {};
+				Object.keys(o).forEach(function (k) { copy[k] = o[k]; });
+				copy.showLoaderOnConfirm = true;
+				copy.preConfirm = function () {
+					var self = this, a = arguments;
+					// نتيح للمتصفح رسم المؤشر قبل تنفيذ الطلب (الذي قد يحجب الصفحة)
+					return new Promise(function (resolve) {
+						setTimeout(function () {
+							try { resolve(pc.apply(self, a)); }
+							catch (e) { console.error(e); try { Swal.hideLoading(); } catch (x) {} resolve(false); }
+						}, 60);
+					});
+				};
+				args[0] = copy;
+			}
+			return origFire.apply(this, args);
+		};
+		Swal.__loaderOnConfirm = true;
+	} catch (e) { /* لا شيء */ }
+})();
+
+
+/* مؤشر "جاري المعالجة" عام: يظهر فوق الصفحة (ويمنع الضغط المتكرر) طوال انتظار أي طلب كتابة للسيرفر.
+   - بعد ضغط تأكيد في أي نافذة SweetAlert2: نؤخّر تنفيذ ما بعد التأكيد إطارًا واحدًا ليُرسم المؤشر قبل أن يحجب الطلب الصفحة.
+   - أي طلب POST عبر jQuery.
+   المؤشر يظهر تدريجيًا بعد ~0.25 ثانية فلا يومض مع العمليات السريعة. */
+window.AppBusy = (function () {
+	var n = 0, el = null;
+	function ensure() {
+		if (el) { return el; }
+		var st = document.createElement('style');
+		st.textContent = '#appBusy{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.55);cursor:progress}' +
+			'#appBusy.on{display:flex;animation:abFade .25s .25s both}@keyframes abFade{from{opacity:0}to{opacity:1}}' +
+			'#appBusy .ab-box{background:#fff;border-radius:16px;padding:18px 26px;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center;font-weight:700;color:#334155;direction:rtl}' +
+			'#appBusy .ab-spin{width:34px;height:34px;margin:0 auto 8px;border:4px solid #dbe4ff;border-top-color:#007bff;border-radius:50%;animation:abSpin .8s linear infinite}' +
+			'@keyframes abSpin{to{transform:rotate(360deg)}}';
+		document.head.appendChild(st);
+		el = document.createElement('div');
+		el.id = 'appBusy';
+		el.setAttribute('role', 'status');
+		el.innerHTML = '<div class="ab-box"><div class="ab-spin"></div><div>جاري المعالجة...</div></div>';
+		document.body.appendChild(el);
+		return el;
+	}
+	return {
+		show: function () { n++; ensure().classList.add('on'); },
+		hide: function () { n = Math.max(0, n - 1); if (!n && el) { el.classList.remove('on'); } },
+		count: function () { return n; }
+	};
+})();
+(function () {
+	try {
+		if (window.jQuery) {
+			jQuery(document).ajaxSend(function (e, xhr, s) {
+				if (s && s.type && String(s.type).toUpperCase() === 'POST' && s.global !== false) { xhr.__busy = 1; AppBusy.show(); }
+			}).ajaxComplete(function (e, xhr) {
+				if (xhr && xhr.__busy) { xhr.__busy = 0; AppBusy.hide(); }
+			});
+		}
+		if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function' || Swal.__busyThen) { return; }
+		var prevFire = Swal.fire, curTok = null;
+		// تحرير المؤشر عند فتح نافذة جديدة (نوافذ متتالية: التالي يظهر وينتظر المستخدم ولا يجوز أن يبقى المؤشر فوقه)
+		function releaseTok(t) { if (t && !t.rel) { t.rel = true; AppBusy.hide(); } }
+		Swal.fire = function () {
+			releaseTok(curTok);
+			var inst = prevFire.apply(this, arguments);
+			try {
+				if (inst && typeof inst.then === 'function') {
+					var ot = inst.then;
+					inst.then = function (f) {
+						if (typeof f !== 'function') { return ot.call(inst, f); }
+						return ot.call(inst, function (res) {
+							// الإلغاء/الإغلاق بدون تأكيد: لا حاجة لمؤشر
+							if (!res || !(res.isConfirmed || res.isDenied)) { return f(res); }
+							AppBusy.show();
+							var tok = {rel: false};
+							return new Promise(function (resolve, reject) {
+								requestAnimationFrame(function () {
+									setTimeout(function () {
+										var out;
+										curTok = tok;
+										try { out = f(res); }
+										catch (e) { curTok = null; setTimeout(function () { releaseTok(tok); }, 0); reject(e); return; }
+										curTok = null; // التحرير عند فتح نافذة جديدة يحدث أثناء التنفيذ المتزامن أعلاه
+										resolve(out);
+										Promise.resolve(out).then(function () { setTimeout(function () { releaseTok(tok); }, 0); }, function () { setTimeout(function () { releaseTok(tok); }, 0); });
+									}, 0);
+								});
+							});
+						});
+					};
+				}
+			} catch (e) { /* لا شيء */ }
+			return inst;
+		};
+		Swal.__busyThen = true;
+	} catch (e) { /* لا شيء */ }
+})();

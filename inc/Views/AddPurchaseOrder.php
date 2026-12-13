@@ -2,6 +2,7 @@
 
 //AddStockPermission
 ?>
+<script>document.body.classList.add("jm-dt","jm-lite","jm-keep");</script>
 
     <div id="PurchaseList" class="card PurchaseList" style="display:none">
 		<div class="card-header p-2">

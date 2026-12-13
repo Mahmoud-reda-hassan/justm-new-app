@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  Products Database Table
 **==============================================*/
@@ -1055,22 +1056,22 @@ class Products_tbl {
                                 D.STO_QTY ";
 
         if (!empty($_POST["search"]["value"])) {
-            $sqlQuery .= ' having (C.CAT_NAME LIKE     "%'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR A.PRO_NAME LIKE          "%'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR MIN(B.CODE_PRICE) LIKE   "'.$_POST["search"]["value"].'%" ';
-            $sqlQuery .= ' OR MAX(B.CODE_PRICE) LIKE   "'.$_POST["search"]["value"].'%") ';
+            $sqlQuery .= ' having (C.CAT_NAME LIKE     "%'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR A.PRO_NAME LIKE          "%'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR MIN(B.CODE_PRICE) LIKE   "'.SqlSafe::str($_POST["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR MAX(B.CODE_PRICE) LIKE   "'.SqlSafe::str($_POST["search"]["value"]).'%") ';
 
         }
         
         $columnsArray = ['A.PRO_NAME','C.CAT_NAME','D.STO_QTY'];
         if (!empty($_POST["order"])) {
-            $sqlQuery .= ' ORDER BY '.$columnsArray[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
+            $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_POST['order']['0']['column']).' '.SqlSafe::dir($_POST['order']['0']['dir']).' ';
         } else {
             $sqlQuery .= ' ORDER BY A.PRO_ID DESC ';
         }
 
         if (!empty($_POST["length"]) && $_POST["length"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_POST['start'] . ', ' . $_POST['length'] . ' ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_POST['start']) . ', ' . SqlSafe::int($_POST['length']) . ' ';
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();
@@ -1446,13 +1447,14 @@ class Products_tbl {
         $sqlQuery  = 'SELECT PRO_ID AS XPRO_ID, PER_BOOKING   FROM PRODUCTS WHERE PRO_VISBLE <> 0 ORDER BY PRO_ID  ';
 		
 		if (!empty($_POST["start"]) && $_POST["start"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_POST['start'] . ', 1000000 ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_POST['start']) . ', 1000000 ';
         }
         
 		$sqlQuery0 = 'SELECT A.PRO_ID,
 								A.CAT_ID,
 								C.CAT_NAME,
 								C.CAT_PARENT,
+								PC.CAT_NAME AS PARENT_NAME,
 								A.PRO_NAME,
 								A.PRO_VISBLE,
 								A.PER_BOOKING,
@@ -1466,6 +1468,7 @@ class Products_tbl {
 						FROM PRODUCTS A
 						LEFT JOIN PRODUCT_CODES B ON B.PRODUCT_ID = A.PRO_ID
 						LEFT JOIN PRODUCT_CATEGORY C ON C.CAT_ID = A.CAT_ID
+						LEFT JOIN PRODUCT_CATEGORY PC ON PC.CAT_ID = C.CAT_PARENT AND C.CAT_PARENT <> 0
 						LEFT JOIN STORES_PRODUCT D ON B.PRO_CODE = D.PRO_CODE
 						LEFT JOIN ORDER_PRODUCT E ON B.PRO_CODE = E.PRO_CODE
 						LEFT JOIN ('.$sqlQuery.') F ON A.PRO_ID = F.XPRO_ID 
@@ -1474,6 +1477,7 @@ class Products_tbl {
 								A.CAT_ID,
 								C.CAT_NAME,
 								C.CAT_PARENT,
+								PC.CAT_NAME,
 								A.PRO_NAME,
 							    A.PRO_VISBLE,
 								A.PER_BOOKING,
@@ -1505,7 +1509,7 @@ class Products_tbl {
                         ORDER BY PRODUCT_CODE,OPTION_VALUE_ID ";
 		$orderidx ="";
 		if(isset($_GET['orderid']) && $_GET['orderid'] != 'undefined' && $_GET['orderid'] !=''){
-		    $orderidx=" AND A.ORDER_ID <> ".$_GET['orderid'];
+		    $orderidx=" AND A.ORDER_ID <> ".SqlSafe::int($_GET['orderid']);
 		}
 		$sqlQuery3 = " SELECT A.STO_ID, 
 							 C.PRODUCT_ID, 
@@ -1545,6 +1549,8 @@ class Products_tbl {
                 $row['PRO_NAME']        = $record['PRO_NAME'];
                 $row['CAT_ID']          = $record['CAT_ID'];
                 $row['CAT_NAME']        = $record['CAT_NAME'];
+                $row['PARENT_ID']       = ($record['CAT_PARENT'] == '0') ? null : $record['CAT_PARENT'];
+                $row['PARENT_NAME']     = $record['PARENT_NAME'];
                 $row['PRO_VISBLE']      = $record['PRO_VISBLE'];
                 $row['PER_BOOKING']     = $record['PER_BOOKING'];
                 $row['PRO_DESCRIPTION'] = $record['PRO_DESCRIPTION'];
@@ -1613,6 +1619,51 @@ class Products_tbl {
 			echo json_encode($DataReturn1);
         } catch (PDOException $e) {
             echo json_encode('error'.$e->getCode() . ' - ' . $e->getMessage());
+        }
+    }
+    /**
+     * نسخة خفيفة من ProductsData لمنتقي المنتجات (إذن الإضافة / الصرف): الاسم والفئة والصورة والباركودات وخياراتها وسعر التكلفة فقط.
+     * بدون ربط بأوامر البيع أو أرصدة المخازن، فتكون أسرع بكثير. نفس شكل الرد: PRODUCT[id].CODES[code].
+     */
+    public function ProductsPicker() {
+        try {
+            $out = ['PRODUCT' => []];
+            $st = $this->conn->query("SELECT A.PRO_ID, A.PRO_NAME, A.CAT_ID, C.CAT_NAME, A.PRO_IMG_LINK
+                FROM PRODUCTS A LEFT JOIN PRODUCT_CATEGORY C ON C.CAT_ID = A.CAT_ID
+                WHERE A.PRO_VISBLE <> 0 ORDER BY A.PRO_ID");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $out['PRODUCT'][$r['PRO_ID']] = ['PRO_ID' => $r['PRO_ID'], 'PRO_NAME' => $r['PRO_NAME'], 'CAT_ID' => $r['CAT_ID'], 'CAT_NAME' => $r['CAT_NAME'],
+                    'PRO_IMG_LINK' => $r['PRO_IMG_LINK'], 'MINPRICE' => null, 'MAXPRICE' => null, 'CODES' => []];
+            }
+            $st = $this->conn->query("SELECT B.PRODUCT_ID, B.PRO_CODE, B.CODE_COST_PRICE, B.LOWEST_PRICE, B.CODE_PRICE
+                FROM PRODUCT_CODES B JOIN PRODUCTS A ON A.PRO_ID = B.PRODUCT_ID WHERE A.PRO_VISBLE <> 0");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                $pid = $r['PRODUCT_ID'];
+                if (!isset($out['PRODUCT'][$pid])) { continue; }
+                $out['PRODUCT'][$pid]['CODES'][$r['PRO_CODE']] = ['PRODUCT_ID' => $pid, 'PRO_CODE' => $r['PRO_CODE'], 'CODE_COST_PRICE' => $r['CODE_COST_PRICE'],
+                    'LOWEST_PRICE' => $r['LOWEST_PRICE'], 'CODE_PRICE' => $r['CODE_PRICE'], 'OPTION_TEXT' => []];
+                $pr = &$out['PRODUCT'][$pid];
+                if ($pr['MAXPRICE'] === null || $r['CODE_PRICE'] > $pr['MAXPRICE']) { $pr['MAXPRICE'] = $r['CODE_PRICE']; }
+                if ($pr['MINPRICE'] === null || $r['LOWEST_PRICE'] < $pr['MINPRICE']) { $pr['MINPRICE'] = $r['LOWEST_PRICE']; }
+                unset($pr);
+            }
+            $st = $this->conn->query("SELECT F.PRODUCT_ID, F.PRO_CODE, C.OPTION_ID AS GROUP_ID, CONCAT(C.OPTION_NAME,' : ',B.VALUE) AS OPTION_TEXT
+                FROM PRODUCT_CODES F
+                JOIN PRODUCTS P ON P.PRO_ID = F.PRODUCT_ID AND P.PRO_VISBLE <> 0
+                JOIN PRODUCT_CODE_JOIN_OPTION A ON F.PRO_CODE = A.PRODUCT_CODE
+                JOIN PRODUCT_OPTION B ON B.ID = A.OPTION_VALUE_ID
+                JOIN PRODUCT_OPTION_GROUP C ON C.OPTION_ID = B.OPTION_ID
+                ORDER BY F.PRO_CODE, B.ID");
+            while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                if (isset($out['PRODUCT'][$r['PRODUCT_ID']]['CODES'][$r['PRO_CODE']])) {
+                    $out['PRODUCT'][$r['PRODUCT_ID']]['CODES'][$r['PRO_CODE']]['OPTION_TEXT'][(int)$r['GROUP_ID']] = $r['OPTION_TEXT'];
+                }
+            }
+            http_response_code(200);
+            echo json_encode($out);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode('error' . $e->getCode());
         }
     }
     public function chDelOptionRow() {

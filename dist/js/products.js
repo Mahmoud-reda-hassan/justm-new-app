@@ -615,6 +615,7 @@ function collectProductData(ajaxpar1) {
 	ajaxpar1['ProductDescription'] = $("#ProductDescription").summernote('code');
 	ajaxpar1['PRO_VISBLE'] = $('#PRO_VISBLE').is(':checked') ? 1: 0;
 	ajaxpar1['PER_BOOKING'] = $('#PER_BOOKING').is(':checked') ? 1: 0;
+	ajaxpar1['ProductImg'] = $('#ProductImg').val() || '';
 }
 // دالة لجمع بيانات عناصر المنتج وخياراته
 function collectProductItems(ajaxpar1, arritem, arroption) {
@@ -813,6 +814,7 @@ $(document).ready(function () {
 			$('custom-tabs-three-productdata-tab').addClass('active')
 			if ($(this).attr('data-id') === 'new') {
 				//new product
+				piSet('');
 				$('#ProductName').attr('data-id', Proid);
 				$('.one_product').show();
 				$('#ProductType').val(1);
@@ -854,6 +856,7 @@ $(document).ready(function () {
 				$('#ProductWidth').val(getProduct['PRODUCT'][Proid]['WIDTH']);
 				$('#ProductHeight').val(getProduct['PRODUCT'][Proid]['HEIGHT']);
 				$('#ProductWeight').val(getProduct['PRODUCT'][Proid]['WEIGHT']);
+				piSet(getProduct['PRODUCT'][Proid]['PRO_IMG_LINK'] || '');
 				//alert(getProduct['CODES'][$(this).attr('data-id')][0]['OPTION']);
 				if (getProduct['CODES'][Proid].length === 1 && getProduct['CODES'][Proid][0]['OPTION'] === null && getProduct['CODES'][Proid]['OPTION'] == null) {
 					// this edit view one item in product
@@ -1202,3 +1205,35 @@ $(document).ready(function () {
 			}
 		});
 });
+
+/* ===== صورة المنتج: رفع حقيقي ===== */
+function piSet(url) {
+	$('#ProductImg').val(url || '');
+	const prev = $('#piPrev');
+	if (url) { prev.html('<img src="' + $('<div>').text(url).html() + '" alt="">'); } else { prev.html('<span>معاينة الصورة</span>'); }
+	$('#piRemove').toggle(!!url);
+	$('#piChange').text(url ? 'تغيير الصورة' : 'اختيار صورة');
+}
+function piUpload(file) {
+	if (!file) { return; }
+	if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { $('#piMsg').text('الملف ليس صورة مسموحة (JPG / PNG / WEBP).').addClass('text-danger'); return; }
+	if (file.size > 5 * 1024 * 1024) { $('#piMsg').text('حجم الصورة أكبر من 5 ميجا.').addClass('text-danger'); return; }
+	const fd = new FormData(); fd.append('CONTROL', 'uploadProductImage'); fd.append('image', file);
+	$('#piMsg').removeClass('text-danger').text('جاري رفع الصورة ...');
+	$('#piDrop').addClass('busy');
+	$.ajax({url: urlControl, type: 'POST', data: fd, processData: false, contentType: false, dataType: 'json'})
+		.done(r => {
+			if (Array.isArray(r) && r[0] === 'success') { piSet(r[3].url); $('#piMsg').text('تم رفع الصورة — اضغط حفظ لتثبيتها على المنتج'); $('#btnSave').attr('disabled', false); }
+			else { $('#piMsg').addClass('text-danger').text((r && r[2]) || 'تعذر رفع الصورة'); }
+		})
+		.fail(() => $('#piMsg').addClass('text-danger').text('تعذر الاتصال بالسيرفر'))
+		.always(() => $('#piDrop').removeClass('busy'));
+}
+$(document).on('click', '#piDrop, #piChange', function () { $('#ProductImgFile').val('').trigger('click'); });
+$(document).on('keydown', '#piDrop', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#ProductImgFile').trigger('click'); } });
+$(document).on('change', '#ProductImgFile', function () { piUpload(this.files[0]); });
+$(document).on('click', '#piRemove', function () { piSet(''); $('#piMsg').text('تم حذف الصورة — اضغط حفظ لتثبيت الحذف'); $('#btnSave').attr('disabled', false); });
+$(document).on('dragover dragenter', '#piDrop', function (e) { e.preventDefault(); $(this).addClass('over'); });
+$(document).on('dragleave drop', '#piDrop', function (e) { e.preventDefault(); $(this).removeClass('over'); });
+$(document).on('drop', '#piDrop', function (e) { const f = e.originalEvent.dataTransfer && e.originalEvent.dataTransfer.files[0]; piUpload(f); });
+$(function () { piSet(''); });

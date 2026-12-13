@@ -84,9 +84,9 @@ class accounts_BE {
 			   Round(Sum(( CASE WHEN CO.ORDER_STATUSE <> 3 AND CO.RETURNS <> 1 THEN CP.QTY ELSE CP.DELIVERED_QTY END ) * CP.DISCOUNT), 2) AS TOTAL_DELIVERED_DISCOUNT,
 			   Round(Sum(( CASE WHEN CO.ORDER_STATUSE <> 3 AND CO.RETURNS <> 1 THEN CP.QTY ELSE CP.DELIVERED_QTY END ) * ( CP.PRICE - CP.DISCOUNT )), 2) AS ACTUAL_TOTAL,
 			   
-			   Round(if(CO.CUST_STAT = 'FREEZE' ,0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
+			   Round(IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
 			   
-			   Round(Sum(if(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + if(CO.CUST_STAT = 'FREEZE',0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT,
+			   Round(Sum(if(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT,
 			   
 			   Round(PB.BALANCE,2) AS BP_REQUIRED_PAYMENT,
 			   
@@ -130,7 +130,7 @@ class accounts_BE {
 			       CP.USER_ID,
 			       CP.PRO_CODE,
 			       PR.PRO_NAME) AS VOP ON CP.ORDER_ID = VOP.ORDER_ID AND CP.PRO_CODE = VOP.PRO_CODE AND CP.USER_ID = VOP.USER_ID
-			 WHERE  ( O.ORDER_STATUS = 5 AND CO.RETURNS = 0 ) OR O.ORDER_STATUS < 5 
+			 WHERE  O.ORDER_STATUS <= 5 
 			 GROUP BY CO.ORDER_ID,
 			   O.SUB_ORDER_ID,
 			   Concat(UC.FORENAME, ' ', UC.LASTNAME),
@@ -197,12 +197,12 @@ class accounts_BE {
 			   CASE WHEN CO.ORDER_STATUSE = 3 THEN 1 ELSE CO.RETURNS END AS INVENT_STAT,
 			   CO.ORDER_STATUSE               AS ORDER_STATUSE_ID,
 			   CO.RETURNS,
-			   Round(If(CO.CUST_STAT = 'FREEZE' ,0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
-			   Round(Sum(If(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + If(CO.CUST_STAT = 'FREEZE',0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT
+			   Round(IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
+			   Round(Sum(If(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT
 			 FROM   custody_orders AS CO
 			   LEFT JOIN custody_product AS CP ON CO.ORDER_ID = CP.ORDER_ID AND CO.USER_ID = CP.USER_ID
 			   LEFT JOIN ORDERS AS O ON O.ORDER_ID = CO.ORDER_ID
-			 WHERE ".$wh." (( O.ORDER_STATUS = 5 AND CO.RETURNS = 0 ) OR O.ORDER_STATUS < 5)
+			 WHERE ".$wh." (O.ORDER_STATUS <= 5)
 			 GROUP BY CO.ORDER_ID,
 			   CO.USER_ID,
 			   CO.CUST_STAT,
@@ -365,6 +365,9 @@ class accounts_BE {
 		if(isset($_GET['cofi']) ){
 			if($_GET['cofi'] === "OLUnderSettlement"){
 		   		$globalwhere[] = ' INVENT_STAT = 1 AND ORDER_STATUSE_ID IN(4,3) ';
+		   	}else if($_GET['cofi'] === "OLRejected"){
+		   		// المرفوض بعد استلام مرتجعه مخزنيًا: يُسوّى هنا (قيمة الشحن لو مدفوع، وإلا صفر) وتُسجَّل عمولة/رسم المندوب أو الشركة
+		   		$globalwhere[] = ' ORDER_STATUSE_ID = 5 AND INVENT_STAT = 1 AND CUST_STAT <> "FREEZE" ';
 		   	}else if($_GET['cofi'] === "OLDelivered"){
 		    	$globalwhere[] = 'INVENT_STAT = 0 AND ( ORDER_STATUSE_ID > 3 or CUST_STAT = "FREEZE")';
 		   	}else if($_GET['cofi'] === "OLUnderDelivery"){

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  Gov Table From Database
 **==============================================*/
@@ -28,11 +29,11 @@ class Gov_tbl {
 		                    LEFT JOIN CITY C 
 		                        ON A.GOV_ID = C.GOV_ID ';
 		if(!empty($_GET["search"]["value"])){
-			$sqlQuery .= ' WHERE (A.GOV_ID LIKE   "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.GOV_NAME LIKE     "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.GOV_NAME_EN LIKE  "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR B.CO_NAME LIKE      "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR B.CO_NAME_EN LIKE   "%'.$_GET["search"]["value"].'%") ';
+			$sqlQuery .= ' WHERE (A.GOV_ID LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.GOV_NAME LIKE     "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.GOV_NAME_EN LIKE  "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR B.CO_NAME LIKE      "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR B.CO_NAME_EN LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		}
 		    $sqlQuery .= ' GROUP BY A.GOV_ID, 
 		                            A.GOV_NAME,
@@ -42,13 +43,13 @@ class Gov_tbl {
 		                            A.REGIONAL_AREAS_ID ';
 		if(!empty($_GET["order"])){
 			$columnsArray = ['A.GOV_ID', 'A.GOV_NAME', 'A.GOV_NAME_EN','B.CO_NAME'];
-			$sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+			$sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		} else {
 			$sqlQuery .= ' ORDER BY GOV_ID DESC ';
 		}
 		
 		if(!empty($_POST["length"]) && $_GET["length"] != -1){
-			$sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ' ;
+			$sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ' ;
 		}
 		$stmt = $this->conn->prepare($sqlQuery);
 		$stmt->execute();

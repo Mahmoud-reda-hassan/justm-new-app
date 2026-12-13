@@ -302,4 +302,64 @@ class AccountSettings{
 	public function otherExpense(): int {
 	    return $this->get('OTHER_EXPENSE');
 	}
+
+	/**
+	 * عهدة المندوبين: المبالغ المحصلة لدى المندوب قبل توريدها للشركة.
+	 */
+	public function deliveryCustody(): int {
+	    return $this->get('DELIVERY_CUSTODY');
+	}
+
+	/**
+	 * عمولات المندوبين المستحقة (التزام) حتى تُصرف أو تُخصم من العهدة.
+	 */
+	public function deliveryCommissionPayable(): int {
+	    return $this->get('DELIVERY_COMMISSION_PAYABLE');
+	}
+
+	/**
+	 * عمولات المسوقين وقادة الفرق (مصروف).
+	 */
+	public function marketerCommission(): int {
+	    return $this->get('MARKETER_COMMISSION');
+	}
+
+	/**
+	 * عمولات المسوقين المستحقة (التزام) حتى تُصرف.
+	 */
+	public function marketerCommissionPayable(): int {
+	    return $this->get('MARKETER_COMMISSION_PAYABLE');
+	}
+
+	/** مستحق من شركات الشحن (عجز مرتجعات لم تصل). */
+	public function shippingCompanyReceivable(): int {
+	    return $this->get('SHIPPING_COMPANY_RECEIVABLE');
+	}
+
+	/** فروق تقييم العجز (قيمة العجز − تكلفته) عند التقييم بسعر البيع. */
+	public function shippingShortageDiff(): int {
+	    return $this->get('SHIPPING_SHORTAGE_DIFF');
+	}
+
+	/** رسوم شركات الشحن (مصروف). */
+	public function shippingCompanyFee(): int {
+	    return $this->get('SHIPPING_COMPANY_FEE');
+	}
+
+	/** مستحق لشركات الشحن (التزام): رسومها المستحقة حتى تُصرف. */
+	public function shippingCompanyPayable(): int {
+	    return $this->get('SHIPPING_COMPANY_PAYABLE');
+	}
+
+	/** عمولات الوسطاء المستحقة (التزام): الفرق بين سعر البيع والحد الأدنى للمنتج. */
+	public function brokerCommissionPayable(): int {
+	    return $this->get('BROKER_COMMISSION_PAYABLE');
+	}
+
+	/**
+	 * أرصدة افتتاحية (حقوق ملكية) تُقابل تسويات ترحيل أرصدة النظام القديم.
+	 */
+	public function openingBalance(): int {
+	    return $this->get('OPENING_BALANCE_EQUITY');
+	}
 }

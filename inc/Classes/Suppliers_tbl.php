@@ -185,16 +185,11 @@ class Suppliers_tbl {
         }
     }
     public function supplierslist () {
-		$serch = isset($_GET['query']) ? $_GET['query'] : "";
-		$query = "SELECT * FROM suppliers WHERE SUP_NAME LIKE '%".$serch."'";
-	
-		$stmt = $this->conn->prepare($query);
-		//$stmt->bindValue(1, $serch, PDO::PARAM_STR);
-		$stmt->execute();
+		$serch = isset($_GET['query']) ? trim((string)$_GET['query']) : "";
+		// بحث يحتوي النص (وليس ينتهي به) + استعلام محضّر + حد أقصى للنتائج لسرعة القائمة
+		$stmt = $this->conn->prepare("SELECT SUP_ID, SUP_NAME FROM suppliers WHERE SUP_NAME LIKE ? ORDER BY SUP_NAME LIMIT 1000");
+		$stmt->execute(['%' . $serch . '%']);
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
-	
-
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
 			$returnData[] = ['id' =>$record['SUP_ID'],'name' => $record['SUP_NAME']];
 		}
@@ -217,7 +212,8 @@ class Suppliers_tbl {
 						 AD.ADDRESS_ID,
 						 AD.ADDRESS_TITLE,
 						 Concat(AD.ADDRESS,' - ',CI.CI_NAME,' - ',GO.GOV_NAME,' - ',CO.CO_NAME) AS ADDRESS,
-						 INV.INVO_COUNT
+						 INV.INVO_COUNT,
+						 IFNULL(BAL.BALANCE,0) AS BALANCE
 						FROM  SUPPLIERS AS SU
 						 LEFT JOIN telephones AS TE ON SU.SUP_ID = TE.SUPPLIER_ID AND DEFAULTTELL = 1
 						 LEFT JOIN ADDRESSES AS AD ON SU.SUP_ID = AD.SUPPLIER_ID AND DEFAULTTELL = 1
@@ -230,6 +226,13 @@ class Suppliers_tbl {
 							WHERE REFERENCE_TYPE = 'PURCHASES'
 							GROUP BY REFERENCE_ID
  						) AS INV ON SU.SUP_ID = INV.REFERENCE_ID
+						 LEFT JOIN (
+						  SELECT JD.partner_id AS SUP_ID, ROUND(SUM(JD.credit - JD.debit),2) AS BALANCE
+						  FROM journal_entry_details AS JD
+						   JOIN journal_entries AS JE ON JE.id = JD.journal_entry_id AND JE.status = 'POSTED'
+						  WHERE JD.partner_type = 'SUPPLIER'
+						  GROUP BY JD.partner_id
+						 ) AS BAL ON BAL.SUP_ID = SU.SUP_ID
 						) AS TBL ";
 		
 		
@@ -268,7 +271,21 @@ class Suppliers_tbl {
 			$where = $where === '' ? ' WHERE ('.implode(' OR ', $globalSearch).')' : $where .' AND ('.implode(' OR ', $globalSearch).')';
 			
 		}
-		if(isset($_POST['order'])){
+		// فلاتر الرأس (قائمة بيضاء): الأكثر توريدًا / بدون فواتير شراء
+		$jmFlt = isset($_POST['jmFlt']) ? (string)$_POST['jmFlt'] : '';
+		$jmOrder = '';
+		if($jmFlt === 'top'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) > 0';
+			$jmOrder = ' ORDER BY IFNULL(INVO_COUNT,0) DESC, SUP_ID DESC ';
+		} elseif($jmFlt === 'debt'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'BALANCE > 0.004';
+			$jmOrder = ' ORDER BY BALANCE DESC, SUP_ID DESC ';
+		} elseif($jmFlt === 'noinv'){
+			$where = ($where === '' ? ' WHERE ' : $where.' AND ').'IFNULL(INVO_COUNT,0) = 0';
+		}
+		if($jmOrder !== ''){
+			$order = $jmOrder;
+		} elseif(isset($_POST['order'])){
 			$columnsArr = ['SUP_ID', 'SUP_NAME', 'ADDRESS', 'TEL_NUMBER', 'INVO_COUNT'];
             $order =  ' ORDER BY '.$columnsArr[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
         }
@@ -281,7 +298,7 @@ class Suppliers_tbl {
 		$stmt->execute();
 		$result = $stmt;
 		
-		$stmtTotal = $this->conn->prepare($sqlQuery);
+		$stmtTotal = $this->conn->prepare($sqlQuery.$where);
 		$stmtTotal->execute();
 		$allResult = $stmtTotal;
 
@@ -303,7 +320,9 @@ class Suppliers_tbl {
 		    		$record['SUP_EMAIL'],
 		    		$record['ADDRESS'],
 		    		$record['TEL_NUMBER'],
-		    		$colL
+		    		$colL,
+		    		(int)$record['INVO_COUNT'],
+		    		number_format((float)$record['BALANCE'], 2, '.', '')
 		    	);
 		    	
 		    	$records[] = $Item;
@@ -406,8 +425,8 @@ WHERE  C.TEL_NUMBER = ? OR A.SUP_EMAIL = ?';
                 $arr    = array();
                 $arr[]  = "msg";
                 while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
-                    $dbarr[] = strtolower($record['CLIENT_EMAIL']);
-                    $dbarr[] = strtolower($record['TEL_NUMBER']);
+                    $dbarr[] = strtolower((string)$record['SUP_EMAIL']);
+                    $dbarr[] = strtolower((string)$record['TEL_NUMBER']);
                 }
                 if(in_array(strtolower($this->tel_namber),$dbarr,true)){
                     $arr[] = $this->tel_namber;

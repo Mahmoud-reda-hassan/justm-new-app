@@ -11,6 +11,23 @@
 --------------
 */
 ?>
+<?php
+// شريط كروت أقسام المراجعة والتأكيد (نفس مسميات order_exists)
+if (isset($_GET['Go'], $_GET['ex']) && $_GET['Go'] === 'Orderlist' && in_array((int)$_GET['ex'], array(1,2,3,4,5,6,13), true)) {
+    $jmTabs = array(1=>array('قيد المراجعه','g1','fa-clipboard-check'), 2=>array('مؤجل','g2','fa-clock'), 3=>array('غير متوفر','g3','fa-box-open'),
+        4=>array('العميل لايستجيب','g4','fa-phone-slash'), 13=>array('الغاء لعدم الرد','g5','fa-user-times'), 5=>array('إلغاء امر البيع','g5','fa-ban'), 6=>array('تأكيد الشحن والتوصيل','g6','fa-truck'));
+    $jmU = isset($usm) ? $usm : ((isset($_SESSION['USER_SCRIPT']) && is_array($jmS = unserialize($_SESSION['USER_SCRIPT']))) ? ($jmS['Admin'] ?? array()) : array());
+    echo '<div class="jm-exs">';
+    foreach ($jmTabs as $jmId => $jmT) {
+        if (isset($jmU['orderlist_ex'.$jmId]['View_order_list']) && $jmU['orderlist_ex'.$jmId]['View_order_list'] == 'true') {
+            echo '<a href="?Go=Orderlist&ty=1&ex='.$jmId.'" data-exid="'.$jmId.'" class="jm-ex '.$jmT[1].((int)$_GET['ex'] === $jmId ? ' on' : '').'"><i class="fas '.$jmT[2].'"></i><span>'.$jmT[0].'</span><b class="jm-exn" data-ex="'.$jmId.'"></b></a>';
+        }
+    }
+    echo '</div>';
+    echo '<script src="/dist/js/jmExTabs.js?v='.@filemtime(__DIR__.'/../../dist/js/jmExTabs.js').'"></script>';
+    echo '<script>window.addEventListener("load",function(){ $.getJSON("../../inc/controller/viewOrders.control.php",{CONTROL:"ExistsCounts"}).done(function(r){ $(".jm-exn").each(function(){ var v=r&&r[$(this).data("ex")]; if(v!==undefined){ $(this).text(v); } }); }); });</script>';
+}
+?>
 <!-- Floating Call Widget -->
 <div id="callWidget" class="call-widget" style="margin-left:-20px; display:none;">
 
@@ -59,41 +76,46 @@
 
 <!--dirChat-templet-->
 <div id="dirchat" style="display:none">
-	<div  class="card direct-chat direct-chat-warning" style="margin-top: 30px;margin-bottom: 0px">
-		<div class="card-header">
-			<h3 class="card-title float-left">التحدث مع خدمة العملاء</h3>
-			<div class="card-tools float-right">
-				<button type="button" class="btn btn-tool" data-toggle="tooltip" title="Contacts" data-widget="chat-pane-toggle">
-					<i class="fas fa-comments"></i>
+	<div class="card direct-chat sc-wrap" style="margin:0;border-radius:0;box-shadow:none">
+		<div class="card-header sc-hd">
+			<div class="sc-r1">
+				<h3 class="sc-title card-title">الدعم الفني</h3>
+				<button type="button" class="btn btn-tool sc-hbtn" title="تذاكر هذا الأمر" data-widget="chat-pane-toggle">
+					<i class="fas fa-comments"></i> <span class="countmsg badge badge-light">0</span>
 				</button>
-				
-				<span title="3 New Messages" class="countmsg badge badge-info">3</span>
 			</div>
-	    </div>
-	    
-		<div class="card-body">
-			<div id="msgdirscrol" class="direct-chat-messages overflow-auto msgdir " style="height:400px">
-				
-			</div>
-			<div class="direct-chat-contacts" style="height:auto">
-			    <ul class="contacts-list m-0 p-0">
-			        
-			    </ul>
-			</div>
+			<div class="sc-chips"></div>
 		</div>
-
-		<div class="card-footer">
-			<button id ="btn-scroll-new-msg" class="btn-scroll-new-msg"><i class="fa-sharp fa-solid fa-comment"></i></i></button>
-			<form id="msgSend" class="msgForm" action="#" method="post">
-				<div class="input-group">
-					<input type="text" name="message" placeholder="Type Message ..." class="form-control inmsgtext">
+		<div class="card-body p-0">
+			<div id="msgdirscrol" class="direct-chat-messages overflow-auto msgdir sc-body"></div>
+			<div class="direct-chat-contacts" style="height:auto">
+				<ul class="contacts-list m-0 p-0"></ul>
+			</div>
+			<div class="sc-sheet" style="display:none"></div>
+		</div>
+		<div class="card-footer sc-ft">
+			<button id="btn-scroll-new-msg" class="btn-scroll-new-msg"><i class="fa-sharp fa-solid fa-comment"></i></button>
+			<div class="sc-admin" style="display:none">
+				<div class="sc-seg"><span class="on" data-mode="reply">💬 رد للمسوّق</span><span data-mode="note">🔒 ملاحظة داخلية</span></div>
+				<div class="sc-qk">
+					<span data-dec="expedite_done">✔ تم استعجال الشحن</span>
+					<span data-dec="retry_delivery">↻ إعادة محاولة التسليم</span>
+					<span data-dec="info">ℹ تم الرد على استفسارك</span>
+					<span class="r" data-dec="rejected">✖ تعذّر تنفيذ الطلب</span>
+				</div>
+				<div class="sc-confirm" style="display:none"></div>
+			</div>
+			<form id="msgSend" class="msgForm" action="#" method="post" onsubmit="return false">
+				<div class="input-group sc-compose">
+					<span class="input-group-prepend sc-admin" style="display:none"><button type="button" class="sc-plus" title="إرفاق بيانات من الأمر">＋</button></span>
+					<input type="text" name="message" placeholder="اكتب رسالتك…" class="form-control inmsgtext" autocomplete="off">
 					<span class="input-group-append">
-						<button id="btnOSsendMSG" type="button" class="btn btn-primary ossmsg">Send</button>
+						<button id="btnOSsendMSG" type="button" class="ossmsg sc-send" title="إرسال">&#10148;</button>
 					</span>
 				</div>
 			</form>
+			<div class="sc-closedbar">🔒 التذكرة مغلقة — لا يمكن إرسال رسائل. افتح تذكرة جديدة من الأمر عند الحاجة.</div>
 		</div>
-
 	</div>
 </div>
 <!--to Message-Templet-->
@@ -410,6 +432,26 @@ if($_GET['Go'] === 'OrdersCustody' || $_GET['Go'] === 'ListOrdersDelivery'){
 						
 					</select>
 				</div>
+				<div class="row mt-2" id="scCustodyTools" style="display:none">
+					<div class="col-12 d-flex flex-wrap align-items-center" style="gap:8px">
+						<span class="badge badge-info p-2"><i class="fa fa-truck"></i> <span id="scCustodyName"></span></span>
+						<button type="button" class="btn btn-sm btn-success" id="scUploadBtn"><i class="fa fa-file-excel"></i> رفع كشف الشركة</button>
+						<button type="button" class="btn btn-sm btn-outline-danger" id="scShortageBtn" style="display:none"><i class="fa fa-exclamation-triangle"></i> تسجيل عجز على الشركة</button>
+						<button type="button" class="btn btn-sm btn-warning" id="scReceiveAllBtn" style="display:none"><i class="fa fa-dolly"></i> استلام كل مرتجعات الشركة <span class="badge badge-dark" id="scPendingCount"></span></button>
+						<input type="file" id="scUploadFile" accept=".xlsx,.xls,.csv" style="display:none">
+						<div class="btn-group btn-group-sm" id="scFilterGroup" style="display:none">
+							<button type="button" class="btn btn-light active" data-f="ALL">كل أوامر العهدة</button>
+							<button type="button" class="btn btn-light" data-f="STMT">الواردة من الشركة فقط</button>
+						</div>
+						<small class="text-white" id="scCustodyInfo"></small>
+					</div>
+				</div>
+				<div class="row mt-2" id="scPlainTools" style="display:none">
+					<div class="col-12 d-flex flex-wrap align-items-center" style="gap:8px">
+						<button type="button" class="btn btn-sm btn-warning" id="scReceiveAllPlainBtn"><i class="fa fa-dolly"></i> استلام كل مرتجعات المندوب <span class="badge badge-dark" id="scPendingCountPlain"></span></button>
+					</div>
+				</div>
+				<script src="/libraries/jszip/jszip.min.js"></script>
         	</div>
 		<?php
         	}
@@ -459,6 +501,7 @@ if($_GET['Go'] === 'OrdersCustody' || $_GET['Go'] === 'ListOrdersDelivery'){
     </div>
 
     <!--list order-->
+    <script>document.body.classList.add("jm-ui");</script>
     <div class="card DOL">   
     <?php
        if(isset($_GET['Go']) && $_GET['Go']  === 'OrdersCustody'){
@@ -717,4 +760,6 @@ $(document).ready(function() {
 
 	}
 	
-</script>
+</script><?php /* واجهة البحث والفلاتر الجديدة لقائمة الأوامر */ ?>
+<script src="/dist/js/ordersFilterUI.js?v=<?php echo is_file(__DIR__.'/../../dist/js/ordersFilterUI.js') ? filemtime(__DIR__.'/../../dist/js/ordersFilterUI.js') : 0; ?>"></script>
+<script src="/dist/js/orderViewTour.js?v=<?php echo is_file(__DIR__.'/../../dist/js/orderViewTour.js') ? filemtime(__DIR__.'/../../dist/js/orderViewTour.js') : 0; ?>"></script>

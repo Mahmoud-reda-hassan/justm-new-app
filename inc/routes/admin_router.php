@@ -7,7 +7,7 @@ return [
     "dashboard" => [
         "view" => "cp_admin",
         "title" => "لوحة التحكم",
-        "js" => ["raphael.min.js","jquery.mapael.js","world_countries.min.js","Chart.min.js","dashboard2.js"]
+        "js" => ["raphael.min.js","jquery.mapael.js","world_countries.min.js","Chart.min.js","dashboard2.js","inventoryMatrix.js","marketerStock.js"]
     ],
     
     
@@ -54,6 +54,7 @@ return [
         "view" => "Administrative-Structure",
         "title" => "الهيكل الإدارى",
         "js" => ["Administrative-Structure.js"],
+        "css" => ["admin-structure.css"],
         "permission" => $perm['Administrative-Structure']['View']
     ],
     "Branches" => [
@@ -106,7 +107,7 @@ return [
         "view" => "AddProduct",
         "title" => "المنتجات",
         "js" => ["products.js","summernote-bs4.min.js"],
-        "css" => ["summernote-bs4.css"],
+        "css" => ["summernote-bs4.css","product-image.css"],
         "permission" => $perm['Products']['View']
     ],
     
@@ -114,13 +115,15 @@ return [
     "NewOrder" => [
         "view" => "Neworder",
         "title" => "أمر جديد",
-        "js" => ["selectProduct.js","sreach_client.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"],
+        "css" => ["neworder-shop.css"],
         "permission" => $perm['NewOrder']['Create_Order']
     ],
     "EditOrder" => [
         "view" => "Neworder",
         "title" => "تحرير امر البيع",
-        "js" => ["selectProduct.js","sreach_client.js"],
+        "js" => ["selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"],
+        "css" => ["neworder-shop.css"],
         "permission" => $perm['NewOrder']['Create_Order']
     ],
     "Orderlist0" => [
@@ -165,6 +168,33 @@ return [
         "js" => ["InventoryReconciliation.js"],
         "permission" => $perm['StockAudit']['view']
     ],
+    "CourierReopen" => [
+        "view" => "CourierReopen",
+        "title" => "رد أوامر المندوب للمخزن",
+        "js" => ["CourierReopen.js"],
+        "permission" => (in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner','المدير المالي'], true)
+            || ($perm['CourierReopen']['view'] ?? '') === 'true' || ($perm['CourierReopen']['reopen'] ?? '') === 'true')
+    ],
+    "GlLedger" => [
+        "view" => "GlLedger",
+        "title" => "الأستاذ العام",
+        "js" => ["GlLedger.js"],
+        "permission" => (in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner','المدير المالي'], true)
+            || ($perm['GlLedger']['view'] ?? '') === 'true' || ($perm['GlLedger']['post'] ?? '') === 'true' || ($perm['GlLedger']['admin'] ?? '') === 'true')
+    ],
+    "ShippingCompanies" => [
+        "view" => "ShippingCompanies",
+        "title" => "شركات الشحن",
+        "js" => ["ShippingCompanies.js", "ShippingCompanyImport.js"],
+        "permission" => (in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner','المدير المالي'], true)
+            || ($perm['ShippingCompanies']['view'] ?? '') === 'true' || ($perm['ShippingCompanies']['admin'] ?? '') === 'true')
+    ],
+    "DatabaseUpdate" => [
+        "view" => "DatabaseUpdate",
+        "title" => "تحديث قاعدة البيانات",
+        "js" => ["DatabaseUpdate.js"],
+        "permission" => in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner'], true)
+    ],
     "ReceivePayments" => [
         "view" => "ReceivePayments",
         "title" => "استلام المدفوعات",
@@ -193,6 +223,12 @@ return [
         "view" => "PurchasesReports",
         "title" => "تقرير استلامات المرتجعات",
         "js" => [],
+        "permission" => $perm['DelegatesInventoryReport']['view']
+    ],
+    "WarehouseDashboard" => [
+        "view" => "WarehouseDashboard",
+        "title" => "لوحة أمين المخزن",
+        "js" => ["Chart.min.js"],
         "permission" => $perm['DelegatesInventoryReport']['view']
     ],
     "AddPurchaseOrder" => [

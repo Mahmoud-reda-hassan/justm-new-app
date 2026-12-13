@@ -14,6 +14,16 @@ class Order_Service_tbl {
     public $OS_DATE_CLOSE;
     public $OS_STATUSE;
     public $last_update;
+    // عند ضبطها (غير null) يُقيَّد الوصول على تذاكر هذا المستخدم أو الأوامر التي أنشأها (المسوّق). null = إدارة بلا قيد
+    public $restrictUserId = null;
+    // يُستخدم داخليًا عند إغلاق التذكرة لحفظ رسالة النظام بعد تغيير حالتها
+    private $allowClosedMsg = false;
+    // مساحة العمل: نوع الرسالة (0 نص|1 كارت|2 قرار) وملاحظة داخلية وبياناتها. تُستخدم فقط بعد تشغيل سكريبت الأعمدة
+    public $msgKind = 0;
+    public $msgInternal = 0;
+    public $msgPayload = null;
+    private $ext = false;
+    private $meta = false;
     //---------ORDER SERVICE TEXT-----------------
     private $TableOSTEXT = "order_service_text";
     public $OSTX_ID;
@@ -30,6 +40,9 @@ class Order_Service_tbl {
     private $conn;
     public function __construct($db) {
         $this->conn = $db;
+        require_once __DIR__ . '/Order_Service_Case.php';
+        $this->ext = Order_Service_Case::extReady($db);
+        $this->meta = Order_Service_Case::metaReady($db);
     } // end function conn
     
     
@@ -65,6 +78,25 @@ class Order_Service_tbl {
         $this->OST_TYPE      = htmlspecialchars(strip_tags($this->OST_TYPE));
     }
 
+    // هل يحق للمستخدم الحالي الوصول لهذه التذكرة؟ (يعيد صفًا أو false). الرسائل تُرفض على التذكرة المغلقة إلا برسالة النظام عند الإغلاق
+    private function ticketRow($osid) {
+        $st = $this->conn->prepare('SELECT os.OS_ID, os.USER_ID, os.OS_STATUSE, o.ORDER_BY FROM order_service os LEFT JOIN orders o ON o.ORDER_ID = os.ORDER_ID WHERE os.OS_ID = ? LIMIT 1');
+        $st->bindValue(1, (int)$osid, PDO::PARAM_INT);
+        $st->execute();
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$r) return false;
+        if ($this->restrictUserId !== null) {
+            $uid = (int)$this->restrictUserId;
+            if ((int)$r['USER_ID'] !== $uid && (int)$r['ORDER_BY'] !== $uid) return false;
+        }
+        return $r;
+    }
+
+    // هل يحق للمستخدم الحالي (حسب restrictUserId) الوصول لهذه التذكرة؟
+    public function canAccess($osid) {
+        return (bool)$this->ticketRow($osid);
+    }
+
     private function Queries($Qtype) {
         $Qarr=array();
         if($Qtype =="i"){
@@ -89,7 +121,7 @@ class Order_Service_tbl {
 						 CASE WHEN F.USER_ID = A.USER_ID THEN 1 ELSE 0 END  AS MSG_ME,
 						 Concat(C.FORENAME," ",C.LASTNAME)AS OS_UNAME, Concat(G.FORENAME," ",G.LASTNAME)AS OSTX_UNAME,
                          CASE WHEN F.USER_ID = B.ORDER_BY THEN "منشئ" ELSE "ادارى" END  AS MSG_BY,
-                         D.USER_GRUOP_NAME, E.OST_TYPE, F.OSTX_MSG, F.OSTX_DATE, F.OSTX_READ
+                         D.USER_GRUOP_NAME, E.OST_TYPE, F.OSTX_MSG, F.OSTX_DATE, F.OSTX_READ'.($this->ext ? ', F.OSTX_KIND, F.OSTX_INTERNAL, F.OSTX_PAYLOAD' : '').'
                         FROM  order_service A
                          LEFT JOIN orders B ON A.ORDER_ID = B.ORDER_ID
                          LEFT JOIN users C ON A.USER_ID = C.USER_ID
@@ -99,12 +131,12 @@ class Order_Service_tbl {
                          LEFT JOIN users G ON F.USER_ID = G.USER_ID ';
             $Qarr[] = 'SELECT A.*,
                          Concat(B.FORENAME," ",B.LASTNAME) AS UNAME,
-                         C.OST_TYPE
+                         C.OST_TYPE'.($this->meta ? ', Concat(AU.FORENAME," ",AU.LASTNAME) AS ASSIGNED_NAME' : '').'
                         FROM  order_service A
                          LEFT JOIN users B
                          ON A.USER_ID = B.USER_ID
                          LEFT JOIN order_service_type C
-                         ON A.OST_ID = C.OST_ID 
+                         ON A.OST_ID = C.OST_ID '.($this->meta ? ' LEFT JOIN users AU ON A.OS_ASSIGNED_TO = AU.USER_ID ' : '').'
                         WHERE A.ORDER_ID = ?';
             $Qarr[] = 'SELECT TELEPHONES SET DEFAULTTELL= ?, WHATSAPP= ?, TELEGRAM = ?, TEL_LTYPE = ?, TEL_NUMBER= ? WHERE TEL_ID= ? ';
             $Qarr[] = 'SELECT * FROM orders WHERE ORDER_ID = ? ';
@@ -129,7 +161,14 @@ class Order_Service_tbl {
 					return array('e', 'لايمكن انشاء طلب جديد .. لقد قام احد المستخدمين بتحديث بيانات امر البع من فضلك قم بمراجعة امر البيع ثم حاول مره اخرى');
 				}
 
- 				if(($record['ORDER_STATUS'] <= 1 && $record['PRINT'] == 1)  || ($record['ORDER_STATUS'] > 1 && $record['ORDER_STATUS'] < 5) || $record['ORDER_STATUS'] > 5){
+ 				if ($this->restrictUserId !== null && (int)$record['ORDER_BY'] !== (int)$this->restrictUserId) {
+					return array('e', 'غير مصرح لك بفتح تذكرة على هذا الأمر');
+				}
+				require_once(__DIR__ . '/OrderDeletionGuard.php');
+				if (OrderDeletionGuard::isPending($this->conn, $this->ORDER_ID)) {
+					return array('e', OrderDeletionGuard::MSG);
+				}
+				if(($record['ORDER_STATUS'] <= 1 && $record['PRINT'] == 1)  || ($record['ORDER_STATUS'] > 1 && $record['ORDER_STATUS'] < 5) || $record['ORDER_STATUS'] > 5){
 				 	return array('e','لايمكن انشاء طلب جديد .. حالة امر البيع لاتسمح.');
 				}
 
@@ -189,6 +228,15 @@ class Order_Service_tbl {
 				return array('s', 'تم استلام طلبك - رقم : '.$this->OS_ID);
 
             } else if($insert == 'msg'){
+				$trow = $this->ticketRow($this->OS_ID);
+				if (!$trow) {
+					if ($this->conn->inTransaction() && !$this->allowClosedMsg) $this->conn->rollback();
+					return array('e', 'غير مصرح لك بالوصول لهذه التذكرة');
+				}
+				if ((int)$trow['OS_STATUSE'] === 1 && !$this->allowClosedMsg) {
+					if ($this->conn->inTransaction()) $this->conn->rollback();
+					return array('e', 'هذه التذكرة مغلقة ولا يمكن إرسال رسائل عليها');
+				}
 				// انشاء مفتاح فريد لحفظ الرسالة
 				$i = 0;
 				do {
@@ -199,8 +247,23 @@ class Order_Service_tbl {
 					$stCh[$i]->execute();
 				} while ($stCh[$i]->rowCount() > 0);
 				
+				// الملاحظة الداخلية والكروت للإدارة فقط (restrictUserId = null)
+				$isInternal = ($this->ext && (int)$this->msgInternal === 1);
+				$kind       = $this->ext ? (int)$this->msgKind : 0;
+				if (($isInternal || $kind > 0) && $this->restrictUserId !== null) {
+					if ($this->conn->inTransaction()) $this->conn->rollback();
+					return array('e', 'غير مصرح لك بهذا النوع من الرسائل');
+				}
 				//حفظ الرساله بقواعد البيانات
-				$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`) VALUES (?,?,?,?,?)');
+				if ($this->ext) {
+					$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`,`OSTX_KIND`,`OSTX_INTERNAL`,`OSTX_PAYLOAD`,`OSTX_READ`) VALUES (?,?,?,?,?,?,?,?,?)');
+					$stmtMSG->bindValue(6, $kind, PDO::PARAM_INT);
+					$stmtMSG->bindValue(7, $isInternal ? 1 : 0, PDO::PARAM_INT);
+					$stmtMSG->bindValue(8, $this->msgPayload, $this->msgPayload === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+					$stmtMSG->bindValue(9, $isInternal ? 1 : 0, PDO::PARAM_INT); // الملاحظة الداخلية لا تُحسب رسالة جديدة لأحد
+				} else {
+					$stmtMSG = $this->conn->prepare('INSERT INTO `'.$this->TableOSTEXT.'` (`OSTX_ID` ,`OS_ID` ,`USER_ID` ,`USER_TYPE` ,`OSTX_MSG`) VALUES (?,?,?,?,?)');
+				}
 				$stmtMSG->bindValue(1, $code, PDO::PARAM_INT);
 				$stmtMSG->bindValue(2, $this->OS_ID, PDO::PARAM_INT);
 				$stmtMSG->bindValue(3, $this->USER_ID, PDO::PARAM_INT);
@@ -221,15 +284,31 @@ class Order_Service_tbl {
 				//======================Insert Order Log =========================
 				$groupName = (isset($_SESSION["USER_GRUOP_NAME"]) && $_SESSION["USER_GRUOP_NAME"]!='') ? $_SESSION["USER_GRUOP_NAME"] : ' المستخدم ';
 				$this->logStr  = 'تم تحديث تذكرة خدمة العملاء من  '.$groupName.'';
-	            $this->logStr .= '*محتوى الرساله : '.$this->OSTX_MSG;
+	            if ($isInternal) {
+					$this->logStr = 'تمت إضافة ملاحظة داخلية على تذكرة خدمة العملاء'; // لا يُسجَّل المحتوى
+				} else if ($kind > 0) {
+					$this->logStr .= '*تم إرسال بطاقة بيانات للمسوّق : '.$this->OSTX_MSG;
+				} else {
+					$this->logStr .= '*محتوى الرساله : '.$this->OSTX_MSG;
+				}
 				
-				$stmtlog = $this->conn->prepare('INSERT INTO '.$this->TableOLOG.' (ORDER_ID,USER_ACTION,LOG_TEXT) SELECT o.ORDER_ID AS ORDER_ID, '.$_SESSION['USER_ID'].' AS USER_ACTION,"'.$this->logStr.'" AS LOG_TEXT  FROM orders o LEFT JOIN order_service os ON o.ORDER_ID = os.ORDER_ID WHERE OS_ID = ? LIMIT 1');
-				$stmtlog->bindValue(1, $this->OS_ID, PDO::PARAM_INT);
+				$stmtlog = $this->conn->prepare('INSERT INTO '.$this->TableOLOG.' (ORDER_ID,USER_ACTION,LOG_TEXT) SELECT o.ORDER_ID, ?, ? FROM orders o LEFT JOIN order_service os ON o.ORDER_ID = os.ORDER_ID WHERE os.OS_ID = ? LIMIT 1');
+				$stmtlog->bindValue(1, (int)$_SESSION['USER_ID'], PDO::PARAM_INT);
+				$stmtlog->bindValue(2, $this->logStr, PDO::PARAM_STR);
+				$stmtlog->bindValue(3, $this->OS_ID, PDO::PARAM_INT);
 				if (!$stmtlog->execute() || $stmtlog->rowCount() <= 0) {
 					if ($this->conn->inTransaction()) $this->conn->rollback();
 					return array('e', 'حدث خطاء ولم يتم ارسال رسالتك');
 				}
 
+				// وقت أول رد من الإدارة (إن وُجد العمود): رد حقيقي للمسوّق وليس ملاحظة داخلية
+				if ($this->ext && !$isInternal && (int)$this->USER_TYPE === 1 && $this->restrictUserId === null) {
+					try {
+						$stFr = $this->conn->prepare('UPDATE order_service SET OS_FIRST_REPLY_AT = CURRENT_TIMESTAMP() WHERE OS_ID = ? AND OS_FIRST_REPLY_AT IS NULL');
+						$stFr->bindValue(1, $this->OS_ID, PDO::PARAM_INT);
+						$stFr->execute();
+					} catch (Exception $e) { /* العمود غير موجود بعد */ }
+				}
 				//تأكيد العمليه
 				if ($this->conn->inTransaction()) $this->conn->commit();
 				return array('s', 'تم ارسال رسالتك');
@@ -252,26 +331,37 @@ class Order_Service_tbl {
 			}
 			
 			if($update == 'readmsg' ){
-				$stmtRedmsg = $this->conn->prepare($sqlQuery[1]);
+				// نعلّم رسائل الطرف الآخر كمقروءة. المسوّق لا يعلّم إلا رسائل تذاكره أو تذاكر أوامره
+				$ids = array_values(array_filter(explode(',', (string)$this->OSTX_ID), 'strlen'));
+				if (!$ids) { if ($transaction) $this->conn->rollback(); return array('s', 'لايوجد رسائل جديده'); }
+				$sqlRead = $sqlQuery[1];
+				if ($this->restrictUserId !== null) {
+					$sqlRead .= ' AND OS_ID IN (SELECT os.OS_ID FROM order_service os LEFT JOIN orders o ON o.ORDER_ID = os.ORDER_ID WHERE os.USER_ID = ? OR o.ORDER_BY = ?)';
+				}
+				$stmtRedmsg = $this->conn->prepare($sqlRead);
 				$stmtRedmsg->bindValue(1, $this->USER_TYPE, PDO::PARAM_INT);
-				$stmtRedmsg->bindValue(2, $this->OSTX_ID  , PDO::PARAM_STR);
-				if($stmtRedmsg->execute() ){//|| $stmtRedmsg->rowCount() <= 0){
+				$stmtRedmsg->bindValue(2, implode(',', $ids), PDO::PARAM_STR);
+				if ($this->restrictUserId !== null) {
+					$stmtRedmsg->bindValue(3, (int)$this->restrictUserId, PDO::PARAM_INT);
+					$stmtRedmsg->bindValue(4, (int)$this->restrictUserId, PDO::PARAM_INT);
+				}
+				if(!$stmtRedmsg->execute()){
 					if ($transaction) $this->conn->rollback();
 					return array('e', 'حدث خطاء - غير قادر على تغير حالة الرسائل');
 				}
-				return $stmtRedmsg->rowCount();
+				$cnt = $stmtRedmsg->rowCount();
 				if ($transaction) $this->conn->commit();
-				
-				if($stmtRedmsg->rowCount()> 0){
-					return array('s', ' رسائل جديده');
-				}else{
-					return array('s', 'لايوجد رسائل جديده');
-				}
+				return $cnt > 0 ? array('s', ' رسائل جديده') : array('s', 'لايوجد رسائل جديده');
 			} else if($update == 'osClose'){
 				
 				if(!$this->OS_ID || $this->OS_ID == ""){
 					if ($this->conn->inTransaction()) $this->conn->rollback();
 					return array('e', 'حدث خطاء - رقم التذكره مفقود');
+				}
+				// الإغلاق للإدارة فقط
+				if ($this->restrictUserId !== null) {
+					if ($this->conn->inTransaction()) $this->conn->rollback();
+					return array('e', 'غير مصرح لك بإغلاق التذكرة');
 				}
 				
 			    $stmtOsClose = $this->conn->prepare($sqlQuery[2]);
@@ -287,7 +377,9 @@ class Order_Service_tbl {
 				}
 				
 				$this->OSTX_MSG = 'تم اغلاق التذكرة بعد اتخاذ الاجراء اللازم' ;
+				$this->allowClosedMsg = true;
 				$reternfun = $this->OSinsert('msg');
+				$this->allowClosedMsg = false;
 				
 				if($reternfun[0]!='s'){
 					if ($this->conn->inTransaction()) $this->conn->rollback();
@@ -409,13 +501,19 @@ class Order_Service_tbl {
    
     try {
         if($select == 'osch'){
-            $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ORDER BY F.OSTX_DATE ';
-            $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0  ORDER BY F.OSTX_DATE ';
+            // الملاحظات الداخلية تُخفى عن غير الإدارة
+            $hideInternal = ($this->ext && $this->restrictUserId !== null) ? ' AND (F.OSTX_INTERNAL = 0 OR F.OSTX_INTERNAL IS NULL) ' : '';
+            $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
+            $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0 ' . $hideInternal . ' ORDER BY F.OSTX_DATE, F.OSTX_ID ';
 
             if(isset($_GET['uid'],$_GET['ptype'])){
                 $sqlQueryrun = $sqlQuerylast; // user type
             } else {
                 $sqlQueryrun = $sqlQueryAll; // admin type
+            }
+
+            if (!$this->ticketRow($this->OS_ID)) {
+                return ['e', 'غير مصرح لك بالوصول لهذه التذكرة'];
             }
 
             $this->conn->beginTransaction();
@@ -455,7 +553,13 @@ class Order_Service_tbl {
                     'OSTX_DATE' => $record['OSTX_DATE'],
                     'OSTX_READ' => $record['OSTX_READ'],
                 ];
-                $records[$record['OSTX_DATE']] = $rows;
+                if ($this->ext) {
+                    $rows['OSTX_KIND']     = (int)$record['OSTX_KIND'];
+                    $rows['OSTX_INTERNAL'] = (int)$record['OSTX_INTERNAL'];
+                    $rows['OSTX_PAYLOAD']  = $record['OSTX_PAYLOAD'] !== null ? json_decode($record['OSTX_PAYLOAD'], true) : null;
+                }
+                // مفتاح فريد: رسالتان في نفس الثانية (نص + كارت) لا يلغيان بعضهما
+                $records[$record['OSTX_DATE'] . '|' . $record['OSTX_ID']] = $rows;
 
                 if($record['OSTX_READ'] != 1 && $rows['OSTX_USER_TYPE'] != $this->USER_TYPE){
                     $ostx_idRmsg[] = $record['OSTX_ID'];
@@ -486,7 +590,13 @@ class Order_Service_tbl {
                         'OS_DATE_CLOSE' => $record['OS_DATE_CLOSE'],
                         'UNAME' => $record['UNAME'],
                     ];
-                    $records2[$record['OS_DATE_OPEN']] = $rows;
+                    if ($this->meta) {
+                        $rows['OS_ASSIGNED_TO']    = $record['OS_ASSIGNED_TO'];
+                        $rows['ASSIGNED_NAME']     = trim((string)$record['ASSIGNED_NAME']);
+                        $rows['OS_PRIORITY']       = (int)$record['OS_PRIORITY'];
+                        $rows['OS_FIRST_REPLY_AT'] = $record['OS_FIRST_REPLY_AT'];
+                    }
+                    $records2[$record['OS_DATE_OPEN'] . '|' . $record['OS_ID']] = $rows;
                 }
             }
 

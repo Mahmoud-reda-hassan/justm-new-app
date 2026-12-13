@@ -21,106 +21,125 @@ if ($loginType ==1 && $pageType>0){
     </ul>
 
     <!-- SEARCH FORM -->
-    <form class="form-inline ml-3">
+    <form class="form-inline ml-3" id="navSearchForm" onsubmit="return false;">
       <div class="input-group input-group-sm">
-        <input class="form-control form-control-navbar" type="search" placeholder="Search" aria-label="Search">
+        <input class="form-control form-control-navbar" id="navSearchInput" type="search" placeholder="<?php echo ($pageType == 1) ? 'بحث' : 'Search'; ?>" aria-label="Search"<?php echo ($pageType == 1) ? ' readonly' : ''; ?>>
         <div class="input-group-append">
-          <button class="btn btn-navbar" type="submit">
+          <button class="btn btn-navbar" type="button" id="navSearchBtn">
             <i class="fas fa-search"></i>
           </button>
         </div>
       </div>
     </form>
+    <?php if ($pageType == 1) { ?>
+    <script>
+    (function(){
+      // البحث الموحد (للإدارة): يُحمَّل عند أول استخدام فقط. readonly يمنع فتح كيبورد الموبايل قبل ظهور نافذة البحث
+      var loading = null;
+      function load(){
+        if (window.GlobalSearch) return Promise.resolve();
+        return loading = loading || new Promise(function(res, rej){
+          var s = document.createElement('script'); s.src = '/dist/js/globalSearch.js?v=20261210u';
+          s.onload = res; s.onerror = function(){ loading = null; rej(); }; document.head.appendChild(s);
+        });
+      }
+      function go(){
+        if (!(window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined' && window.AdminAlerts)) { setTimeout(go, 250); return; }
+        load().then(function(){ GlobalSearch.open(); }).catch(function(){});
+      }
+      document.addEventListener('DOMContentLoaded', function(){
+        var i = document.getElementById('navSearchInput'), b = document.getElementById('navSearchBtn');
+        if (i) i.addEventListener('click', go); if (b) b.addEventListener('click', go);
+        document.addEventListener('keydown', function(e){ if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); go(); } });
+      });
+    })();
+    </script>
+    <?php } ?>
  
     <!-- Right navbar links -->
     <ul class="navbar-nav ml-auto mt-0 mr-0" style="font-size:1.2rem;">
       
-      <!-- Messages Dropdown Menu -->
-      <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#">
+      <!-- زر تذاكر الدعم (للإدارة) -->
+      <?php if ($pageType == 1) { ?>
+      <li class="nav-item">
+        <a class="nav-link" id="navSupportInbox" href="#" role="button" title="تذاكر الدعم">
           <i class="far fa-comments"></i>
-          <span class="badge badge-danger navbar-badge">3</span>
+          <span id="navSupportBadge" class="badge badge-danger navbar-badge" style="display:none">0</span>
         </a>
-        <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-          <a href="#" class="dropdown-item">
-            <!-- Message Start -->
-            <div class="media">
-              <img src="../../img/user1-128x128.jpg" alt="User Avatar" class="img-size-50 mr-3 img-circle">
-              <div class="media-body">
-                <h3 class="dropdown-item-title">
-                  Brad Diesel
-                  <span class="float-right text-sm text-danger"><i class="fas fa-star"></i></span>
-                </h3>
-                <p class="text-sm">Call me whenever you can...</p>
-                <p class="text-sm text-muted"><i class="far fa-clock mr-1"></i> 4 Hours Ago</p>
-              </div>
-            </div>
-            <!-- Message End -->
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <!-- Message Start -->
-            <div class="media">
-              <img src="../../img/user8-128x128.jpg" alt="User Avatar" class="img-size-50 img-circle mr-3">
-              <div class="media-body">
-                <h3 class="dropdown-item-title">
-                  John Pierce
-                  <span class="float-right text-sm text-muted"><i class="fas fa-star"></i></span>
-                </h3>
-                <p class="text-sm">I got your message bro</p>
-                <p class="text-sm text-muted"><i class="far fa-clock mr-1"></i> 4 Hours Ago</p>
-              </div>
-            </div>
-            <!-- Message End -->
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <!-- Message Start -->
-            <div class="media">
-              <img src="../../img/user3-128x128.jpg" alt="User Avatar" class="img-size-50 img-circle mr-3">
-              <div class="media-body">
-                <h3 class="dropdown-item-title">
-                  Nora Silvester
-                  <span class="float-right text-sm text-warning"><i class="fas fa-star"></i></span>
-                </h3>
-                <p class="text-sm">The subject goes here</p>
-                <p class="text-sm text-muted"><i class="far fa-clock mr-1"></i> 4 Hours Ago</p>
-              </div>
-            </div>
-            <!-- Message End -->
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item dropdown-footer">See All Messages</a>
-        </div>
       </li>
-      <!-- Notifications Dropdown Menu -->
-      
-      <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#">
+      <script>
+      (function(){
+        function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof loadSupportChat !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
+        ready(function(){
+          var $b = $('#navSupportBadge');
+          function refresh(){
+            if (document.hidden) return;
+            fetch(urlApi + '?CONTROL=OrderServeiceINBOX&ptype=1').then(function(r){ return r.json(); }).then(function(r){
+              if (!r || r[0] !== 's') return;
+              var n = r[1].rows.filter(function(x){ return x.unread > 0; }).length;
+              $b.text(n > 99 ? '99+' : n).toggle(n > 0);
+            }).catch(function(){});
+          }
+          refresh(); setInterval(refresh, 60000);
+          // تنبيه لمرة واحدة: الزر لم يعد تجريبيًا
+          try {
+            if (!localStorage.getItem('scTourNav_v1')) {
+              var sc = document.createElement('script');
+              sc.src = '/dist/js/supportTour.js?v=20261210f';
+              sc.onload = function(){ if (window.scTour) window.scTour('nav'); };
+              document.head.appendChild(sc);
+            }
+          } catch (e) {}
+          $(document).on('click', '#navSupportInbox', async function(e){
+            e.preventDefault();
+            if (typeof loadSupportChat === 'function' && await loadSupportChat() && window.SupportChat) { SupportChat.openInbox(); }
+          });
+        });
+      })();
+      </script>
+      <?php } ?>
+      <!-- مركز التنبيهات (للإدارة) -->
+      <?php if ($pageType == 1) { ?>
+      <li class="nav-item">
+        <a class="nav-link" id="navAlerts" href="#" role="button" title="مركز التنبيهات">
           <i class="far fa-bell"></i>
-          <span class="badge badge-warning navbar-badge">15</span>
+          <span id="navAlertsBadge" class="badge badge-warning navbar-badge" style="display:none">0</span>
         </a>
-        <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-          <span class="dropdown-item dropdown-header">15 Notifications</span>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-envelope mr-2"></i> 4 new messages
-            <span class="float-right text-muted text-sm">3 mins</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-users mr-2"></i> 8 friend requests
-            <span class="float-right text-muted text-sm">12 hours</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-file mr-2"></i> 3 new reports
-            <span class="float-right text-muted text-sm">2 days</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
-        </div>
       </li>
+      <script>
+      (function(){
+        function ready(f){ (window.jQuery && typeof urlApi !== 'undefined' && typeof Swal !== 'undefined') ? f() : setTimeout(function(){ ready(f); }, 200); }
+        ready(function(){
+          var sc = document.createElement('script');
+          sc.src = '/dist/js/adminAlerts.js?v=20261210u';
+          sc.onload = function(){
+            function refresh(){ if (document.hidden) return; AdminAlerts.fetchSummary().then(function(d){ AdminAlerts.setBadge(d); }).catch(function(){}); }
+            refresh(); setInterval(refresh, 300000);
+            // تنبيه لمرة واحدة بعد تنبيه زر الشات: الجرس صار حقيقيًا
+            try {
+              if (!localStorage.getItem('scTourBell_v1')) {
+                var tries = 0, t = setInterval(function(){
+                  tries++;
+                  if (localStorage.getItem('scTourNav_v1') || tries > 60) {
+                    clearInterval(t);
+                    var ts = document.createElement('script'); ts.src = '/dist/js/supportTour.js?v=20261210x';
+                    ts.onload = function(){ if (window.scTour) window.scTour('bell'); };
+                    document.head.appendChild(ts);
+                  }
+                }, 1000);
+              }
+            } catch (e) {}
+          };
+          document.head.appendChild(sc);
+          window.JM_CO = <?php echo json_encode((string)($_SESSION['COMPANY_NAME'] ?? 'Just-M'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+          (function () { if (window.jmDT) return; var jd = document.createElement('script'); jd.src = '/dist/js/jmDT.js?v=20261212i'; document.head.appendChild(jd); })();
+          (function () { if (window.jmLoader || document.getElementById('jm-early-js')) return; var jl = document.createElement('script'); jl.src = '/dist/js/jmLoader.js?v=20261211t'; document.head.appendChild(jl); })();
+          if (!/[?&]nocs=1/.test(location.search)) { var cc = document.createElement('script'); cc.src = '/dist/js/csCall.js?v=20261211h'; document.head.appendChild(cc); } // nocs=1 للاختبار فقط
+          $(document).on('click', '#navAlerts', function(e){ e.preventDefault(); if (window.AdminAlerts) AdminAlerts.open(); });
+        });
+      })();
+      </script>
+      <?php } ?>
       <li class="nav-item">
         <a id="logoutbtn" class="nav-link" data-widget="control-sidebar" data-slide="true" role="button"><i
             class="fa fa-sign-out-alt right"></i></a>

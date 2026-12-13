@@ -730,7 +730,14 @@ class finance_BE {
 =========================================*/
 
  	//التحصيل من المندوب
-	public function registerCollection($delivery_id, $orderIds, $totalAmount) {
+	private function isShippingCompanyCourier(int $courierId): bool {
+		$st = $this->conn->prepare("SELECT 1 FROM shipping_companies WHERE user_id = ?");
+		$st->execute([$courierId]);
+		return (bool)$st->fetchColumn();
+	}
+
+	public function registerCollection($delivery_id, $orderIds, $totalAmount, $settleMethod = '') {
+		$settleMethod = in_array($settleMethod, ['NET','GROSS'], true) ? $settleMethod : ''; // اختيار المستخدم: خصم من المحصَّل / تحصيل كامل (فارغ = الافتراضي حسب إعدادات الشركة)
 
 		try{
 			$error = array();
@@ -747,6 +754,7 @@ class finance_BE {
 						CO.RETURNS,
 						O.ORDER_STATUS,
 						O.ORDER_SUCCESS,
+						O.SHIPP_PAYMENT,
 						O.LAST_UPDATE,
 						TE.CLIENT_ID,
 						CO.USER_ID AS DELIVERY_ID,
@@ -754,15 +762,17 @@ class finance_BE {
 						UA.AFFILIATEED_WITH AS LEADER_ID,
 						Round(SUM(CP.DELIVERED_QTY)*UB.TEAM_COMMISSION,2) LEADER_COMMISSION,
 						UA.USER_ID AS MARKETER_ID,
-						Round(SUM(CP.DELIVERED_QTY)*UA.COMMISSION_SALES,2) AS MARKETER_COMMISSION,
+						CASE WHEN UA.COMMISSION_TYPE = 'PRICE_DIFF'
+							THEN Round(SUM(CP.DELIVERED_QTY * GREATEST(0, (CP.PRICE - CP.DISCOUNT) - IFNULL(PCM.LOWEST_PRICE, CP.PRICE))),2)
+							ELSE Round(SUM(CP.DELIVERED_QTY)*UA.COMMISSION_SALES,2) END AS MARKETER_COMMISSION,
 						Round(Sum(CP.QTY * CP.PRICE), 2)                                       AS TOTAL_PRICE,
 						Round(Sum(CP.QTY * CP.DISCOUNT), 2)                                    AS TOTAL_DISCOUNT,
 						Round(Sum( if( CO.ORDER_STATUSE in(4,5) AND CO.RETURNS <> 1 , 0 ,  (CP.QTY - CP.DELIVERED_QTY) * (CP.PRICE - CP.DISCOUNT))) , 2) AS TOTAL_REJECTED_PRICE,
 						Round(Sum(( CASE WHEN CO.ORDER_STATUSE <> 3 AND CO.RETURNS <> 1 THEN CP.QTY ELSE CP.DELIVERED_QTY END ) * (CP.PRICE - CP.DISCOUNT) ), 2) AS TOTAL_DELIVERED_PRICE,
 						Round(Sum(( CASE WHEN CO.ORDER_STATUSE <> 3 AND CO.RETURNS <> 1 THEN CP.QTY ELSE CP.DELIVERED_QTY END ) * CP.DISCOUNT), 2) AS TOTAL_DELIVERED_DISCOUNT,
 						Round(Sum(( CASE WHEN CO.ORDER_STATUSE <> 3 AND CO.RETURNS <> 1 THEN CP.QTY ELSE CP.DELIVERED_QTY END ) * ( CP.PRICE - CP.DISCOUNT )), 2) AS ACTUAL_TOTAL,
-						Round(if(CO.CUST_STAT = 'FREEZE' ,0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
-						Round(Sum(if(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + if(CO.CUST_STAT = 'FREEZE',0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT,
+						Round(IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS SHIPPING_VAL,
+						Round(Sum(if(CO.RETURNS = 0 ,CP.QTY ,CP.DELIVERED_QTY) * ( CP.PRICE - CP.DISCOUNT )) + IF(CO.CUST_STAT = 'FREEZE' OR (CO.ORDER_STATUSE = 5 AND IFNULL(O.SHIPP_PAYMENT,0) <> 1),0,O.SHIPPING_VAL), 2) AS REQUIRED_PAYMENT,
 						Json_arrayagg(
 							Json_object(
 								'PRODUCT_CODE', VOP.PRO_CODE, 
@@ -779,6 +789,7 @@ class finance_BE {
 					FROM custody_orders AS CO 
 					LEFT JOIN orders AS O ON CO.ORDER_ID = O.ORDER_ID
 					LEFT JOIN custody_product AS CP ON CO.ORDER_ID = CP.ORDER_ID
+					LEFT JOIN product_codes   AS PCM ON PCM.PRO_CODE = CP.PRO_CODE
 					LEFT JOIN users_affiliate AS UA ON O.ORDER_BY = UA.USER_ID
 					LEFT JOIN users_affiliate AS UB ON UA.AFFILIATEED_WITH = UB.USER_ID
 					LEFT JOIN users_delivery  AS UD ON CO.USER_ID = UD.USER_ID
@@ -799,7 +810,7 @@ class finance_BE {
 						GROUP BY CP.ORDER_ID, CP.USER_ID, CP.PRO_CODE, PR.PRO_NAME
 					) AS VOP ON CP.ORDER_ID = VOP.ORDER_ID AND CP.PRO_CODE = VOP.PRO_CODE AND CP.USER_ID = VOP.USER_ID
 					WHERE FIND_IN_SET (CO.ORDER_ID ,:oids)
-				GROUP BY CO.ORDER_ID, O.SUB_ORDER_ID, O.ORDER_TYPE_ID, O.ORDER_BY, O.SHIPPING_VAL, O.ORDER_STATUS, O.ORDER_SUCCESS, O.LAST_UPDATE";
+				GROUP BY CO.ORDER_ID, O.SUB_ORDER_ID, O.ORDER_TYPE_ID, O.ORDER_BY, O.SHIPPING_VAL, O.ORDER_STATUS, O.ORDER_SUCCESS, O.SHIPP_PAYMENT, O.LAST_UPDATE";
 			$oIds = htmlspecialchars(strip_tags(trim(implode(',',array_keys($orderIds)))));
 			$this->conn->beginTransaction();
 
@@ -838,7 +849,17 @@ class finance_BE {
 						if($orders[$orderId]['CUST_STAT'] != 'FREEZE' && //اذاكان امر البيع مجمد على عهدة المندوب
 							(
 								($orders[$orderId]['ORDER_STATUSE'] == 4 && $orders[$orderId]['RETURNS'] == 0) || // اذا كان امر البيع تسليم جزئى ولم يقم المندوب بتسليم المرتجعات
-								 $orders[$orderId]['ORDER_STATUSE'] == 5 || 
+								// مرفوض بعد محاولة: يُسمح بتحصيله فقط إذا دفع العميل الشحن (SHIPP_PAYMENT=1)
+								// وبقيمة شحن > 0 واستلم أمين المخزن المرفوضات (RETURNS=1)؛ المطلوب حينها قيمة الشحن فقط.
+								($orders[$orderId]['ORDER_STATUSE'] == 5 && !(
+									(
+										(int)$orders[$orderId]['SHIPP_PAYMENT'] === 1 &&
+										(float)$orders[$orderId]['SHIPPING_VAL'] > 0 &&
+										(int)$orders[$orderId]['RETURNS'] === 1
+									) ||
+									// أمر تابع لشركة شحن: يُسوّى ماليًا بعد استلام المرتجع (برسم الشركة فقط لو العميل لم يدفع الشحن)
+									((int)$orders[$orderId]['RETURNS'] === 1 && ((int)$orders[$orderId]['SHIPP_PAYMENT'] !== 1 || $this->isShippingCompanyCourier((int)$orders[$orderId]['DELIVERY_ID'])))
+								)) ||
 								 $orders[$orderId]['ORDER_STATUSE'] <  3 // اذا كان حالة امر البيع قيد الشحن او اقل
 							)
 						){
@@ -848,12 +869,27 @@ class finance_BE {
 							$errorlastupdate++;
 						}
 						$orderData = $orders[$orderId];
+						// تعديل يدوي لعمولة المندوب (من زر تسوية الشحن) قبل السداد: يحل محل الحساب التلقائي للمندوب العادي
+						if ($orderData['DELIVERY_ID'] && !$this->isShippingCompanyCourier((int)$orderData['DELIVERY_ID'])) {
+							include_once(ABSPATH.'/inc/Classes/ShippingCompanyFees.php');
+							$ovr = (new ShippingCompanyFees($this->conn))->overrideFor((int)$orderData['ORDER_ID']);
+							if ($ovr && $ovr['kind'] === 'COURIER_COMMISSION') { $orderData['DELIVERY_CIMMISSION'] = round((float)$ovr['amount'], 2); }
+						}
 						if($err > 0 ){
 							continue; // الانتقال إلى أمر البيع التالى
 						}
 				}
 					//===============================================
 				if($err === 0){
+						// أمر مرفوض لم يدفع عميله شيئًا: لا فاتورة ولا معاملات للعميل. شركة الشحن: رسمها فقط، المندوب: عمولته من قيمة الشحن بالنظام
+						$feeOnly = ((int)$orderData['ORDER_STATUSE'] === 5 && (float)$orderData['ACTUAL_TOTAL'] == 0.0 && (float)$orderData['SHIPPING_VAL'] == 0.0);
+						if($feeOnly && (float)$orderData['DELIVERY_CIMMISSION'] > 0 && $orderData['DELIVERY_ID']){
+							if(!$this->Add_partners_balance( 'DELIVERY', $orderData['DELIVERY_ID'], $orderData['ORDER_ID'], 'CREDIT', $orderData['DELIVERY_CIMMISSION'],'عمولة مستحقة للمندوب من خدمة الشحن','12')){
+								$error[] = "An error occurred while updating the delegate's balance.";
+								continue;
+							}
+						}
+						if(!$feeOnly){
 						// تسجيل فاتورة مبيعات المنتجات
 						$invoice_id1 = $this->Add_invoice($orderData['ORDER_ID'], 'SALES', $orderData['TOTAL_DELIVERED_PRICE'], $orderData['TOTAL_REJECTED_PRICE'], $orderData['ACTUAL_TOTAL'], 1);
 
@@ -907,6 +943,58 @@ class finance_BE {
 									continue;
 								}
 							}
+						}
+						}
+						// قيد الأستاذ: استلام النقدية من المندوب + عمولته (داخل نفس المعاملة)
+						try {
+							include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+							$collectAcc = new AccountingEvents($this->conn);
+							$blockMissingCost = defined('COURIER_BLOCK_ON_MISSING_COST') ? (bool)COURIER_BLOCK_ON_MISSING_COST : true;
+							// شركة شحن: رسمها يُحتسب عند الاستلام المالي فقط وبحساباتها الخاصة (لا عمولة مندوب)
+							$companyFee = null; $scRow = null;
+							$commissionNet = round(min((float)$orderData['DELIVERY_CIMMISSION'], (float)$orderData['ACTUAL_TOTAL'] + (float)$orderData['SHIPPING_VAL']), 2);
+							include_once(ABSPATH.'/inc/Classes/ShippingCompanyFees.php');
+							$scFees = new ShippingCompanyFees($this->conn);
+							$scCo = $orderData['DELIVERY_ID'] ? $scFees->companyOfCourier((int)$orderData['DELIVERY_ID']) : null;
+							if ($scCo) {
+								$f = $scFees->feeForOrder($scCo, (int)$orderData['ORDER_ID']);
+								$scCo['settlement_method'] = $settleMethod === 'NET' ? 'NET_OF_FEE' : ($settleMethod === 'GROSS' ? 'GROSS_THEN_FEE' : $scCo['settlement_method']);
+								$companyFee = ['fee' => $f['fee'], 'method' => $scCo['settlement_method']];
+								$scRow = [$scCo, $f];
+							}
+							$jid = $collectAcc->courierCollection(
+								(int)$orderData['ORDER_ID'],
+								(int)$orderData['DELIVERY_ID'],
+								(float)$orderData['ACTUAL_TOTAL'] + (float)$orderData['SHIPPING_VAL'],
+								(float)$orderData['DELIVERY_CIMMISSION'],
+								$blockMissingCost,
+								($orderData['ORDER_TYPE_ID'] == 2 && $orderData['MARKETER_ID'] && $orderData['CUST_STAT'] != 'FREEZE')
+									? [[(int)$orderData['MARKETER_ID'], (float)$orderData['MARKETER_COMMISSION']],
+									   [(int)($orderData['LEADER_ID'] ?? 0), (float)$orderData['LEADER_COMMISSION']]]
+									: [],
+								$companyFee,
+								($settleMethod === 'NET' && !$scCo && $commissionNet > 0)
+							);
+							if ($scRow) {
+								$gross = (float)$orderData['ACTUAL_TOTAL'] + (float)$orderData['SHIPPING_VAL'];
+								$fee = $scRow[1]['fee'];
+								$payable = $scRow[0]['settlement_method'] === 'NET_OF_FEE' ? max(0, round($fee - $gross, 2)) : $fee;
+								$ins = $this->conn->prepare("INSERT INTO shipping_company_fees (company_id, order_id, fee, source, method, gross_collected, payable_amount, journal_id) VALUES (?,?,?,?,?,?,?,?)
+									ON DUPLICATE KEY UPDATE fee=VALUES(fee), source=VALUES(source), method=VALUES(method), gross_collected=VALUES(gross_collected), payable_amount=VALUES(payable_amount), journal_id=VALUES(journal_id)");
+								$ins->execute([(int)$scRow[0]['id'], (int)$orderData['ORDER_ID'], $fee, $scRow[1]['source'], $scRow[0]['settlement_method'], $gross, $payable, $jid ?: null]);
+							}
+							// مندوب عادي، خصم العمولة من المحصَّل: صرف مقابل في النظام القديم كأنه إذن صرف (يصفّر المستحق بقدر ما خُصم)
+							if ($settleMethod === 'NET' && !$scCo && $commissionNet > 0 && $orderData['DELIVERY_ID']) {
+								if (!$this->Add_transaction(NULL, 'DELIVERY', $orderData['DELIVERY_ID'], $commissionNet, 1, '17', 'COMPLETED', 'خصم عمولة المندوب من المحصَّل أمر '.$orderData['SUB_ORDER_ID'])
+								 || !$this->Add_partners_balance('DELIVERY', $orderData['DELIVERY_ID'], $orderData['ORDER_ID'], 'DEBIT', $commissionNet, 'خصم عمولة المندوب من المحصَّل', '17')) {
+									throw new Exception('تعذر تسجيل خصم العمولة من المحصَّل.');
+								}
+							}
+						} catch (Exception $glEx) {
+							$error[] = "تعذر ترحيل قيد التحصيل لأمر ".$orderData['SUB_ORDER_ID'].": ".$glEx->getMessage();
+							$errorlastupdatemsg[] = $orderData['SUB_ORDER_ID'].' '.$glEx->getMessage();
+							$errorlastupdate++;
+							continue;
 						}
 						// تحديث حالة أمر البيع
 						$stmt = $this->conn->prepare("UPDATE orders SET ORDER_SUCCESS = 1 ,LAST_UPDATE = NOW(6) WHERE ORDER_ID = ?");
@@ -1128,6 +1216,21 @@ class finance_BE {
         }
 	}
 	
+	/** مديونية المورد للشركة = عكس الرصيد الصافي حين يكون سالبًا (دائنو المورد - مدينه). صفر لو الشركة هي المدينة. */
+	public function supplierRefundable(int $supplierId): float {
+		include_once(ABSPATH.'/inc/Classes/Accounting/SystemFlags.php');
+		$net = (float)PartnerBalanceSource::net($this->conn, 'SUPPLIER', $supplierId);
+		return max(0.0, round(-$net, 2));
+	}
+
+	/** أوامر مرتجع المورد غير المسددة (الباقي مديونية على المورد)، الأقدم أولًا. */
+	public function supplierUnsettledReturns(int $supplierId): array {
+		$st = $this->conn->prepare("SELECT ORDER_ID, CREATE_AT, REFERANC, TOTAL_PRICE, TOTAL_PAYMENTS, ROUND(TOTAL_PRICE - TOTAL_PAYMENTS, 2) AS REMAIN
+			FROM purchases_return_orders WHERE SUPPLIER_ID = ? AND TOTAL_PRICE - TOTAL_PAYMENTS > 0.004 ORDER BY ORDER_ID ASC");
+		$st->execute([$supplierId]);
+		return $st->fetchAll(PDO::FETCH_ASSOC);
+	}
+
  	//استلام قيمة مرتجع موردين
 	public function collectSupplierReturnAmount(int $supplier_id, string $total_amount, array $orders =[]){
 		if ($supplier_id <= 0) throw new Exception("لم يتم الحفظ - من فضلك قم بإختيار المورد اولا");
@@ -1162,20 +1265,59 @@ class finance_BE {
 	        if(count(ordersArray) <= 0 || count(ordersArray) != count($orders)) throw new Exception("لم يتم الحفظ - عدد الاوامر المطلوب تسويتها بها اوامر لا تستوفى شروط التنفيذ");
 	        $placeholders = implode(',', array_fill(0, count(ordersArray), '?'));*/
 	        // اضافة المعامله
-			$transactionRecorded = $this->Add_transaction(NULL, 'SUPPLIER', $supplier_id, $total_amount,1, '11' ,'COMPLETED','دفعه من حساب المورد');
+			// لا يُستلم نقدًا أكثر من مديونية المورد للشركة (الرصيد الصافي السالب)
+			$owed = $this->supplierRefundable((int)$supplier_id);
+			if ((float)$total_amount > $owed + 0.005) throw new Exception("لم يتم الحفظ - المبلغ أكبر من مديونية المورد للشركة (" . number_format($owed, 2, '.', '') . ")");
+			// فئة 15 = استردادات مشتريات (CASH_IN)
+			$transactionRecorded = $this->Add_transaction(NULL, 'SUPPLIER', $supplier_id, $total_amount,1, '15' ,'COMPLETED','استلام نقدية من مرتجع مورد');
 			if(!$transactionRecorded) throw new Exception("غير قادر على اضافة الحركه المالية");
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->supplierRefund((int)$supplier_id, (float)$total_amount, (int)$transactionRecorded);
 			
-			$resultFinal = $this->Add_partners_balance( 'SUPPLIER', $supplier_id, NULL, 'DEBIT', $total_amount,'دفعة من حساب المورد','11' );
+			$resultFinal = $this->Add_partners_balance( 'SUPPLIER', $supplier_id, NULL, 'CREDIT', $total_amount,'استلام نقدية من مرتجع مورد','15' );
 			if(!$resultFinal) throw new Exception("غير قادر على تحديث رصيد المورد");
-	
-	
-	        
+
+			// تسجيل التحصيل على أوامر المرتجع: حسب اختيار المستخدم، أو الأقدم أولًا إن لم يحدد
+			$rs = $this->conn->prepare("SELECT ORDER_ID, TOTAL_PRICE, TOTAL_PAYMENTS FROM purchases_return_orders WHERE SUPPLIER_ID = ? AND TOTAL_PRICE - TOTAL_PAYMENTS > 0.004 ORDER BY ORDER_ID ASC FOR UPDATE");
+			$rs->execute([$supplier_id]);
+			$open = [];
+			foreach ($rs->fetchAll(PDO::FETCH_ASSOC) as $ro) { $open[(int)$ro['ORDER_ID']] = $ro; }
+			$plan = [];
+			$chosen = 0.0;
+			foreach ($orders as $o) {
+				$oid = (int)($o['orderId'] ?? $o['order_id'] ?? 0);
+				$amt = round((float)($o['amount'] ?? $o['paid_amount'] ?? 0), 2);
+				if ($oid <= 0 || $amt <= 0) continue;
+				if (!isset($open[$oid])) throw new Exception("لم يتم الحفظ - أمر المرتجع رقم $oid غير موجود أو مسدد بالكامل");
+				$remain = round((float)$open[$oid]['TOTAL_PRICE'] - (float)$open[$oid]['TOTAL_PAYMENTS'], 2);
+				if ($amt > $remain + 0.005) throw new Exception("لم يتم الحفظ - المبلغ المسدد لأمر المرتجع رقم $oid أكبر من المتبقي ($remain)");
+				$plan[$oid] = ($plan[$oid] ?? 0) + $amt;
+				$chosen += $amt;
+			}
+			if ($plan) {
+				if (abs($chosen - (float)$total_amount) > 0.005) throw new Exception("لم يتم الحفظ - مجموع مبالغ الأوامر لا يساوي المبلغ المستلم");
+			} else {
+				$left = round((float)$total_amount, 2);
+				foreach ($open as $oid => $ro) {
+					if ($left <= 0.004) break;
+					$take = min($left, round((float)$ro['TOTAL_PRICE'] - (float)$ro['TOTAL_PAYMENTS'], 2));
+					$plan[$oid] = $take;
+					$left = round($left - $take, 2);
+				}
+			}
+			$up = $this->conn->prepare("UPDATE purchases_return_orders SET TOTAL_PAYMENTS = ?, STATUSE = ? WHERE ORDER_ID = ?");
+			foreach ($plan as $oid => $take) {
+				$newPay = round((float)$open[$oid]['TOTAL_PAYMENTS'] + $take, 2);
+				$up->execute([$newPay, ($newPay >= (float)$open[$oid]['TOTAL_PRICE'] - 0.004) ? 'COMPLETED' : 'DEFERRED', $oid]);
+				$totalPaid += $take;
+			}
+
 	        $this->conn->commit();
 	
 	        return [
 	            'success',
 	            'ناجح',
-	            'تم تحصيل دفعه من المورد بنجاح',
+	            'تم استلام النقدية من المورد بنجاح',
 	            'supplier_id'  => $supplier_id,
 	            'total_amount' => $total_amount,
 	            'total_paid'   => $totalPaid,
@@ -1192,6 +1334,9 @@ class finance_BE {
 	            'error'   => $e->getMessage()
 	        ];
 	
+	    } catch (Exception $e) {
+	        try { $this->conn->rollBack(); } catch (Throwable $t) {}
+	        throw $e;
 	    } finally {
             // فك القفل بعد الانتهاء
             $this->releaseGlobalFinanceLock();
@@ -1217,6 +1362,10 @@ class finance_BE {
 	        // اضافة المعامله
 			$transactionRecorded = $this->Add_transaction(NULL, 'DELIVERY', $deliveryid, $total_amount,1, '17' ,'COMPLETED','صرف مستحقات مندوب');
 			if(!$transactionRecorded) throw new Exception("غير قادر على اضافة الحركه المالية");
+			
+			// قيد الأستاذ: مدين العمولات المستحقة / دائن الصندوق
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->commissionPayout('DELIVERY', $deliveryid, (float)$total_amount, (int)$transactionRecorded);
 			
 			// تسجيل مبلغ المرتجع فى رصيد العميل
 			$resultFinal = $this->Add_partners_balance( 'DELIVERY', $deliveryid, NULL, 'DEBIT', $total_amount,'صرف مستحقات مندوب','17' );
@@ -1262,6 +1411,10 @@ class finance_BE {
 	        // اضافة المعامله
 			$transactionRecorded = $this->Add_transaction(NULL, 'MARKETER', $marketerId, $total_amount,1, '17' ,'COMPLETED','صرف مستحقات مسوق');
 			if(!$transactionRecorded) throw new Exception("غير قادر على اضافة الحركه المالية");
+			
+			// قيد الأستاذ: مدين العمولات المستحقة / دائن الصندوق
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->commissionPayout('MARKETER', $marketerId, (float)$total_amount, (int)$transactionRecorded);
 			
 			// تسجيل مبلغ المرتجع فى رصيد العميل
 			$resultFinal = $this->Add_partners_balance( 'MARKETER', $marketerId, NULL, 'DEBIT', $total_amount,'صرف مستحقات مسوق','17' );
@@ -1329,11 +1482,53 @@ class finance_BE {
 	        // اضافة المعامله
 			$transactionRecorded = $this->Add_transaction(NULL, 'SUPPLIER', $supplier_id, $total_amount,1, '11' ,'COMPLETED','دفعه من حساب المورد');
 			if(!$transactionRecorded) throw new Exception("غير قادر على اضافة الحركه المالية");
+			include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+			(new AccountingEvents($this->conn))->supplierPayment((int)$supplier_id, (float)$total_amount, (int)$transactionRecorded);
 			
 			// تسجيل مبلغ المرتجع فى رصيد العميل
 			//$resultFinal = $this->addClientDebt($order['CLIENT_ID'], $order['ORDER_ID'], $order['ACTUAL_TOTAL'], 18);
 			$resultFinal = $this->Add_partners_balance( 'SUPPLIER', $supplier_id, NULL, 'DEBIT', $total_amount,'دفعة من حساب المورد','11' );
 			if(!$resultFinal) throw new Exception("غير قادر على تحديث رصيد المورد");
+
+			// توزيع الدفعة على أوامر الشراء: حسب اختيار المستخدم، أو الأقدم أولًا. الزيادة عن متبقي الأوامر تبقى على رصيد المورد (مثل رصيد أول المدة).
+			$po = $this->conn->prepare("SELECT P.ORDER_ID, P.TOTAL_PRICE, P.TOTAL_PAYMENTS,
+					COALESCE((SELECT SUM(R.TOTAL_PAYMENTS) FROM purchases_return_orders R WHERE R.REFERANC = P.ORDER_ID),0) AS RET
+				FROM purchases_orders P WHERE P.SUPPLIER_ID = ?
+				AND P.TOTAL_PRICE - P.TOTAL_PAYMENTS - COALESCE((SELECT SUM(R2.TOTAL_PAYMENTS) FROM purchases_return_orders R2 WHERE R2.REFERANC = P.ORDER_ID),0) > 0.004
+				ORDER BY P.ORDER_ID ASC FOR UPDATE");
+			$po->execute([$supplier_id]);
+			$open = [];
+			foreach ($po->fetchAll(PDO::FETCH_ASSOC) as $r) { $open[(int)$r['ORDER_ID']] = $r; }
+			$plan = [];
+			$chosen = 0.0;
+			foreach ($orders as $o) {
+				$oid = (int)($o['orderId'] ?? $o['order_id'] ?? 0);
+				$amt = round((float)($o['amount'] ?? $o['paid_amount'] ?? 0), 2);
+				if ($oid <= 0 || $amt <= 0) continue;
+				if (!isset($open[$oid])) throw new Exception("لم يتم الحفظ - أمر الشراء رقم $oid غير موجود أو مسدد بالكامل");
+				$remain = round((float)$open[$oid]['TOTAL_PRICE'] - (float)$open[$oid]['RET'] - (float)$open[$oid]['TOTAL_PAYMENTS'], 2);
+				if (($plan[$oid] ?? 0) + $amt > $remain + 0.005) throw new Exception("لم يتم الحفظ - المبلغ لأمر الشراء رقم $oid أكبر من المتبقي ($remain)");
+				$plan[$oid] = ($plan[$oid] ?? 0) + $amt;
+				$chosen += $amt;
+			}
+			if ($plan) {
+				if ($chosen > (float)$total_amount + 0.005) throw new Exception("لم يتم الحفظ - مجموع مبالغ الأوامر أكبر من المبلغ المصروف");
+			} else {
+				$left = round((float)$total_amount, 2);
+				foreach ($open as $oid => $r) {
+					if ($left <= 0.004) break;
+					$take = min($left, round((float)$r['TOTAL_PRICE'] - (float)$r['RET'] - (float)$r['TOTAL_PAYMENTS'], 2));
+					$plan[$oid] = $take;
+					$left = round($left - $take, 2);
+				}
+			}
+			$up = $this->conn->prepare("UPDATE purchases_orders SET TOTAL_PAYMENTS = ?, STATUSE = ? WHERE ORDER_ID = ?");
+			foreach ($plan as $oid => $take) {
+				$newPay = round((float)$open[$oid]['TOTAL_PAYMENTS'] + $take, 2);
+				$done = ($newPay + (float)$open[$oid]['RET'] >= (float)$open[$oid]['TOTAL_PRICE'] - 0.004);
+				$up->execute([$newPay, $done ? 'COMPLETED' : 'DEFERRED', $oid]);
+				$totalPaid += $take;
+			}
 	
 	
 	        
@@ -1366,129 +1561,147 @@ class finance_BE {
 	}
 
 	// صرف مستحقات عميل (مرتجع مبيعات)
-	public function PaymentOfCustomerDues($orderIds, int $clientId = 0){
-		if (!is_array($orderIds)) $orderIds = [$orderIds];
-		$orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds), function($id) { return $id > 0; })));
-		if ($clientId <= 0 || empty($orderIds)) {
-			return ['error', 'تنبيه', 'اختر العميل وحدد أمر بيع واحداً على الأقل'];
-		}
-
-		$transactionStarted = false;
-		try {
+	public function PaymentOfCustomerDues($oid){
+		if(!$oid) throw new Exception("من فضلك قم بإختيار امر البيع اولا"); 
+		$query = "SELECT 
+				    O.ORDER_ID, 
+				    O.SUB_ORDER_ID, 
+				    O.ORDER_TYPE_ID, 
+				    O.ORDER_BY, 
+				    CRO.ORDER_STATUSE, 
+				    CRO.CUST_STAT, 
+				    CRO.RETURNS, 
+				    O.ORDER_STATUS, 
+				    O.ORDER_SUCCESS,
+				    O.LAST_UPDATE, 
+				    TE.CLIENT_ID, 
+				    CRO.USER_ID AS DELIVERY_ID, 
+				    UA.AFFILIATEED_WITH AS LEADER_ID,
+				    Round(SUM(OP.RETURNED_QTY)*UB.TEAM_COMMISSION,2) LEADER_COMMISSION,
+                    UA.USER_ID AS MARKETER_ID,
+				    CASE WHEN UA.COMMISSION_TYPE = 'PRICE_DIFF'
+				        THEN Round(SUM(OP.RETURNED_QTY * GREATEST(0, (OP.PRICE - OP.DISCOUNT) - IFNULL(PCM.LOWEST_PRICE, OP.PRICE))),2)
+				        ELSE Round(SUM(OP.RETURNED_QTY)*UA.COMMISSION_SALES,2) END AS MARKETER_COMMISSION,
+				    Round(PB.BALANCE,2) AS ACTUAL_TOTAL
+				FROM  (
+			 	    SELECT 
+				     REFERENCE_ID,
+				     CASE WHEN TRANSACTION_CATEGORY_ID = 14 THEN 1 ELSE 0 END AS DEFERRED_PAYMENT,
+				     CASE WHEN TRANSACTION_CATEGORY_ID = 18 THEN 1 ELSE 0 END AS PAID,
+				     BALANCE
+				    FROM  partners_balance
+				    WHERE PARTNER_TYPE ='CLIENT' AND TRANSACTION_CATEGORY_ID IN(14,18) 
+				    GROUP BY REFERENCE_ID,PARTNER_ID
+			    ) PB
+				LEFT JOIN orders AS O ON PB.REFERENCE_ID = O.ORDER_ID 
+				LEFT JOIN order_product AS OP ON O.ORDER_ID = OP.ORDER_ID
+				LEFT JOIN product_codes AS PCM ON PCM.PRO_CODE = OP.PRO_CODE
+				LEFT JOIN users_affiliate AS UA ON O.ORDER_BY = UA.USER_ID
+				LEFT JOIN users_affiliate AS UB ON UA.AFFILIATEED_WITH = UB.USER_ID
+				LEFT JOIN telephones      AS TE ON TE.TEL_ID = O.TEL_ID
+			    LEFT JOIN custody_return_orders CRO ON CRO.ORDER_ID = PB.REFERENCE_ID
+                LEFT JOIN users_delivery  AS UD ON CRO.USER_ID = UD.USER_ID
+                WHERE PB.PAID = 0 AND PB.REFERENCE_ID = :oid
+			    GROUP BY O.ORDER_ID, O.SUB_ORDER_ID, O.ORDER_TYPE_ID, O.ORDER_BY, CRO.ORDER_STATUSE, CRO.CUST_STAT, 
+			      CRO.RETURNS, O.ORDER_STATUS, O.ORDER_SUCCESS, O.LAST_UPDATE, TE.CLIENT_ID, CRO.USER_ID, UA.AFFILIATEED_WITH, UA.USER_ID ";
+		try{     
+			$oid = htmlspecialchars(strip_tags(trim($oid)));
 			$this->conn->beginTransaction();
-			$transactionStarted = true;
+			
+			// الحصول على قفل عالمي لمنع التعارض مع حركات أخرى
 			$this->acquireGlobalFinanceLock();
-
-			$totalAmount = 0;
-			foreach ($orderIds as $orderId) {
-				$totalAmount += $this->processCustomerReturnOrder($orderId, $clientId);
+			
+			$stmt = $this->conn->prepare($query);
+			$stmt->execute(['oid'=>$oid]);
+			$record = $stmt->fetchAll(PDO::FETCH_ASSOC);
+			$order=isset($record[0]) ? $record[0]:[];
+			if(!count($order)) throw new Exception("امر البيع الذى تم اختيارة لم يتوفر له بيانات فى الوقت الحالى");
+			if(isset($order['ORDER_SUCCESS']) && $order['ORDER_SUCCESS'] == 2) throw new Exception("امر البيع الذى تم اختيارة ليس له مرتجعات فى الوقت الحالى");
+			
+			//================= تسجيل فاتورة مبيعات المنتجات
+			$invoice_id = $this->Update_invoice($order['ORDER_ID'], 'SALES', 1);
+			if(!$invoice_id) throw new Exception("غير قادر على تحديث بيانات فاتورة المبيعات");
+			
+			//================= اضافة المعامله
+			$transactionRecorded1 = $this->Add_transaction($invoice_id, 'CLIENT',$order['CLIENT_ID'], $order['ACTUAL_TOTAL'],1, 18 ,'COMPLETED','');
+			if(!$transactionRecorded1) throw new Exception("غير قادر على اضافة الحركه المالية");
+			
+			//================= اضافة القيود المحاسبيه
+			$accounting = $this->Accounting->salesReturnPayment($transactionRecorded1);
+			if(!$accounting) throw new Exception("غير قادر على اضافة القيود المحاسبيه");
+			
+			//================= تسجيل مبلغ المرتجع فى رصيد العميل
+			$resultFinal = $this->Add_partners_balance( 'CLIENT', $order['CLIENT_ID'], $order['ORDER_ID'], 'DEBIT', $order['ACTUAL_TOTAL'],'مرتجع مبيعات للعميل','18' );
+			if(!$resultFinal) throw new Exception("غير قادر على تحديث رصيد العميل");
+	
+			//================= تحديث رصيد المسوق ان كان نوع الامر من المسوق
+			if($order['ORDER_TYPE_ID'] == 2  && $order['MARKETER_ID']){
+				// تحديث رصيد المسوق
+				$update_marketer_balance = $this->Add_partners_balance( 'MARKETER', $order['MARKETER_ID'], $order['ORDER_ID'], 'DEBIT', $order['MARKETER_COMMISSION'],'خصم عمولة من مرتجع امر بيع','16' );
+				if(!$update_marketer_balance) throw new Exception("فشل تحديث ارصدة المسوق");
+				
+				// تحديث رصيد قائد المسوق ان وجد قائد للمسوق
+				if($update_marketer_balance && $order['ORDER_TYPE_ID'] == 2 && $order['LEADER_ID']){
+					$update_mleader_balance = $this->Add_partners_balance( 'MARKETER', $order['LEADER_ID'], $order['ORDER_ID'], 'DEBIT', $order['LEADER_COMMISSION'], 'خصم عمولة مرتجع امر بيع من الفريق' ,'16');
+					if(!$update_mleader_balance) throw new Exception("فشل تحديث ارصدة قائد المسوق");
+				}
 			}
-
+			
+			//================= تحديث حالة أمر البيع
+			$stmt = $this->conn->prepare("UPDATE orders SET ORDER_SUCCESS = 2 ,LAST_UPDATE = NOW(6) WHERE ORDER_ID = ?");
+			$stmt->execute([$order['ORDER_ID']]);
+			if(!$stmt->rowCount()) throw new Exception("فشل فى تحديث حالة امر البيع");
+			
+			//================= حذف العهده المخزنيه للمندوب
+			$delcustOrder = $this->delete_custody($order['ORDER_ID'], $order['DELIVERY_ID'],true);
+			if(!$delcustOrder) throw new Exception("فشل فى حذف عهدة المندوب");
+			
+			//=================insert ORDERS_LOG===================
+			$stratlogtext = " تم تحديث بيانات امر البيع من ";
+			$textRes = "تم صرف قيمة مرتجعات امر البيع للعميل ";
+			$logtext = $stratlogtext. $this->user_group."*". $textRes;
+			$stOLog = $this->conn->prepare("INSERT INTO ORDERS_LOG (`ORDER_ID`, `USER_ACTION`, `LOG_TEXT`) VALUES (:oid , :uauction, :log) ");
+			$stOLog->execute(['oid' =>  $order['ORDER_ID'], 'uauction' => $this->transaction_user_id, 'log' => $logtext]);
+			if (!$stOLog->rowCount()) throw new Exception("فشل فى اضافة سجلات اوامر البيع");
+			
+			//=============insert shipping_movement================
+				/*
+					0 = start Shipping
+						1 = freeze
+						2 = Returned From Freeze
+						3 = Delivered
+						4 = Partial
+						5 = Rejected ,
+						6 = Returned From Rejected or Partial
+						7 = تم السداد
+						8 = Retutn From Sell
+						9 = Return partial from sell
+						10= رفض العميل تسليم المرتجعات
+						11= تم استلام مرتجع البيع
+				*/
+			$shtype = 11;
+			if($order['DELIVERY_ID']){
+				$shipquery = 'INSERT INTO `shipping_movement`( `movement_type`, `delivery_id`, `user_id`, `shipment_orders`) VALUES (:type, :deliveryid, :userid, :shipmentdata)';
+				$stShMov = $this->conn->prepare($shipquery);
+				$stShMov->execute(['type' => $shtype, 'deliveryid' => $order['DELIVERY_ID'], 'userid' => $this->transaction_user_id, 'shipmentdata' => $order['ORDER_ID']]);
+				if (!$stShMov->rowCount()) throw new Exception("فشل تسجيل حركة الشحن");
+			}
+			
 			$this->conn->commit();
-			return ['success', 'ناجح', 'تم صرف مستحقات '.count($orderIds).' أمر بيع بإجمالي '.number_format($totalAmount, 2), 'orders_count' => count($orderIds), 'total_amount' => $totalAmount];
+			return array('success', 'ناجح', 'تم الحفظ بنجاح');
+			
+		} catch (PDOException $e) {
+			$this->conn->rollBack();
+			error_log("finance_BE Error: " . $e->getMessage());
+			return array('error', 'خطاء',$e->getMessage());
 		} catch (Exception $e) {
-			if ($transactionStarted && $this->conn->inTransaction()) $this->conn->rollBack();
-			error_log("finance_BE Customer Return Error: " . $e->getMessage());
-			return ['error', 'خطأ', $e->getMessage()];
-		} finally {
-			$this->releaseGlobalFinanceLock();
-		}
-	}
-
-	private function processCustomerReturnOrder(int $orderId, int $clientId): float {
-		$query = "SELECT
-				O.ORDER_ID,
-				O.SUB_ORDER_ID,
-				O.ORDER_TYPE_ID,
-				O.ORDER_BY,
-				CRO.ORDER_STATUSE,
-				CRO.CUST_STAT,
-				CRO.RETURNS,
-				O.ORDER_STATUS,
-				O.ORDER_SUCCESS,
-				O.LAST_UPDATE,
-				A.CLIENT_ID,
-				CRO.USER_ID AS DELIVERY_ID,
-				UA.AFFILIATEED_WITH AS LEADER_ID,
-				ROUND(COALESCE(OPR.RETURNED_QTY,0) * COALESCE(UB.TEAM_COMMISSION,0),2) AS LEADER_COMMISSION,
-				UA.USER_ID AS MARKETER_ID,
-				ROUND(COALESCE(OPR.RETURNED_QTY,0) * COALESCE(UA.COMMISSION_SALES,0),2) AS MARKETER_COMMISSION,
-				ROUND(PB.BALANCE,2) AS ACTUAL_TOTAL
-			FROM (
-				SELECT PARTNER_ID, REFERENCE_ID, MAX(BALANCE) AS BALANCE
-				FROM partners_balance
-				WHERE PARTNER_TYPE = 'CLIENT' AND TRANSACTION_CATEGORY_ID = 14
-				GROUP BY PARTNER_ID, REFERENCE_ID
-			) PB
-			INNER JOIN orders O ON PB.REFERENCE_ID = O.ORDER_ID
-			INNER JOIN addresses A ON A.ADDRESS_ID = O.ADDRESS_ID AND A.CLIENT_ID = PB.PARTNER_ID
-			LEFT JOIN (
-				SELECT ORDER_ID, SUM(RETURNED_QTY) AS RETURNED_QTY
-				FROM order_product
-				GROUP BY ORDER_ID
-			) OPR ON OPR.ORDER_ID = O.ORDER_ID
-			LEFT JOIN users_affiliate UA ON O.ORDER_BY = UA.USER_ID
-			LEFT JOIN users_affiliate UB ON UA.AFFILIATEED_WITH = UB.USER_ID
-			LEFT JOIN custody_return_orders CRO ON CRO.ORDER_ID = O.ORDER_ID
-			WHERE PB.PARTNER_ID = :client_id
-			  AND PB.REFERENCE_ID = :order_id
-			  AND PB.BALANCE > 0
-			  AND NOT EXISTS (
-				SELECT 1 FROM partners_balance PAID
-				WHERE PAID.PARTNER_TYPE = 'CLIENT'
-				  AND PAID.PARTNER_ID = PB.PARTNER_ID
-				  AND PAID.REFERENCE_ID = PB.REFERENCE_ID
-				  AND PAID.TRANSACTION_CATEGORY_ID = 18
-			  )";
-
-		$stmt = $this->conn->prepare($query);
-		$stmt->execute(['client_id' => $clientId, 'order_id' => $orderId]);
-		$order = $stmt->fetch(PDO::FETCH_ASSOC);
-		if (!$order) throw new Exception("أمر البيع رقم {$orderId} لم يعد له مستحقات مرتجعات غير مصروفة لهذا العميل");
-		if ((int)$order['ORDER_SUCCESS'] !== 1) throw new Exception("لا يمكن صرف مستحقات المرتجع لأمر البيع رقم {$orderId} لأنه غير مسدد");
-		if ((float)$order['ACTUAL_TOTAL'] <= 0) throw new Exception("أمر البيع رقم {$orderId} ليس له مبلغ مستحق للصرف");
-
-		$invoiceId = $this->Update_invoice($order['ORDER_ID'], 'SALES', 1);
-		if (!$invoiceId) throw new Exception("غير قادر على تحديث فاتورة أمر البيع رقم {$orderId}");
-
-		$transactionId = $this->Add_transaction($invoiceId, 'CLIENT', $order['CLIENT_ID'], $order['ACTUAL_TOTAL'], 1, 18, 'COMPLETED', '');
-		if (!$transactionId) throw new Exception("غير قادر على تسجيل الحركة المالية لأمر البيع رقم {$orderId}");
-
-		$accounting = $this->Accounting->salesReturnPayment($transactionId);
-		if (!$accounting) throw new Exception("غير قادر على إضافة القيود المحاسبية لأمر البيع رقم {$orderId}");
-
-		$resultFinal = $this->Add_partners_balance('CLIENT', $order['CLIENT_ID'], $order['ORDER_ID'], 'DEBIT', $order['ACTUAL_TOTAL'], 'مرتجع مبيعات للعميل', '18');
-		if (!$resultFinal) throw new Exception("غير قادر على تحديث رصيد العميل لأمر البيع رقم {$orderId}");
-
-		if ((int)$order['ORDER_TYPE_ID'] === 2 && $order['MARKETER_ID']) {
-			$updateMarketerBalance = $this->Add_partners_balance('MARKETER', $order['MARKETER_ID'], $order['ORDER_ID'], 'DEBIT', $order['MARKETER_COMMISSION'], 'خصم عمولة من مرتجع امر بيع', '16');
-			if (!$updateMarketerBalance) throw new Exception("فشل تحديث أرصدة المسوق لأمر البيع رقم {$orderId}");
-
-			if ($order['LEADER_ID']) {
-				$updateLeaderBalance = $this->Add_partners_balance('MARKETER', $order['LEADER_ID'], $order['ORDER_ID'], 'DEBIT', $order['LEADER_COMMISSION'], 'خصم عمولة مرتجع امر بيع من الفريق', '16');
-				if (!$updateLeaderBalance) throw new Exception("فشل تحديث أرصدة قائد المسوق لأمر البيع رقم {$orderId}");
-			}
-		}
-
-		$updateOrder = $this->conn->prepare("UPDATE orders SET ORDER_SUCCESS = 2, LAST_UPDATE = NOW(6) WHERE ORDER_ID = ? AND ORDER_SUCCESS <> 2");
-		$updateOrder->execute([$order['ORDER_ID']]);
-		if (!$updateOrder->rowCount()) throw new Exception("فشل تحديث حالة أمر البيع رقم {$orderId}");
-
-		$deleteCustody = $this->delete_custody($order['ORDER_ID'], $order['DELIVERY_ID'], true);
-		if (!$deleteCustody) throw new Exception("فشل حذف عهدة المندوب لأمر البيع رقم {$orderId}");
-
-		$logText = "تم تحديث بيانات أمر البيع من ".$this->user_group."*تم صرف قيمة مرتجعات أمر البيع للعميل";
-		$log = $this->conn->prepare("INSERT INTO ORDERS_LOG (ORDER_ID, USER_ACTION, LOG_TEXT) VALUES (:oid, :user_action, :log)");
-		$log->execute(['oid' => $order['ORDER_ID'], 'user_action' => $this->transaction_user_id, 'log' => $logText]);
-		if (!$log->rowCount()) throw new Exception("فشل إضافة سجل أمر البيع رقم {$orderId}");
-
-		if ($order['DELIVERY_ID']) {
-			$shipping = $this->conn->prepare("INSERT INTO shipping_movement (movement_type, delivery_id, user_id, shipment_orders) VALUES (11, :delivery_id, :user_id, :order_id)");
-			$shipping->execute(['delivery_id' => $order['DELIVERY_ID'], 'user_id' => $this->transaction_user_id, 'order_id' => $order['ORDER_ID']]);
-			if (!$shipping->rowCount()) throw new Exception("فشل تسجيل حركة الشحن لأمر البيع رقم {$orderId}");
-		}
-
-		return (float)$order['ACTUAL_TOTAL'];
+			$this->conn->rollBack();
+            error_log("finance_BE Error: " . $e->getMessage());
+            return array('error', 'خطاء',$e->getMessage());
+        } finally {
+            // فك القفل بعد الانتهاء
+            $this->releaseGlobalFinanceLock();
+        }
 	}
 
 	

@@ -79,6 +79,11 @@ export function ShipmentDelivery(orderId) {
                 if (response[0] === "success") {
                     $(".swal2-title").html("تأكيد تسليم امر البيع");
                     $(".swal2-html-container").html(response[1]).show();
+                    if (Go === "OrdersCustody" && window.ScCustodyStmt) {
+                        window.ScCustodyStmt.panel(Object.keys(orderId || {})[0]).then(h => {
+                            if (h && $(".swal2-html-container .table-swel").length) { $(".swal2-html-container").prepend(h); }
+                        });
+                    }
                     $(".swal2-cancel").show();
                     Swal.hideLoading();
                 } else if (response[0] === "warning") {

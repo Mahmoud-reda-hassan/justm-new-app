@@ -303,6 +303,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "Administrative-Structure";
 	            				$this->title= "الهيكل الإدارى";
 	            				array_push($this->js_footer,"Administrative-Structure.js");
+	            				array_push($this->css,"admin-structure.css");
 	            		} else if ($usc['Admin']['Branches']['View'] == "true" && $_GET["Go"] === "Branches"){
 	            				$this->Pagelink = "Branches";
 	            				$this->title= "الفروع";
@@ -321,9 +322,10 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "Suppliers";
 	            				$this->title= "الموردين";
 	            				array_push($this->js_footer,"Suppliers.js");
-	            		} else if ($usc['Admin']['Suppliers']['View'] == "true" && isset($usc['Admin']['PublicReports']['View']) && $usc['Admin']['PublicReports']['View'] == "true" && $_GET["Go"] === "PublicReports"){
+	            		} else if (isset($usc['Admin']['Reports']['View']) && $usc['Admin']['Reports']['View'] == "true" && $_GET["Go"] === "PublicReports"){
 	            				$this->Pagelink = "Reports";
 	            				$this->title= "تقرير عامه";
+	            				array_push($this->js_footer,"PublicReports.js");
 	            			//.........................................................
 	            		} else if ($usc['Admin']['Product-Categories']['View'] == "true" && $_GET["Go"] === "Product-Categories"){
 	            				$this->Pagelink = "Categoris";
@@ -336,7 +338,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            		} else if ($usc['Admin']['Products']['View'] == "true" && $_GET["Go"] === "Products"){
 	            				$this->Pagelink = "AddProduct";
 	            				$this->title="المنتجات";
-	            				array_push($this->css,"summernote-bs4.css");
+	            				array_push($this->css,"summernote-bs4.css","product-image.css");
 	            				array_push($this->js_footer,"products.js","summernote-bs4.min.js");
 	            			//.........................................................
 	            		
@@ -345,11 +347,19 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$usc['Admin']['NewOrder']['Create_Order'] == "true" && $_GET["Go"] === "NewOrder"){
 	            				$this->Pagelink = "Neworder";
 	            				$this->title= "أمر جديد";
-	            			   	array_push($this->js_footer,"selectProduct.js","sreach_client.js");
+	            			   	array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"); array_push($this->css,"neworder-shop.css");
 	            			//.........................................................
 	            		} else if ($this->PageType == 1 && isset($_GET["Go"]) && $_GET["Go"] === "OrderFollowUpConfirmation"){
 	            			$this->title= "المراجعه والتأكيد";
 	            			$this->Pagelink = "OrderFollowUpConfirmation";
+	            			// الشاشة تفتح على قائمة "قيد المراجعه" (أو أول قسم مسموح) وفوقها شريط كروت الأقسام
+	            			$jmUs = (isset($_SESSION['USER_SCRIPT'])) ? unserialize($_SESSION['USER_SCRIPT']) : array();
+	            			foreach (array(1,2,3,4,13,5,6) as $jmEx) {
+	            				if (isset($jmUs['Admin']['orderlist_ex'.$jmEx]['View_order_list']) && $jmUs['Admin']['orderlist_ex'.$jmEx]['View_order_list'] == 'true') {
+	            					header("Location: /Admin/?Go=Orderlist&ty=1&ex=".$jmEx);
+	            					exit();
+	            				}
+	            			}
 	            			//array_push($this->js_footer,"filterOrderList.js","viewOrders.js","viewOrderData.js","DatatablesFromObject.js");
 	            		} else if (
 						    isset($_GET["ex"], $_GET["Go"]) &&
@@ -359,11 +369,11 @@ public function app_request($loginType = 0,$pageType = 0){
 							
 						    $titles = [
 						        0  => "طلبات العملاء",
-						        1  => "تأكيد طلبات العملاء",
-						        2  => "الطلبات المؤجلة",
-						        3  => "الطلبات غير المتوفرة",
-						        4  => "العملاء غير المستجيبين",
-						        5  => "أوامر الملغاة بطلب العميل",
+						        1  => "قيد المراجعه",
+						        2  => "مؤجل",
+						        3  => "غير متوفر",
+						        4  => "العميل لايستجيب",
+						        5  => "إلغاء امر البيع",
 						        6  => "تأكيد الشحن والتوصيل",
 						        7  => "قيد التجهيز",
 						        8  => "جاهز للشحن",
@@ -371,7 +381,7 @@ public function app_request($loginType = 0,$pageType = 0){
 						        10 => "طلبات تم شحنها",
 						        11 => "طلبات بيع مباشر",
 						        12 => "تتبع تأكيد الشحن",
-						        13 => "ملغاة لعدم الرد"
+						        13 => "الغاء لعدم الرد"
 						    ];
 						
 						    $ex = (int) $_GET["ex"];
@@ -404,6 +414,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "عهدة المندوبين";
 	            				$this->Pagelink = "viewOrders";
 	            				array_push($this->js_footer,'filterOrderList.js',"viewOrders.js","viewOrderData.js","DatatablesFromObject.js");
+	            				array_push($this->js_footer,"ScHelp.js","ShippingCompanyImport.js","ShippingCustodyStatement.js");
 	            		
 						} else if (isset($usc['Admin']['StockReceipt']['view']) && 
 	            				$usc['Admin']['StockReceipt']['view'] == "true" && $_GET["Go"] === "AddStock"){
@@ -428,6 +439,39 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "InventoryReconciliation";
 	            				array_push($this->js_footer,"InventoryReconciliation.js");
 	            						
+	            		} else if ($_GET["Go"] === "CourierReopen" && (
+	            				(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))
+	            				|| (isset($usc['Admin']['CourierReopen']['view']) && $usc['Admin']['CourierReopen']['view'] == "true")
+	            				|| (isset($usc['Admin']['CourierReopen']['reopen']) && $usc['Admin']['CourierReopen']['reopen'] == "true"))){
+	            				$this->title 	= "رد أوامر المندوب للمخزن";
+	            				$this->Pagelink = "CourierReopen";
+	            				array_push($this->js_footer,"CourierReopen.js");
+	            		} else if ($_GET["Go"] === "GlLedger" && (
+	            				(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))
+	            				|| (isset($usc['Admin']['GlLedger']['view']) && $usc['Admin']['GlLedger']['view'] == "true")
+	            				|| (isset($usc['Admin']['GlLedger']['post']) && $usc['Admin']['GlLedger']['post'] == "true")
+	            				|| (isset($usc['Admin']['GlLedger']['admin']) && $usc['Admin']['GlLedger']['admin'] == "true"))){
+	            				$this->title 	= "الأستاذ العام";
+	            				$this->Pagelink = "GlLedger";
+	            				array_push($this->js_footer,"GlLedger.js");
+	            		} else if ($_GET["Go"] === "ShippingCompanies" && (
+	            				(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner','المدير المالي'], true))
+	            				|| (isset($usc['Admin']['ShippingCompanies']['view']) && $usc['Admin']['ShippingCompanies']['view'] == "true")
+	            				|| (isset($usc['Admin']['ShippingCompanies']['admin']) && $usc['Admin']['ShippingCompanies']['admin'] == "true"))){
+	            				$this->title 	= "شركات الشحن";
+	            				$this->Pagelink = "ShippingCompanies";
+	            				array_push($this->js_footer,"ShippingCompanies.js");
+	            				array_push($this->js_footer,"ShippingCompanyImport.js");
+	            		} else if ($_GET["Go"] === "DatabaseUpdate" && isset($_SESSION["USER_GRUOP_NAME"]) &&
+	            				in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true)){
+	            				$this->title 	= "تحديث قاعدة البيانات";
+	            				$this->Pagelink = "DatabaseUpdate";
+	            				array_push($this->js_footer,"DatabaseUpdate.js");
+	            		} else if (isset($usc['Admin']['CSPerformance']['view']) &&
+	            				$usc['Admin']['CSPerformance']['view'] == "true" && $_GET["Go"] === "CSPerformance"){
+	            				$this->title 	= "أداء خدمة العملاء والمناديب";
+	            				$this->Pagelink = "CSPerformance";
+	            				array_push($this->js_footer,"csPerformance.js");
 	            		} else if (isset($usc['Admin']['CriticalItemsReport']['view']) && 
 	            				$usc['Admin']['CriticalItemsReport']['view'] == "true" && $_GET["Go"] === "stockShortageReport"){
 	            				$this->title 	= "تقرير الاصناف الحرجه";
@@ -444,6 +488,11 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "يومية حركة المخزون";
 	            				$this->Pagelink = "InventoryMovement-report";
 	            				//array_push($this->js_footer,"reports.js");
+	            		} else if (isset($usc['Admin']['DelegatesInventoryReport']['view']) && 
+	            				$usc['Admin']['DelegatesInventoryReport']['view'] == "true" && $_GET["Go"] === "WarehouseDashboard"){
+	            				$this->title 	= "لوحة أمين المخزن";
+	            				$this->Pagelink = "WarehouseDashboard";
+	            				array_push($this->js_footer,"Chart.min.js");
 	            		} else if (isset($usc['Admin']['suppliersQtyReport']['view']) && 
 	            				$usc['Admin']['suppliersQtyReport']['view'] == "true" && $_GET["Go"] === "SuppliersQtyReport"){
 	            				$this->title 	= "تقرير استلامات الموردين";
@@ -462,6 +511,9 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "استلام المدفوعات";
 	            				$this->Pagelink = "ReceivePayments";
 	            				array_push($this->js_footer,"ReceivePayments.js");
+	            				array_push($this->js_footer,"ShippingCompanyImport.js");
+	            				array_push($this->js_footer,"ScHelp.js");
+	            				array_push($this->js_footer,"ShippingFinanceDetail.js");
 	            		
 	            		} else if (isset($usc['Admin']['PaymentDisbursement']['view']) && $usc['Admin']['PaymentDisbursement']['view'] && $_GET["Go"] === "PaymentDisbursement" ){
 	            				$this->title 	= "اذن صرف نقدية";
@@ -473,6 +525,9 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "CashReceiptVouchers";
 	            				array_push($this->js_footer,"ReceivePayments.js");
 	            				array_push($this->js_footer,"CashReceiptVouchers.js");
+	            				array_push($this->js_footer,"ShippingCompanyImport.js");
+	            				array_push($this->js_footer,"ScHelp.js");
+	            				array_push($this->js_footer,"ShippingFinanceDetail.js");
 	            				
 	                    //.........................................................
 	            		} else if (isset($usc['Admin']['AccountStatementSupplier']['view']) && 
@@ -503,29 +558,20 @@ public function app_request($loginType = 0,$pageType = 0){
 	            		} else if ($_GET["Go"] === "EditOrder"  && $_GET["ty"]==1){
 	            				$this->Pagelink = "Neworder";
 	            				$this->title= "تحرير امر البيع";
-	            			    array_push($this->js_footer,"selectProduct.js","sreach_client.js");
+	            			    array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"); array_push($this->css,"neworder-shop.css");
 	                    } else {
 	                    		$this->Pagelink = "404";
 	                        	//http_response_code(404);
 	            		    }
 	    			} else {
-                        $dashboardRoles = $usc['Admin']['dashboard'] ?? [];
-                        $canViewDashboard = false;
-                        foreach (['Admin', 'CustomerService1', 'CustomerService2', 'Storage', 'Delivery'] as $dashboardRole) {
-                            $roleValue = $dashboardRoles[$dashboardRole] ?? false;
-                            if ($roleValue === true || $roleValue === 1 || $roleValue === '1' || $roleValue === 'true') {
-                                $canViewDashboard = true;
-                                break;
-                            }
-                        }
-
-                        if ($canViewDashboard) {
-                            $this->Pagelink = "cp_admin";
-                            $this->title = "لوحة التحكم";
-                            array_push($this->js_footer, "Chart.min.js", "dashboard2.js");
-                        } else {
-                            $this->Pagelink = "404";
-                        }
+	    				$this->Pagelink = "cp_admin";
+	            		$this->title="لوحة التحكم";
+	            		array_push($this->js_footer,
+	            					"jquery.mapael.min.js",
+	            					"raphael.min.js",
+	            					"world_countries.min.js",
+	            					"Chart.min.js",
+	            					"dashboard2.js","inventoryMatrix.js","marketerStock.js");
 	    			}
 	    		} else if($pageType == 2 && isset($_SESSION["AFFILIATE_TYPE"]) && $_SESSION["AFFILIATE_TYPE"] == 1){ 
 	            		    if(isset($_GET["Go"]) ){
@@ -533,12 +579,12 @@ public function app_request($loginType = 0,$pageType = 0){
 	            		    		case 'NewOrder' :
 	            		    			$this->Pagelink = "Neworder";
 	            						$this->title= "أمر جديد";
-	            			    		array_push($this->js_footer,"selectProduct.js","sreach_client.js");
+	            			    		array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"); array_push($this->css,"neworder-shop.css");
 	            		    			break;
 	            		    		case 'EditOrder':
 	            		    			$this->Pagelink = "Neworder";
 	            						$this->title= "تحرير امر البيع";
-	            						array_push($this->js_footer,"selectProduct.js","sreach_client.js");
+	            						array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"); array_push($this->css,"neworder-shop.css");
 	            						break;
 	            					case 'ListOrdersMarketer': 
 			    						$this->Pagelink = "viewOrders";
@@ -565,7 +611,7 @@ public function app_request($loginType = 0,$pageType = 0){
 			            					"raphael.min.js",
 			            					"world_countries.min.js",
 			            					"Chart.min.js",
-			            					"dashboard2.js");
+			            					"dashboard2.js","inventoryMatrix.js","marketerStock.js");
 	            		    	}
 	            		    }else {
 	            		    	$this->Pagelink = "cp_admin";
@@ -575,7 +621,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            					"raphael.min.js",
 	            					"world_countries.min.js",
 	            					"Chart.min.js",
-	            					"dashboard2.js");
+	            					"dashboard2.js","inventoryMatrix.js","marketerStock.js");
 	            		    }
 	            		    
 	            		    
@@ -586,7 +632,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            			} else if (isset($_GET["Go"]) && $_GET["Go"] ==="NewOrder"){
 	            				$this->Pagelink = "Neworder";
 	            				$this->title= "أمر جديد";
-	            			    array_push($this->js_footer,"sreach_client.js");
+	            			    array_push($this->js_footer,"inventoryMatrix.js","addressParser.js","sreach_client.js");
 	            			} else if (isset($_GET["Go"]) && $_GET["Go"] ==="Orderlist" && isset($_GET["ex"]) && $_GET["ex"]==0){
 	            				$this->Pagelink = "viewOrders";
 	            				$this->title= "مبيعاتى";
@@ -594,7 +640,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            			} else if (isset($_GET["Go"]) && $_GET["Go"] ==="EditOrder"){
 	            				$this->Pagelink = "Neworder";
 	            				$this->title= "تحرير امر البيع";
-	            			    array_push($this->js_footer,"sreach_client.js");
+	            			    array_push($this->js_footer,"inventoryMatrix.js","addressParser.js","sreach_client.js");
 	            			} else if (!$_GET){
 	            				
 	            				$this->Pagelink = "cp_admin";
@@ -605,7 +651,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            					"raphael.min.js",
 	            					"world_countries.min.js",
 	            					"Chart.min.js",
-	            					"dashboard2.js");
+	            					"dashboard2.js","inventoryMatrix.js","marketerStock.js");
 	                    	}*/
     		    } else if($pageType == 3 && isset($_SESSION["DELIVERY_TYPE"]) && $_SESSION["DELIVERY_TYPE"] == 1){
         			if(isset($_GET["Go"])){
@@ -632,7 +678,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	        				case 'EditOrder':
 	            		    	$this->Pagelink = "Neworder";
 	            				$this->title= "تحرير امر البيع";
-	            				array_push($this->js_footer,"selectProduct.js","sreach_client.js");
+	            				array_push($this->js_footer,"selectProduct.js","inventoryMatrix.js","addressParser.js","sreach_client.js","newOrderShop.js"); array_push($this->css,"neworder-shop.css");
 	            				break;
             			} 
         			} else if(!$_GET) {
@@ -754,6 +800,8 @@ public function header_CSS(){
 	<link rel="stylesheet" href="/dist/css/adminlte.min.css">
 	<link rel="stylesheet" href="/libraries/bootstrap/4.2.1/css/rtl/bootstrap-4.2.1-rtl.css">
 	<link rel="stylesheet" href="/dist/css/custom.css?v='. filemtime('dist/css/custom.css').'">
+	<link rel="stylesheet" href="/dist/css/theme-blue.css?v='. (is_file('dist/css/theme-blue.css') ? filemtime('dist/css/theme-blue.css') : 0).'">
+	<link rel="stylesheet" href="/dist/css/jm-dt.css?v='. (is_file('dist/css/jm-dt.css') ? filemtime('dist/css/jm-dt.css') : 0).'">
 	';
 }
 

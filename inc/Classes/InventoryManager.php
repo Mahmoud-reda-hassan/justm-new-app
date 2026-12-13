@@ -9,6 +9,7 @@ class InventoryManager {
     private $conn;
     private array $movType;
 	public  $imdetails;
+	public  $lastImId = 0;   // رقم آخر حركة مخزنية أنشأها صرف الهالك
     /**
      * InventoryManager constructor.
      * --------------------------------
@@ -118,7 +119,7 @@ class InventoryManager {
                     return $this->processInventoryCheck($type, $productArray, $userActionId, $branchId, $fromStoreId, $uniqueId);
 				
 				case 'scrap':
-                    return $this->processScrap($productArray, $fromStoreId, null, $userActionId, $branchId, $uniqueId);
+                    return $this->processScrap($productArray, $fromStoreId, $userActionId, $branchId, $uniqueId);
                     
                 default:
                     throw new Exception("نوع العملية غير مدعوم: " . $type);
@@ -137,6 +138,68 @@ class InventoryManager {
         }
     }
 	
+	/**
+	 * عكس استلام مرفوضات المندوب (RETURN_SHIPP) لأمر بيع عند رده للمخزن للتعديل.
+	 * حركة مضادة (OUT) بنفس كميات الحركة الأصلية؛ لا يُحذف شيء من السجل.
+	 * يعكس الصافي فقط (المستلم - ما سبق عكسه) فلا يتكرر العكس.
+	 * @return int عدد أصناف المخزون المعدّلة (0 لو لا يوجد ما يُعكس)
+	 * @throws Exception لو المخزون الحالي لا يكفي لعكس الاستلام
+	 */
+	public function reverseReturnShipp(int $orderId, int $userActionId, int $branchId, string $uniqueId = null): int {
+	    if (!$this->conn->inTransaction()) {
+	        throw new Exception("⛔ يجب تنفيذ عمليات المخزون داخل Transaction.");
+	    }
+	    if (!$userActionId || !$branchId) throw new Exception("بيانات منشئ الحركة أو الفرع مفقودة.");
+	    $uniqueId = $uniqueId ?: uniqid('IM_', true);
+
+	    try {
+	        $this->acquireGlobalInventoryLock();
+
+	        $stmt = $this->conn->prepare("
+	            SELECT im.STO_ID, ipm.IPM_CODE,
+	                   SUM(CASE WHEN im.IM_MOVE_TYPE = 'RETURN_SHIPP' THEN ipm.IPM_QTY ELSE -ipm.IPM_QTY END) AS NET_QTY
+	            FROM inventory_product_movement ipm
+	            INNER JOIN inventory_movement im ON im.IM_ID = ipm.IM_ID
+	            WHERE im.REFERENCE = CAST(? AS CHAR) AND im.IM_MOVE_TYPE IN ('RETURN_SHIPP','REOPEN_RETURN_SHIPP')
+	            GROUP BY im.STO_ID, ipm.IPM_CODE
+	            HAVING NET_QTY > 0
+	        ");
+	        $stmt->execute([$orderId]);
+	        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+	        if (!$rows) {
+	            return 0;
+	        }
+
+	        $byStore = [];
+	        foreach ($rows as $r) { $byStore[(int)$r['STO_ID']][] = $r; }
+
+	        foreach ($byStore as $storeId => $items) {
+	            $this->conn->prepare("
+	                INSERT INTO inventory_movement
+	                    (IM_MOVE_TYPE, IM_USER, IM_BRANCH, STO_ID, REFERENCE, UNIQUE_ID, IM_DETAILS, IM_APPROVAL_DISBURSED, IM_APPROVAL_RECEIVED)
+	                VALUES ('REOPEN_RETURN_SHIPP', ?, ?, ?, ?, ?, ?, 1, 1)
+	            ")->execute([$userActionId, $branchId, $storeId, $orderId, $uniqueId, 'عكس استلام مرفوضات المندوب لرد الأمر للمخزن']);
+	            $imId = (int)$this->conn->lastInsertId();
+
+	            foreach ($items as $it) {
+	                $cur = $this->getProductStock($storeId, $it['IPM_CODE']);
+	                $qty = (float)$it['NET_QTY'];
+	                if ($cur < $qty) {
+	                    throw new Exception("لا يمكن عكس الاستلام: المخزون الحالي للصنف {$it['IPM_CODE']} أقل من الكمية المطلوب عكسها.");
+	                }
+	                $this->conn->prepare("
+	                    INSERT INTO inventory_product_movement (IM_ID, ORDER_ID, IPM_TYPE_MOV, IPM_CODE, IPM_STO_QTY, IPM_QTY, CREATE_AT)
+	                    VALUES (?, ?, 'OUT', ?, ?, ?, NOW(6))
+	                ")->execute([$imId, $orderId, $it['IPM_CODE'], $cur - $qty, $qty]);
+	            }
+	        }
+
+	        return $this->update_stores();
+	    } finally {
+	        $this->releaseGlobalInventoryLock();
+	    }
+	}
+
 	/*
 	 * قفل المخزن للجرد
 	 * @throws Exception
@@ -361,7 +424,7 @@ class InventoryManager {
 	            NOW(6)
 	        FROM order_product op
 	        INNER JOIN orders o ON o.ORDER_ID = op.ORDER_ID
-	        INNER JOIN inventory_movement im ON im.REFERENCE = o.ORDER_ID AND im.UNIQUE_ID = ?
+	        INNER JOIN inventory_movement im ON im.REFERENCE = CAST(o.ORDER_ID AS CHAR) AND im.UNIQUE_ID = ?
 	        LEFT JOIN stores_product sp ON sp.PRO_CODE = op.PRO_CODE AND sp.STO_ID = ?
 	        WHERE op.ORDER_ID IN ($placeholders) 
 	        AND (im.IM_MOVE_TYPE IN ('SALES','SHIPPING','REFUND') OR (im.IM_MOVE_TYPE = 'RETURN_SHIPP' AND op.PRO_STATUSE IN ('rejected','partial')) OR (im.IM_MOVE_TYPE = 'RETURN_SALES' AND op.PRO_STATUSE IN ('partial_refund','refund')));
@@ -422,7 +485,7 @@ class InventoryManager {
 	            NOW(6)
 	        FROM $tableProduct op
 	        INNER JOIN $tableOrder o ON o.ORDER_ID = op.ORDER_ID
-	        INNER JOIN inventory_movement im ON im.REFERENCE = o.ORDER_ID AND im.UNIQUE_ID = ?
+	        INNER JOIN inventory_movement im ON im.REFERENCE = CAST(o.ORDER_ID AS CHAR) AND im.UNIQUE_ID = ?
 	        LEFT JOIN stores_product sp ON sp.PRO_CODE = op.PRO_CODE AND sp.STO_ID = ?
 	        WHERE op.ORDER_ID IN ($placeholders)
 	    ");
@@ -732,53 +795,57 @@ class InventoryManager {
 	    return $this->update_stores();
 	}
 
-	private function processScrap(array $productArray, int $fromStoreId, int $toStoreId, int $userActionId, int $branchId, string $uniqueId): int {
-	    if(count($productArray) === 0) throw new Exception("مصفوفة المنتجات فارغة للتحويل");
-		if($fromStoreId === $toStoreId) throw new Exception("لايمكن التحويل من إلى نفس المخزن");
-		$imDetails = empty($this->imDetails) ? "تحويل داخلى" : $this->imdetails;
-		
-		// ================= حركة المخزن المصدر (OUT) =================
-	    $stmt = $this->conn->prepare("
-	        INSERT INTO inventory_movement (IM_MOVE_TYPE, IM_USER, IM_BRANCH, STO_ID, STO_DEST, UNIQUE_ID, IM_DETAILS, IM_APPROVAL_DISBURSED, IM_APPROVAL_RECEIVED)
-	        SELECT 
-				'TRANSFER' AS IM_MOVE_TYPE, 
-				? AS IM_USER, 
-				BRANCH_ID AS IM_BRANCH, 
-				STO_ID, 
-				? AS UNIQUE_ID, 
-				? IM_DETAILS, 
-				1 AS IM_APPROVAL_DISBURSED, 
-				1 AS IM_APPROVAL_RECEIVED
-			FROM stores 
-			WHERE STO_ID = ?
-	    ");
-	    $stmt->execute([$userActionId, $toStoreId, $uniqueId, $imDetails, $fromStoreId]);
-	    $imId = (int)$this->conn->lastInsertId();
-		if(empty($imId)) throw new Exception("1فشل حفظ اذن التحويل");
-	    
-	    // ================= Insert inventory_product_movement (OUT) =================
-	    $batchSize = 50;
-	    for($i=0;$i<count($productArray);$i+=$batchSize){
-	        $placeholders = [];
-	        $bindValues = [];
-	        for($j=$i;$j<$i+$batchSize && $j<count($productArray);$j++){
-	            
-	            $placeholders[] = "(?, ?, ?, ?, ?)";
-	            $bindValues[] = $imId;
-	            $bindValues[] = 'OUT';
-	            $bindValues[] = $transferArray[$j]['PRO_CODE'];
-	            $bindValues[] = $this->getProductStock($fromStoreId, $productArray[$j]['PRO_CODE']);
-	            $bindValues[] = $transferArray[$j]['QTY'];
-	        }
-	       
-	        $sql = "INSERT INTO inventory_product_movement (IM_ID, IPM_TYPE_MOV, IPM_CODE, IPM_STO_QTY, IPM_QTY) VALUES ".implode(',', $placeholders);
-	        $stmt = $this->conn->prepare($sql);
-	        $stmt->execute($bindValues);
-	        if($stmt->rowCount() === 0) throw new Exception("فشل تسجيل تفاصيل تحويل المخزون من المخزن المصدر");
+	/**
+	 * صرف هالك: خروج من المخزن (حركة OUT) دون مقابل. تُسجَّل كحركة من نوع SCRAP مرجعها SCRAP:<id>
+	 * (وتبقى SETTLEMENT لو لم يُشغَّل ملف التحديث بعد). أثناء الجرد يمنعها update_stores لأنها ليست SETTLEMENT.
+	 * سبب الهالك يؤخذ من $this->imdetails. يرجع نتيجة update_stores، ورقم الحركة في $this->lastImId.
+	 */
+	/**
+	 * نوع حركة الهالك: SCRAP بعد تشغيل ملف التحديث PHASE1I_SCRAP_MOVEMENT_TYPE.sql.
+	 * قبل تشغيله (قيمة SCRAP غير موجودة في ENUM) يبقى الهالك SETTLEMENT كما كان، فلا يتعطل.
+	 * المرجع 'SCRAP:<id>' يُسجَّل في الحالتين، وبه تقرأ التقارير الهالك القديم والجديد.
+	 */
+	private function scrapMoveType(): string {
+	    static $type = null;
+	    if ($type !== null) return $type;
+	    $ct = $this->conn->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='inventory_movement' AND COLUMN_NAME='IM_MOVE_TYPE'")->fetchColumn();
+	    $type = (is_string($ct) && strpos($ct, "'SCRAP'") !== false) ? 'SCRAP' : 'SETTLEMENT';
+	    return $type;
+	}
+
+	private function processScrap(array $productArray, int $fromStoreId, int $userActionId, int $branchId, string $uniqueId): int {
+	    if(count($productArray) === 0) throw new Exception("لم يتم اختيار أي منتج للهالك.");
+	    // دمج الأكواد المكررة والتحقق من الكميات
+	    $qtyByCode = [];
+	    foreach ($productArray as $row) {
+	        $code = trim((string)($row['PRO_CODE'] ?? ''));
+	        $qty  = (int)($row['QTY'] ?? 0);
+	        if ($code === '' || $qty <= 0) throw new Exception("بيانات المنتج أو الكمية غير صالحة.");
+	        $qtyByCode[$code] = ($qtyByCode[$code] ?? 0) + $qty;
 	    }
-	
-	    // ================= تحديث المخزون =================
-	    
+	    // الرصيد لا يسمح بالهالك أكثر من المتاح
+	    $cur = $this->conn->prepare("SELECT STO_QTY FROM stores_product WHERE STO_ID = ? AND PRO_CODE = ? FOR UPDATE");
+	    foreach ($qtyByCode as $code => $qty) {
+	        $cur->execute([$fromStoreId, $code]);
+	        $have = $cur->fetchColumn();
+	        if ($have === false) throw new Exception("المنتج $code غير موجود في رصيد المخزن.");
+	        if ((int)$have < $qty) throw new Exception("كمية الهالك ($qty) أكبر من رصيد المنتج $code في المخزن (".(int)$have.").");
+	    }
+	    $imDetails = trim((string)$this->imdetails) !== '' ? (string)$this->imdetails : $this->movType['scrap']['desc'];
+
+	    $stmt = $this->conn->prepare("
+	        INSERT INTO inventory_movement (IM_MOVE_TYPE, IM_USER, IM_BRANCH, STO_ID, REFERENCE, UNIQUE_ID, IM_DETAILS, IM_APPROVAL_DISBURSED, IM_APPROVAL_RECEIVED)
+	        VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1)
+	    ");
+	    $stmt->execute([$this->scrapMoveType(), $userActionId, $branchId, $fromStoreId, 'SCRAP:' . $uniqueId, $uniqueId, $imDetails]);
+	    $imId = (int)$this->conn->lastInsertId();
+	    if (empty($imId)) throw new Exception("فشل حفظ إذن صرف الهالك.");
+	    $this->lastImId = $imId;
+
+	    $ipm = $this->conn->prepare("INSERT INTO inventory_product_movement (IM_ID, IPM_TYPE_MOV, IPM_CODE, IPM_STO_QTY, IPM_QTY) VALUES (?, 'OUT', ?, ?, ?)");
+	    foreach ($qtyByCode as $code => $qty) {
+	        $ipm->execute([$imId, $code, $this->getProductStock($fromStoreId, $code), $qty]);
+	    }
 	    return $this->update_stores();
 	}
 	

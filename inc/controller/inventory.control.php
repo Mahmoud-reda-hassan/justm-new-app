@@ -58,6 +58,13 @@ if($http_RQM === "GET") {
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
 			    
+			case 'supplierReturnable':
+				http_response_code(200);
+				echo json_encode($backEnd->supplierReturnable($_GET['SUPPLIER_ID'] ?? 0, $_GET['STO_ID'] ?? 0));
+				$db = null;
+				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
+			    break;
+			    
 			case 'Productlist':
 				http_response_code(200);
 				echo json_encode($backEnd->Productlist());
@@ -187,6 +194,17 @@ if($http_RQM === "GET") {
 				try{
 					http_response_code(200);
 					echo json_encode($backEnd->addScrap($_POST['from_stoid'], $_POST['COMMENT'], $_POST['PRODUCTS']));
+				}catch (Exception $e) {
+	                http_response_code(500);
+	                echo json_encode(['error' => $e->getMessage()]);
+	            } finally {$db = null;}
+				unset($backEnd,$db,$http_RQM,$DBconn,$_POST);
+			    break;
+			    
+			case 'setSupplierReturn':
+				try{
+					http_response_code(200);
+					echo json_encode($backEnd->supplierReturnSave($_POST['STO_ID'] ?? 0, $_POST['SUPPLIER_ID'] ?? 0, $_POST['COMMENT'] ?? '', $_POST['PRODUCTS'] ?? []));
 				}catch (Exception $e) {
 	                http_response_code(500);
 	                echo json_encode(['error' => $e->getMessage()]);

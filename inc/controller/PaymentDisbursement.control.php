@@ -59,6 +59,16 @@ if($http_RQM === "GET") {
 				$BE->Requst = $_GET;
 				ResponseData($BE->GetClientData(true));
 			    break;
+			case 'GetDeliveryDueData':
+				$BE->Requst = $_GET;
+				ResponseData($BE->GetDeliveryDueData());
+				break;
+
+			case 'GetMasouqDueData':
+				$BE->Requst = $_GET;
+				ResponseData($BE->GetMasouqDueData());
+				break;
+
 			case 'GetDeliveryData':
 				$BE->Requst = $_GET;
 				ResponseData($BE->GetDeliveryData());
@@ -74,6 +84,20 @@ if($http_RQM === "GET") {
 				ResponseData($BE->GetMoradData());
 			    break;
 			
+			case 'GetClientReturnDueData':
+				$BE->Requst = $_GET;
+				ResponseData($BE->GetClientReturnDueData());
+				break;
+
+			case 'GetClientReturnOrdersDue':
+				ResponseData(['data' => $BE->GetClientReturnOrdersDue($_GET['cid'] ?? 0)]);
+				break;
+
+			case 'GetMoradRefundData':
+				$BE->Requst = $_GET;
+				ResponseData($BE->GetMoradRefundData());
+			    break;
+
 			case 'GetPartnersBalance':
 				$BE->Requst = $_GET;
 				$oid = (isset($_GET['oid']) && !empty($_GET['oid'])) ? $_GET['oid'] : null;

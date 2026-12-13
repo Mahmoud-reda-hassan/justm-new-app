@@ -14,10 +14,11 @@
 	tblGET(urlApi+'?CONTROL=getlist". $geturl ."')
 	});";
 ?>
+<script>document.body.classList.add("jm-dt");</script>
 <div class="card">
     <div class="card-body">
         <div>
-            <table id="tbl" class="cell-border table table-striped table-bordered text-center text-nowrap display" style="width:100%">
+            <table id="tbl" <?php echo $geturl === 'LocalShipping' ? 'data-jm-labels="1"' : ''; ?> data-jm-mode="<?php echo in_array($geturl, array('Countries','Gov','City','LocalShipping'), true) ? 'rows' : 'cards'; ?>" class="cell-border table table-striped table-bordered text-center text-nowrap display" style="width:100%">
             </table>
         </div>
     </div>

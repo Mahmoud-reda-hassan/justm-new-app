@@ -59,12 +59,11 @@
                                 <label for='COM_NAME'>اسم العميل</label>
                                 <input type='text' class='form-control cli req' id="cli_name" name="cliname" placeholder='ادخل اسم العميل'>
                             </div>
+                            <div id="cliTel"></div>
                             <div class="form-group">
                                 <label for='comEmail'>بريد الكترونى</label>
                                 <input type='email' class='form-control email cli' id='cli_email' name="cliemail" placeholder='أدخل البريد الإلكترونى'>
                             </div>
-                        
-                            <div id="cliTel"></div>
                         </div>
                         <div id="coAd" class='col-sm-6'></div>
                     </div>
@@ -215,8 +214,6 @@
 	</div>
 	<div id="DOL" class="card DOL" style="display: none;">
 		<div class="card-body p-4">
-	    	<table id="tbl" class="col-12 tbl table table-hover table-striped m-0 text-table"style="width:100%;">
-	        </table>
         </div>
     </div>
 	
@@ -229,8 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let inputField = document.getElementById("clisreach"); // حقل البحث
     let resultDiv = document.getElementById("result"); // الحاوية لعرض البيانات
 	let clientData = "";
-	inputField.addEventListener("paste",  async (event) => {	
-		let clipboardText = await navigator.clipboard.readText();
+	// معالجة نص منسوخ (من اللصق في الخانة أو من زر/إشعار الحافظة): تحليل ← تأكيد ← بحث بكل الأرقام
+	async function processClipboardText(clipboardText) {
 	    clientData = await extractData(clipboardText); // هنا يجب استخدام await
 		
 	    if (clientData.phones.length === 0) {
@@ -267,6 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
 		        	
 		        	inputField.blur(foundPhone);
 		        	searchClientData()
+		        	let pastedForDiff = clientData;
+		        	offerNewPhones(function () { offerDiffs(pastedForDiff); })
 				    console.log('تم العثور على الرقم:', foundPhone);
 				} else {
 					$('#btnAddClient').click();
@@ -275,16 +274,31 @@ document.addEventListener("DOMContentLoaded", () => {
 				
 	        }else{
 	        	inputField.value =""; 
+	        	clientData = "";
 	        }
 	    })
-	    
+	}
+	window.useClipboardText = processClipboardText;
+	inputField.addEventListener("paste",  async (event) => {
+		// نقرأ النص الملصوق مباشرة من الحدث (بدون إذن الحافظة)، وإن لم يتوفر نستخدم الحافظة
+		let clipboardText = (event.clipboardData && event.clipboardData.getData('text')) || await navigator.clipboard.readText();
+		await processClipboardText(clipboardText);
 	});
 	$(document).on("click","#btnAddClient",function (){
+		// باقي الأرقام الملصوقة (غير الأول) تُحفظ للعميل بعد حفظه
+		window.extraNewPhones = clientData ? (clientData.phones || []).slice(1) : [];
 		if(clientData){
-			$("#cli_name").val(clientData.name || "");
-			$("#cli_tel").val(clientData.phones[0] || "");
-			$("#addressCity").val(clientData.city || "");
-			$("#cli_address").val(clientData.address || "");
+			const cd = clientData;
+			clientData = ""; // تُستخدم مرة واحدة فقط حتى لا تظهر بيانات قديمة في عميل جديد لاحقًا
+			setTimeout(function () {
+				$("#cli_name").val(cd.name || "").change();
+				$("#cli_tel").val(cd.phones[0] || "").change();
+				// الدولة ← المحافظة ← المدينة بالترتيب (كل قائمة تُحمَّل بعد تغيير السابقة)
+				if (cd.country_id) { $("#addressCountry").val(cd.country_id).trigger('change'); }
+				if (cd.gov_id)     { $("#addressGov").val(cd.gov_id).trigger('change'); }
+				if (cd.city_id)    { $("#addressCity").val(cd.city_id).trigger('change'); }
+				$("#cli_address").val(cd.address || "").change();
+			}, 50);
 		}
 	});
 	//جلب بيانات المدن والمحافظات لاستخدمها فى تحليل النصوص
@@ -367,125 +381,144 @@ document.addEventListener("DOMContentLoaded", () => {
 	        };
 	    });
 	}
-	//تحليل النص لاستخراج البيانات
+	//تحليل النص لاستخراج البيانات (الاسم/الهاتف/الدولة/المحافظة/المدينة/العنوان) — المنطق في dist/js/addressParser.js
 	async function extractData(text) {
-    let data = {
-        name: "",
-        country: "",
-        governorate: "",
-        city: "",
-        address: "",
-        phones: new Set()
-    };
-
-    let database = await loadDatabase(); // تحميل بيانات الدول، المحافظات، والمدن
-
-    let countries = database.countries.map(item => ({ CO_ID: item.CO_ID, CO_NAME: item.CO_NAME }));
-    let governors = database.governorates.map(item => ({ GOV_ID: item.GOV_ID, GOV_NAME: item.GOV_NAME, CO_ID: item.COUNTRY_ID }));
-    let cities = database.cities.map(item => ({ CI_ID: item.CI_ID, CI_NAME: item.CI_NAME, GOV_ID: item.GOV_ID }));
-
-    // ✅ تهيئة Fuse.js للبحث عن المدن والمحافظات والدول
-    let fuseCity = new Fuse(cities, { keys: ["CI_NAME"], threshold: 0.2 });
-    let fuseGov = new Fuse(governors, { keys: ["GOV_NAME"], threshold: 0.2 });
-    let fuseCountry = new Fuse(countries, { keys: ["CO_NAME"], threshold: 0.2 });
-
-    let lines = text.split("\n").map(line => line.trim()).filter(line => line);
-
-    let addressParts = []; // لتخزين العنوان  
-    let foundCity = null;
-    let foundGovernorate = null;
-
-    lines.forEach(line => {
-        // 📌 استخراج أرقام الهواتف
-        let phoneMatches = line.match(/01\d{9}/g);
-        if (phoneMatches) {
-            phoneMatches.forEach(phone => data.phones.add(phone));
-        }
-
-        // 📌 البحث عن المدينة باستخدام Fuse.js
-        if (!foundCity) {
-            let cityResult = fuseCity.search(line);
-            if (cityResult.length > 0) {
-                foundCity = cityResult[0].item;
-                data.city = foundCity.CI_NAME;
-
-                // البحث عن المحافظة بناءً على المدينة
-                foundGovernorate = governors.find(gov => gov.GOV_ID === foundCity.GOV_ID);
-                if (foundGovernorate) {
-                    data.governorate = foundGovernorate.GOV_NAME;
-
-                    // البحث عن الدولة بناءً على المحافظة
-                    let foundCountry = countries.find(country => country.CO_ID === foundGovernorate.CO_ID);
-                    if (foundCountry) {
-                        data.country = foundCountry.CO_NAME;
-                    }
-                }
-            }
-        }
-
-        // 📌 البحث عن المحافظة إذا لم يتم العثور على مدينة
-        if (!foundGovernorate) {
-            let govResult = fuseGov.search(line);
-            if (govResult.length > 0) {
-                foundGovernorate = govResult[0].item;
-                data.governorate = foundGovernorate.GOV_NAME;
-
-                // البحث عن الدولة بناءً على المحافظة
-                let foundCountry = countries.find(country => country.CO_ID === foundGovernorate.CO_ID);
-                if (foundCountry) {
-                    data.country = foundCountry.CO_NAME;
-                }
-            }
-        }
-
-        // 📌 استخراج العنوان بناءً على كلمات دلالية
-        if (line.match(/(العنوان|شارع|بجوار|محافظة|مدينة|حي|شقة|الدور|منطقة|قسم|مدخل|متفرع|امام|فوق)/)) {
-            addressParts.push(line);
-        }
-
-        // 📌 استخراج الاسم عند وجود "بأسم" أو "الاسم"
-        if (line.includes("بأسم") || line.includes("الاسم")) {
-            data.name = line.replace(/(بأسم|الاسم)/, "").trim();
-        }
-
-        // 📌 استخراج الاسم إذا لم يتم استخراجه مسبقًا وكان السطر لا يحتوي على أرقام أو عنوان
-        if (!data.name && !line.match(/\d/) && !line.match(/(العنوان|شارع|بجوار|محافظة|مدينة|حي|شقة|الدور|منطقة|قسم|مدخل|متفرع|امام|فوق)/)) {
-            data.name = line;
-        }
-    });
-
-    // ✅ تجميع العنوان الكامل
-    data.address = addressParts.join(" ").trim();
-
-    // 🔄 تحويل Set إلى Array للأرقام الفريدة
-    data.phones = Array.from(data.phones);
-
-    return data;
-}
+		let database = await loadDatabase(); // دول ومحافظات ومدن النظام
+		return window.AddrParse.parse(text, database);
+	}
 	// البحث عن العميل باستخدام أرقام الهاتف
 	async function searchClient(phones) {
-	        if (!phones.length) return null; // إذا لم يكن هناك أرقام هاتف
-	
-	        for (let phone of phones) {
-	            let x = await getClientData(0, 0, 0, phone); // البحث عن العميل
-	            $("#result").html('<div class="centered text-primary lds-roller"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>');
-	
-	            return new Promise((resolve) => {
-	                setTimeout(() => {
-	                    $("#result").html("");
-	                    if (x !== undefined && x !== "") {
-	                        $("#result").html(x);
-	                        resolve(phone);
-	                    } else {
-	                        $("#result").html('<div class="centered text-center">لا يوجد بيانات مسجلة لهذا الرقم</div>');
-	                        resolve(null);
-	                    }
-	                }, 1000);
-	            });
-	        }
-	        return null;
+		// يبحث بكل الأرقام (مطابقة حرفية). أول رقم يطابق عميل يُعتمد، والأرقام غير المسجلة تُعرض للحفظ كأرقام جديدة لنفس العميل
+		window.pendingNewPhones = null;
+		if (!phones.length) return null;
+		let found = null, foundId = null, missing = [];
+		for (let phone of phones) {
+			let x = getClientData(0, 0, 0, phone);
+			if (x !== undefined && x !== "") {
+				let id = $('<div>').html(x).find('#btnEditName').attr('data-id');
+				if (!found) { found = phone; foundId = id; }
+				// رقم مسجل لعميل آخر: لا نضيفه ولا نعرضه
+			} else {
+				missing.push(phone);
+			}
+		}
+		if (found && foundId && missing.length) {
+			window.pendingNewPhones = { clientId: foundId, phones: missing };
+		}
+		return found;
 	}
-	
+	// عرض رسالة للأرقام الجديدة بعد ظهور كارت العميل
+	function offerNewPhones(next) {
+		let p = window.pendingNewPhones;
+		window.pendingNewPhones = null;
+		if (!p || !p.phones.length) { if (next) { next(); } return; }
+		setTimeout(function () {
+			Swal.fire({
+				title: "رقم جديد للعميل",
+				html: "العميل مسجل، لكن الأرقام التالية غير مسجلة له:<br><b dir='ltr'>" + p.phones.join(" - ") + "</b><br>هل تريد حفظها للعميل؟",
+				icon: "question",
+				showCancelButton: true,
+				confirmButtonText: "نعم، احفظ",
+				cancelButtonText: "لا"
+			}).then(function (r) {
+				if (!r.isConfirmed) { if (next) { next(); } return; }
+				let ok = 0, fail = 0;
+				p.phones.forEach(function (ph) {
+					let res = sendRequest(urlControl, {CONTROL: 'addClientTel', cli_id: p.clientId, cli_tel: ph,
+						tel_type: 'هاتف جوال', whatsapp: '0', telegram: '0', defultTel: '0'});
+					if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
+					if (res && res[0] === 's') ok++; else fail++;
+				});
+				Swal.fire({icon: fail ? "warning" : "success", title: fail ? "تم حفظ " + ok + " وتعذر حفظ " + fail : "تم حفظ الرقم", timer: 1800, showConfirmButton: false})
+					.then(function () { if (ok) searchClientData(); if (next) { setTimeout(next, ok ? 1500 : 0); } });
+			});
+		}, 1200);
+	}
+
+	/* مقارنة الاسم/العنوان الملصوق بالمسجل للعميل (بعد ظهور كارت العميل). لا يغيّر شيئًا إلا بموافقة المستخدم */
+	function nrm(t) {
+		return String(t || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/[ً-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+			.replace(/[^ء-ي0-9a-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+	}
+	function sameName(a, b) {
+		a = nrm(a); b = nrm(b);
+		if (!a || !b) return true;
+		if (a === b) return true;
+		let ta = a.split(' '), tb = b.split(' ');
+		return ta.every(function (t) { return tb.indexOf(t) > -1; }) || tb.every(function (t) { return ta.indexOf(t) > -1; });
+	}
+	function escH(t) { return $('<div>').text(t == null ? '' : String(t)).html(); }
+	function offerDiffs(pasted) {
+		if (!pasted) return;
+		let tries = 0;
+		(function wait() {
+			let $v = $('#result #clientview');
+			if (!$v.length) { if (++tries < 25) { setTimeout(wait, 300); } return; }
+			let cid = $v.find('#btnEditName').attr('data-id');
+			let regName = $.trim($v.find('.widget-user-username').clone().children().remove().end().text());
+			let regAdds = [];
+			$v.find('label.form-check-label').each(function () { regAdds.push($.trim($(this).text())); });
+			let newName = $.trim(pasted.name || ''), newAdd = $.trim(pasted.address || '');
+			let canName = !!(window.userlogin_data && userlogin_data['admin'] == 1) && $v.find('#btnEditName').length > 0;
+			let nameDiff = !!(newName && !sameName(regName, newName)); // الاختلاف يُعرض للجميع، وتعديل الاسم للإداري فقط
+			let nameEdit = nameDiff && canName;
+			let addrDiff = false;
+			if (newAdd) {
+				let na = nrm(newAdd), nc = nrm(pasted.city || '');
+				addrDiff = !regAdds.some(function (l) {
+					let nl = nrm(l);
+					return (nl.indexOf(na) > -1 || na.indexOf(nl) > -1 || (na.length > 6 && nl.split(' ').filter(function (w) { return w.length > 2 && na.indexOf(w) > -1; }).length >= Math.min(3, na.split(' ').length))) && (!nc || nl.indexOf(nc) > -1);
+				});
+			}
+			if (!nameDiff && !addrDiff) return;
+			let canAdd = !!(addrDiff && pasted.city_id);
+			let newAddFull = [newAdd, pasted.city, pasted.governorate, pasted.country].filter(Boolean).join(' - ');
+			let html = '<div style="text-align:right">' +
+				'<div style="border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden"><div style="background:#f1f5f9;padding:6px 10px;font-size:12px;font-weight:700;color:#475569">المسجل للعميل</div>' +
+				(nameDiff ? '<div style="padding:8px 10px"><small class="text-muted">الاسم</small> ' + escH(regName) + '</div>' : '') +
+				(addrDiff ? '<div style="padding:8px 10px"><small class="text-muted">العناوين</small><br>' + (regAdds.length ? regAdds.map(escH).join('<br>') : 'لا يوجد') + '</div>' : '') + '</div>' +
+				'<div style="border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff8e1"><div style="background:#fef3c7;padding:6px 10px;font-size:12px;font-weight:700;color:#92400e">في النص الملصوق</div>' +
+				(nameDiff ? '<div style="padding:8px 10px"><small class="text-muted">الاسم</small> ' + escH(newName) + '</div>' : '') +
+				(addrDiff ? '<div style="padding:8px 10px"><small class="text-muted">العنوان</small> ' + escH(newAddFull) + '</div>' : '') + '</div>';
+			let multi = nameEdit && canAdd;
+			if (addrDiff && !canAdd) { html += '<div class="text-muted" style="font-size:12.5px">تعذر تحديد المدينة من النص. أضف العنوان يدويًا من زر + في العناوين.</div>'; }
+			if (multi) {
+				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfAdd" checked> إضافة العنوان الجديد لعناوين العميل</label>' +
+					'<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
+			} else if (nameEdit) {
+				html += '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dfName"> تعديل اسم العميل إلى «' + escH(newName) + '»</label>';
+			}
+			if (nameDiff && !nameEdit) { html += '<div class="text-warning" style="font-size:13px;font-weight:700"><i class="fas fa-triangle-exclamation"></i> الاسم الملصوق مختلف عن المسجل. سيُستخدم الاسم المسجل، وتعديل الاسم متاح للإداري فقط.</div>'; }
+			html += '<div class="text-muted" style="font-size:12px;margin-top:8px">لا يتغير شيء في بيانات العميل إلا إذا اخترت ذلك.</div></div>';
+			Swal.fire({
+				title: addrDiff && !nameDiff ? 'العنوان الملصوق مختلف' : (nameDiff && !addrDiff ? 'الاسم الملصوق مختلف' : 'بيانات مختلفة عن المسجل'),
+				html: html,
+				showCancelButton: canAdd || nameEdit,
+				confirmButtonText: (canAdd && !nameEdit) ? 'إضافة هذا العنوان للعميل' : (multi || nameEdit ? 'تأكيد' : 'حسنًا'),
+				cancelButtonText: (canAdd && !nameEdit) ? 'استخدام العنوان المسجل' : 'تجاهل واستخدام المسجل',
+				preConfirm: function () {
+					let doAdd = canAdd && (multi ? $('#dfAdd').is(':checked') : !nameEdit);
+					let doName = nameEdit && $('#dfName').is(':checked');
+					let done = [];
+					if (doAdd) {
+						let r = sendRequest(urlControl, {CONTROL: 'addClientAdd', cli_id: cid, addressCity: pasted.city_id, address_type: 'المنزل', cli_address: newAdd, defultAdd: '0'});
+						if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
+						if (!r || r[0] !== 's') { Swal.showValidationMessage((r && r[1]) || 'تعذر حفظ العنوان'); return false; }
+						done.push('العنوان');
+					}
+					if (doName) {
+						let r2 = $.ajax({url: urlApi, type: 'POST', async: false, dataType: 'json', data: {CONTROL: 'updateClientName', cli_id: cid, cli_name: newName}}).responseJSON;
+						if (!r2 || r2[0] !== 's') { Swal.showValidationMessage('تعذر تعديل الاسم'); return false; }
+						done.push('الاسم');
+					}
+					return done;
+				}
+			}).then(function (r) {
+				if (r.isConfirmed && r.value && r.value.length) { searchClientData(); Toast_fire(['s', 'تم حفظ: ' + r.value.join(' و')]); }
+			});
+		})();
+	}
+
 	async function requestClipboardPermission() {
 		    try {
 		        // فحص حالة إذن الوصول للحافظة
@@ -531,3 +564,4 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
                             
+<script>document.body.classList.add("jm-no");</script>

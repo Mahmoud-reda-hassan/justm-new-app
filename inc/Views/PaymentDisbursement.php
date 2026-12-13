@@ -125,7 +125,7 @@
             <div class="mt-4">
                 <label for="amount-morad" class="fw-bold">المبلغ المراد صرفه:</label>
                 <input type="number" class="form-control form-control-lg mt-1" id="amount-morad" min="0" step="0.01">
-                <small class="text-muted">عند كتابة مبلغ سيتم توزيعه تلقائيًا على أوامر الشراء</small>
+                <small class="text-muted">عند كتابة مبلغ يُوزَّع تلقائيًا على أوامر الشراء من الأقدم للأحدث، ويمكنك تحديد الأوامر يدويًا. الزيادة عن متبقي الأوامر تُسجَّل على رصيد المورد (مثل رصيد أول المدة)</small>
             </div>
 
             <!-- ملاحظات -->
@@ -140,71 +140,66 @@
                 <button class="btn btn-primary px-4" id="saveMoradPayment" onclick="saveSupplierPayment()">حفظ</button>
             </div>
 
-            <!-- جدول أوامر الشراء 
+            <!-- أوامر الشراء غير المسددة: يُوزَّع المبلغ عليها من الأقدم للأحدث، أو تُحدَّد يدويًا -->
             <div class="table-responsive mt-4">
-                <table id="supplierOrdersTable" class="table table-bordered table-striped table-hover w-100 align-middle">
+                <table id="payOrdersTable" class="table table-bordered table-striped table-hover w-100 align-middle">
                     <thead class="table-dark">
                         <tr>
-                            <th width="40"><input type="checkbox" id="checkAllOrders"></th>
+                            <th width="40"><input type="checkbox" id="payCheckAll"></th>
                             <th>رقم الأمر</th>
                             <th>التاريخ</th>
                             <th>الإجمالي</th>
-                            <th>المرتجع</th>
+                            <th>المرتجع المسدد</th>
                             <th>المسدّد</th>
                             <th>المتبقي</th>
-                            <th width="140">المبلغ الحالي</th>
+                            <th width="140">المبلغ المصروف</th>
                         </tr>
                     </thead>
-                    <tbody></tbody>
+                    <tbody><tr><td colspan="8" class="text-center text-muted">اختر المورد</td></tr></tbody>
                 </table>
-            </div>-->
+            </div>
         </div>
 
         <!-- Form for Client Return -->
         <div id="form-client-return" class="form-container bg-white rounded-4 shadow-lg p-4 mb-5">
             <h4 class="border-bottom pb-2 mb-4 text-info"><i class="fas fa-undo"></i> صرف مستحقات عميل (مرتجع)</h4>
             <div class="mb-3">
-                <label class="form-label fw-bold">اختر العميل</label>
+                <label class="form-label fw-bold">أختر العميل</label>
                 <select class="form-control" id="select-client">
                     <option value="">اختر العميل</option>
                 </select>
             </div>
-
-            <div class="table-responsive mt-3">
-                <table id="clientReturnOrdersTable" class="table table-bordered table-striped table-hover w-100 align-middle text-center">
-                    <thead class="table-info">
-                        <tr>
-                            <th>رقم الأمر</th>
-                            <th>اسم العميل</th>
-                            <th>القطع المطلوبة</th>
-                            <th>إجمالي سعر الأمر</th>
-                            <th>القطع المسلمة</th>
-                            <th>إجمالي سعر المسلم</th>
-                            <th>القطع المرتجعة</th>
-                            <th>إجمالي سعر المرتجع</th>
-                            <th>حالة السداد</th>
-                            <th>المبلغ المسدد</th>
-                            <th>المستحق للصرف</th>
-                            <th>تحديد</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td colspan="12" class="text-muted">اختر العميل لعرض أوامر البيع المستحقة</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
+            <!-- عرض الإجماليات -->
             <div class="row g-3 mt-2">
                 <div class="col-12">
                     <div class="alert bg-info py-2 mb-0 text-center">
-                        <small>إجمالي المبلغ المحدد للصرف</small>
+                        <small>إجمالي المرتجع المحدد للصرف</small>
                         <h5 class="mt-1 mb-0" id="return-amount">0.00</h5>
+                        <small>إجمالي مستحقات العميل: <span id="return-due-total">0.00</span></small>
                     </div>
                 </div>
             </div>
+            <div class="mt-3">
+                <label for="amount-return" class="fw-bold">المبلغ المراد صرفه:</label>
+                <input type="number" class="form-control form-control-lg mt-1" id="amount-return" min="0" step="0.01">
+                <small class="text-muted">عند كتابة مبلغ تُحدَّد أوامر المرتجع من الأقدم للأحدث بالكامل (كل أمر يُصرف كاملًا). أو حدّد الأوامر يدويًا.</small>
+            </div>
+            <div class="table-responsive mt-4">
+                <table id="returnOrdersTable" class="table table-bordered table-striped table-hover w-100 align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="40"><input type="checkbox" id="returnCheckAll"></th>
+                            <th>رقم أمر البيع</th>
+                            <th>آخر تحديث</th>
+                            <th>مبلغ المرتجع المستحق</th>
+                        </tr>
+                    </thead>
+                    <tbody><tr><td colspan="4" class="text-center text-muted">اختر العميل</td></tr></tbody>
+                </table>
+            </div>
             <div class="mt-4 d-flex justify-content-between">
                 <button class="btn btn-danger px-4" onclick="backToTiles()">رجوع</button>
-                <button id="saveFinancialReturn" class="btn btn-info px-4">صرف الأوامر المحددة</button>
+                <button id="saveFinancialReturn" class="btn btn-info px-4">حفظ</button>
             </div>
         </div>
 
@@ -212,7 +207,7 @@
         <div id="form-open" class="form-container bg-white rounded-4 shadow-lg p-4 mb-5">
             <h4 class="border-bottom pb-2 mb-4 text-secondary"><i class="fas fa-hand-holding-usd"></i> صرف مفتوح</h4>
             <div class="mb-3">
-                <label class="form-label fw-bold">سبب الصرف</label>
+                <label class="form-label fw-bold">سبب الصرف (بند المصروفات)</label>
                 <select class="form-control" id="reason-select">
                     <option value="">اختر السبب</option>
                 </select>
@@ -227,7 +222,7 @@
             </div>
             <div class="mt-4 d-flex justify-content-between">
                 <button class="btn btn-danger px-4" onclick="backToTiles()">رجوع</button>
-                <button class="btn btn-primary px-4" onclick="backToTiles()">حفظ</button>
+                <button class="btn btn-primary px-4" id="saveOpen">حفظ</button>
             </div>
         </div>
     </div>

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  Countries Table From Database
 **==============================================*/
@@ -47,20 +48,20 @@ class Stores_tbl {
                                     GROUP BY A.STO_ID) E
                             ON A.STO_ID = E.STO_ID';
 		if(!empty($_GET["search"]["value"])){
-			$sqlQuery .= ' WHERE (D.COM_NAME     LIKE   "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR B.BR_NAME       LIKE     "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR A.STO_NAME    LIKE  "%'.$_GET["search"]["value"].'%" ';
-			$sqlQuery .= ' OR C.STTY_NAME LIKE      "%'.$_GET["search"]["value"].'%") ';
+			$sqlQuery .= ' WHERE (D.COM_NAME     LIKE   "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR B.BR_NAME       LIKE     "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR A.STO_NAME    LIKE  "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			$sqlQuery .= ' OR C.STTY_NAME LIKE      "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		}
 		$columnsArray =['A.STO_ID', 'A.STO_NAME','D.COM_NAME','C.STTY_NAME'];
 		if(!empty($_GET["order"])){
-			$sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.strtoupper($_GET['order']['0']['dir']).' ';
+			$sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray,$_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		} else {
 			$sqlQuery .= ' ORDER BY A.STO_ID DESC ';
 		}
 		
 		if(!empty($_GET["length"]) && $_GET["length"] != -1){
-			$sqlQuery .= ' LIMIT ' . $_GET['start'] . ' , ' . $_GET['length'] . ' ' ;
+			$sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ' , ' . SqlSafe::int($_GET['length']) . ' ' ;
 		}
 		
 		$stmt = $this->conn->prepare($sqlQuery);

@@ -38,6 +38,7 @@ include_once(ABSPATH.'/inc/controller/BackEnd/inventory_BE.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/finance_BE.php');
 include_once(ABSPATH.'/inc/Classes/LogManager.php');
 include_once(ABSPATH.'/inc/Classes/InventoryManager.php');
+include_once(ABSPATH.'/inc/Classes/ShippingCompanyReceipt.php');
 
 class shipment_BE {
 	private $orders_log_Tbl = 'ORDERS_LOG';
@@ -989,7 +990,9 @@ class shipment_BE {
 		if (!$stShMov->execute() || $stShMov->rowCount() <= 0) $ShResponse = false;
 
 		// فى حال امر البيع مجمد او مرفوض يتم حذف عهده المندوب
-		if ($custStat === "FREEZE" || ($custStat === "DELIVERED" && $orderStat == 5)) $response = self::delete_custody($this->order_id, $this->delivery_id);
+		// الإيقاف فقط يُحذف من العهدة؛ المرفوض يبقى بعد الاستلام المخزني ليظهر في الاستلام المالي ويُسوّى هناك
+		if ($custStat === "FREEZE") $response = self::delete_custody($this->order_id, $this->delivery_id);
+
 
 		// التأكد من تنفيذ كل الاجرأت السابقه بنجاح
 		if (!$stUpCust || !$stAddInve || !$response || !$ShResponse) return array('error', 'خطاء', 'خطاء غير معروف', [2]);
@@ -1360,7 +1363,8 @@ class shipment_BE {
 						ELSE o.DELIVERED_DATE
 					END
 		");
-		if($this->RefundShipping){
+		// القيمة تصل من الجافاسكربت نصًّا "true"/"false" و"false" تُعتبر true في PHP، فتُحوَّل لقيمة منطقية صحيحة
+		if(filter_var($this->RefundShipping, FILTER_VALIDATE_BOOLEAN)){
 			$RefShipping = 0;
 		} else {
 			$RefShipping = 1;
@@ -1743,6 +1747,15 @@ class shipment_BE {
 	    if (empty($this->shipmentobj['ship']) || !is_array($this->shipmentobj['ship'])) throw new Exception("بيانات الشحنة غير صالحة");
 		if($_POST['oshipp']['ptype'] != 1 && ($this->ShipApproved === TRUE || $this->ShipApproved === 'TRUE' || $this->ShipApproved == 1)) throw new Exception("انت لا تملك صلاحية انشاء اذن استلام مخزنى");
 
+		// مرتجعات شركة الشحن لا تُستلم مخزنيًا مع تأكيد التسليم: تُستلم لاحقًا من شاشة العهدة حسب سياسة الشركة
+		if($this->ShipApproved === TRUE || $this->ShipApproved === 'TRUE' || $this->ShipApproved === 'true' || $this->ShipApproved == 1){
+			$scRc = new ShippingCompanyReceipt($this->conn);
+			foreach ($this->shipmentobj['ship'] as $scRow) {
+				if (!empty($scRow['DELIVERY_ID']) && $scRc->companyOfCourier((int)$scRow['DELIVERY_ID'])) {
+					throw new Exception("مرتجعات شركة الشحن لا تُستلم مخزنيًا مع تأكيد النتيجة. أكّد النتيجة بدون استلام المرتجعات، ثم استلمها من عهدة الشركة (استلام كل مرتجعات الشركة أو لكل أمر حسب سياسة الشركة).");
+				}
+			}
+		}
 		$conn             = $this->conn;
 		$items            = $this->shipmentobj['ship'];
 		$sessionId        = uniqid('IM_', true);
@@ -1854,6 +1867,9 @@ class shipment_BE {
 			// ------- 5. أرصدة العملاء ---------------------------
 			$this->restClientDebtBatch($sessionId, $totalOrdersSelse);
 
+			// ملاحظة: قيود الأستاذ (التسليم + التحصيل + العمولات) تُسجَّل كلها عند الاستلام المالي
+			// (registerCollection في finance_BE)، فيبقى التسليم قابلاً للتعديل قبلها.
+
 			// ------- 7. تحديث المخزون ---------------------------
 			if ($updateInventory === 'true') {
 				// SELSE
@@ -1880,12 +1896,12 @@ class shipment_BE {
 			// ------- حفظ اسباب الرفض --------------------------
 			$this->setResons($sessionId);
 			
-			// ------- 9. حذف العهد التي تم استلامها --------------
+			// ------- 9. حذف العهد التي تم استلامها (الإيقاف فقط؛ المرفوض يبقى في العهدة ليُسوّى في الاستلام المالي) --------------
 			$stmt = $conn->prepare("
 			    DELETE CO FROM custody_orders CO
 			    INNER JOIN orders O ON CO.ORDER_ID = O.ORDER_ID
 			    WHERE CO.RETURNS = 1
-			      AND ((CO.ORDER_STATUSE = 5 AND O.SHIPP_PAYMENT = 0) OR CO.CUST_STAT = 'FREEZE')
+			      AND CO.CUST_STAT = 'FREEZE'
 			      AND O.ORDER_ID IN (
 			          SELECT ORDER_ID
 			          FROM confirm_staging
@@ -1907,7 +1923,7 @@ class shipment_BE {
 
 		}catch (PDOException $e) {
 	        $conn->rollBack();
-	        return ['error','خطاء', 'خطأ في قاعدة البيانات', $e->getMessage()];
+	        return ['error','خطاء', 'خطأ في قاعدة البيانات', $e->getMessage().' [سطر '.$e->getLine().' - '.basename($e->getFile()).']'];
 	    } catch (Exception $e) {
 	        $conn->rollBack();
 	        return ['error', 'خطأ', $e->getMessage()];
@@ -3145,6 +3161,12 @@ class shipment_BE {
 	        throw new Exception('سبب الرفض لا يمكن أن يكون فارغًا');
 	    }
 	
+	    // السبب المسجل من قبل (المفتاح REASON فريد): نرجّعه بدل خطأ التكرار فيختاره المستخدم
+	    $ex = $this->conn->prepare("SELECT ID, REASON FROM reasons_data WHERE REASON = ? LIMIT 1");
+	    $ex->execute([$reason]);
+	    $row = $ex->fetch(PDO::FETCH_ASSOC);
+	    if ($row) { return array('ID' => $row['ID'], 'REASON' => $row['REASON']); }
+
 	    $sql = "INSERT INTO reasons_data (REASON)
 	            VALUES (?)";
 	
@@ -5010,20 +5032,9 @@ class shipment_BE {
 			if (!empty($succNormal)) {
 	            $placeholdersNo = implode(',', array_fill(0, count($succNormal), '?'));
 	            
-	            // حذف الاوامر المرفوضه بالكامل
-	            $stDelCustOrderRej = $this->conn->prepare("
-	                DELETE FROM custody_orders 
-	                WHERE CUST_STAT = 'DELIVERED' 
-	                  AND ORDER_STATUSE = 5
-	                  AND ORDER_ID IN($placeholdersNo)
-	                  AND USER_ID = ?
-	            ");
-	            
+	            // المرفوض بالكامل يبقى في العهدة بعد الاستلام المخزني (RETURNS = 1) ليظهر في الاستلام المالي ويُسوّى هناك
 	            $params = array_merge($succNormal, [$this->delivery_id]);
-	            if (!$stDelCustOrderRej->execute($params)) {
-	                throw new Exception('خطأ فى حذف الأوامر المرفوضة بالكامل');
-	            }
-	            
+
 	            // تأكيد استلام المرفوضات فى عهدة المندوب
 	            $stCustOrders = $this->conn->prepare("
 	                UPDATE custody_orders 
@@ -6160,6 +6171,7 @@ class RetrnSale_BE {
 						'qty'    		=> (float) ($row['QTY'] ?? 0),
 						'delivered_qty' => (float) (($row['PRO_STATUSE'] ?? '') === 'WAITING' ? ($row['QTY'] ?? 0) : ($row['DELIVERED_QTY'] ?? 0)),
 						'returned_qty'  => (float) $row['RETURNED_QTY'] ?? 0,
+						'price' 		=> (float) (($row['PRICE'] ?? 0) - ($row['DISCOUNT'] ?? 0)),
 						'status' 		=> $row['PRO_STATUSE'] ?? 'UNKNOWN'
 					];
 				}
@@ -6383,7 +6395,8 @@ class RetrnSale_BE {
 						ELSE o.DELIVERED_DATE
 					END
 		");
-		if($this->RefundShipping){
+		// القيمة تصل من الجافاسكربت نصًّا "true"/"false" و"false" تُعتبر true في PHP، فتُحوَّل لقيمة منطقية صحيحة
+		if(filter_var($this->RefundShipping, FILTER_VALIDATE_BOOLEAN)){
 			$RefShipping = 0;
 		} else {
 			$RefShipping = 1;
@@ -6968,6 +6981,13 @@ class RetrnSale_BE {
 			if($updateInventory){
 				$invResult = $this->InventoryManager->processInventory('RETURN_SALES', $refund_order_ids, $executedBy, $branchId, $sessionId, $storeId);
 				if ((int)$invResult <= 0) throw new Exception('فشل فى تحديث المخزون');
+
+				// قيد الأستاذ: مرتجع المبيعات (مردودات/عملاء + مخزون/تكلفة) لكل أمر
+				include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
+				$returnAccounting = new AccountingEvents($conn);
+				foreach ($refund_order_ids as $rid) {
+					$returnAccounting->courierSalesReturn((int)$rid);
+				}
 			}
 
 			// ------- 8. حركة Log ---------------------------
@@ -6995,6 +7015,29 @@ class RetrnSale_BE {
 	}
 			   
 			   
+	/**
+	 * تسجيل حالة (سليم/تالف) وسبب كل صنف مستلم في مرتجع العميل.
+	 * لا يغيّر المخزون ولا الحسابات. لو الجدول غير موجود (لم يُشغَّل التحديث) يتخطى بدون خطأ.
+	 */
+	private function saveCustomerReturnReasons(array $items, int $userId): void {
+		try {
+			$chk = $this->conn->query("SHOW TABLES LIKE 'customer_return_reasons'");
+			if (!$chk || !$chk->fetchColumn()) { return; }
+			$ins = $this->conn->prepare("INSERT INTO customer_return_reasons (ORDER_ID, PRO_CODE, RETURNED_QTY, ITEM_CONDITION, REASON_ID, COMMENT, CREATED_BY) VALUES (?,?,?,?,?,?,?)");
+			foreach ($items as $row) {
+				if (strtoupper((string)($row['TYPE'] ?? '')) !== 'REFUND') { continue; }
+				$qty = isset($row['productData']['appQty']) && is_numeric($row['productData']['appQty']) ? (float)$row['productData']['appQty'] : 0.0;
+				if ($qty <= 0) { continue; }
+				$cond = (($row['CONDITION'] ?? '') === 'DAMAGED') ? 'DAMAGED' : 'GOOD';
+				$reason = isset($row['REASON_ID']) && (int)$row['REASON_ID'] > 0 ? (int)$row['REASON_ID'] : null;
+				$comment = mb_substr(trim((string)($row['COMMENT'] ?? '')), 0, 200);
+				$ins->execute([(int)$row['ORDER_ID'], trim((string)$row['PRO_CODE']), $qty, $cond, $reason, $comment, $userId]);
+			}
+		} catch (Throwable $e) {
+			$this->logManager->info('تعذر تسجيل أسباب مرتجع العميل: ' . $e->getMessage());
+		}
+	}
+
 	private function returnedOrderSales(){
 		
 		
@@ -7135,6 +7178,7 @@ class RetrnSale_BE {
 	      		
 	        if (!empty($result) && isset($result['status']) && $result['status'] == 'success') {
 	            
+	            $this->saveCustomerReturnReasons($items, (int)$executedBy);
 	            $this->conn->commit();
 	            //$this->conn->rollBack();
 	            return [

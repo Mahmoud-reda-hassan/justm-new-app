@@ -8,6 +8,11 @@ var tableROPU = $('#tableROPU').DataTable({
     	processing: true,
     	serverSide: false,
         data: [],
+        rowCallback: function (row, data) {
+        	var w = parseInt(data['QTY'] - data['QTY_SUPPLIED']), q = parseInt(data['RECEIVE_QTY']) || 0;
+        	row.classList.toggle('jm-r-ok', q >= w); row.classList.toggle('jm-r-short', q > 0 && q < w);
+        },
+        drawCallback: function () { try { jmRecvSummary(); } catch (e) {} },
         columns: [
             { data: 'PRODUCT_CODE', title: 'كود الصنف' },
 			{
@@ -31,7 +36,13 @@ var tableROPU = $('#tableROPU').DataTable({
             { 
             	data:'RECEIVE_QTY',
             	className: 'text-center text-nowrap', 
-            	title: 'المستلم'
+            	title: 'المستلم',
+            	render: function (data, type, row) {
+            		// العرض: عدّاد + / − وحالة (مكتمل/ناقص)؛ غير ذلك يعيد القيمة كما هي (الحفظ يقرأ RECEIVE_QTY من البيانات)
+            		if (type !== 'display') return data;
+            		var w = parseInt(row['QTY'] - row['QTY_SUPPLIED']), q = parseInt(data) || 0, st = q >= w ? '<span class="jm-rs ok">مكتمل</span>' : (q > 0 ? '<span class="jm-rs mid">ناقص ' + (w - q) + '</span>' : '<span class="jm-rs none">لم يُستلم</span>');
+            		return '<div class="jm-step"><button type="button" class="jm-sm" aria-label="إنقاص">−</button><b>' + q + '</b><button type="button" class="jm-sp" aria-label="زيادة">+</button></div>' + st;
+            	}
             },
             {
 				orderable: false,
@@ -589,6 +600,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	savAddNewStock = async function () {
 	 	var addtable = $('#dtbl').DataTable();
 	    const tableData = [];
+	    var jmBadQty = false;
 	    // جمع البيانات من الجدول
 	    addtable.rows().every(function() {
 	        var data = this.data();
@@ -601,6 +613,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	                'e',
 	                'تأكد من إدخال كميات صحيحة لكل منتج'
 	            ]);
+	            jmBadQty = true;
 	            return ; // إنهاء التكرار
 	        }
 		
@@ -615,6 +628,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		    });
 	    });
 	
+	    if (jmBadQty) { return false; } // لا نحفظ جزءًا من الأصناف فقط: كل صنف لازم له كمية
 	    // التحقق مما إذا كانت البيانات فارغة
 	    if (tableData.length === 0) {
 	        Swal.fire({
@@ -931,7 +945,8 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		}
 
 		let objrq = {
-				checkbox : ((qty_returned + qty_rejected) > 0 && ptype == 1) ? true:false,
+				lines: parsed.exLines || [],
+				units: ExqtyApp,
 				odata: orderId,
 				oapp: objApprov,
 				orej: objReject,
@@ -953,6 +968,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		qtyApp = qtyDef = err = 0;
 		let objExApprov = objExReject = {}, 
 			ExqtyApp = ExqtyDef = Exerr = 0;
+		var exMissing = 0, exLines = [];
 			
 		document.querySelectorAll(".table-swel tbody tr").forEach(tr => {
 			let oid = tr.dataset.oid;
@@ -1010,12 +1026,28 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			ExqtyApp += ExReturnedQty;
 
 			if (ExReturnedQty <= ExDeliveredQty && ExReturnedQty >= 0 && Excode != 'null') {
+				var rsel = tr.querySelector('.jm-rs-sel'), rnote = tr.querySelector('.jm-rs-note'), rcond = tr.querySelector('.jm-cond input:checked');
+				var reasonId = (rsel && rsel.value) ? rsel.value : '';
+				var condV = rcond ? rcond.value : 'GOOD';
+				if (ExReturnedQty > 0) {
+					if (jmReturnReasons.length && !reasonId) { exMissing++; tr.classList.add('jm-r-short'); } else { tr.classList.remove('jm-r-short'); }
+					exLines.push({
+						name: (tr.querySelector('.tdproName') || {}).innerText || '',
+						qty: ExReturnedQty,
+						val: ExReturnedQty * (parseFloat(tr.dataset.price) || 0),
+						cond: condV,
+						reason: (rsel && rsel.selectedIndex > 0) ? rsel.options[rsel.selectedIndex].text : ''
+					});
+				}
 				shipp_products.push({
 					'ORDER_ID'	  : Exoid,
 					'PRO_CODE'    : Excode,
 					'productData' : {'appQty' : ExReturnedQty, 'defqty' : ExOrderQty, 'recqty' : ExDeliveredQty },
 					'DELIVERY_ID' : did,
-					'TYPE'		  : 'REFUND' 
+					'TYPE'		  : 'REFUND',
+					'REASON_ID'   : reasonId,
+					'CONDITION'   : condV,
+					'COMMENT'     : rnote ? rnote.value.trim() : ''
 				});
 				
 				objExApprov[Excode] = {
@@ -1031,8 +1063,24 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			}
 		});
 		
-		return { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, Exerr, err,shipp_products };
+		return { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, Exerr, err,shipp_products, exMissing, exLines };
 	};
+
+	// ===== بيانات المرتجع: حالة (سليم/تالف) + سبب (من نفس أسباب الرفض) =====
+	var jmReturnReasons = [];
+	function jmReasonOpts() {
+		var h = '<option value="">— اختر سبب المرتجع —</option>';
+		jmReturnReasons.forEach(function (r) { h += '<option value="' + r.ID + '">' + String(r.REASON).replace(/</g, '&lt;') + '</option>'; });
+		return h;
+	}
+	function jmRsnSync() {
+		document.querySelectorAll('.table-swel-ex tbody tr').forEach(function (tr) {
+			var q = parseFloat((tr.querySelector('.approved-Qty') || {}).innerText) || 0;
+			var box = tr.querySelector('.jm-rsn');
+			if (box) box.style.display = q > 0 ? '' : 'none';
+		});
+	}
+	$(document).on('click', '.swal2-html-container .btn', function () { setTimeout(jmRsnSync, 0); });
 
 	//تجهيز بيانات المنتجات لعرضها على العميل
 	function renderProductsTable(data_products) {
@@ -1063,7 +1111,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			   //	<--<td class="badge-gry10 w-50"><h5 class="Exdefault-Qty" data-maxqty=12"${prod.qty}" id="default-qty-${prod.code}" >${prod.qty}</h5></td>-->
 			   
 				html += `
-					<tr data-oid="${prod.oid}" data-code="${prod.code}" data-default="${prod.qty}" data-delivered="${prod.delivered_qty}" data-difference="${difference}" data-did="${prod.did}">
+					<tr data-oid="${prod.oid}" data-code="${prod.code}" data-default="${prod.qty}" data-delivered="${prod.delivered_qty}" data-difference="${difference}" data-did="${prod.did}" data-price="${prod.price||0}">
 						<td class="text-nowrap productname text-left">
 							<div class="proname">
 								<div class=" tdrest tdproName">${prod.name}</div>
@@ -1073,6 +1121,15 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 						<td class="badge-gry10 w-50"><h5 class="default-Qty" data-maxqty="${prod.delivered_qty}" id="max-qty-${index}-${prod.code}">${prod.qty}</h5></td>
 						<td class="ExdifQty bg-success w-50"><h5 class="difference-Qty" data-code="${prod.code}" id="difference-qty-${index}-${prod.code}">${difference}</h5></td>
 						<td class="ExappQty bg-danger w-50"><h5 class="approved-Qty" data-code="${prod.code}" id="approved-qty-${index}-${prod.code}">${prod.returned_qty}</h5></td>
+						<td class="jm-rsn" style="display:none">
+							<div class="jm-rsn-t"><i class="fas fa-clipboard-check"></i> بيانات المرتجع (مطلوبة)</div>
+							<div class="jm-cond">
+								<label class="jm-cond-g"><input type="radio" name="jmc-${index}" value="GOOD" checked><span>سليم</span></label>
+								<label class="jm-cond-d"><input type="radio" name="jmc-${index}" value="DAMAGED"><span>تالف</span></label>
+							</div>
+							<select class="jm-rs-sel">${jmReasonOpts()}</select>
+							<input type="text" class="jm-rs-note" maxlength="200" placeholder="ملاحظة (اختياري)">
+						</td>
 						<td class="p-0">
 							<div class="btn-group1" style="margin:-1px;">
 								<button type="button" class="btn" onclick="increaseQty(${prod.code},${index})">
@@ -1128,7 +1185,8 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 				Swal.showLoading();
 				let rowCount = 0;
 				$(".swal2-cancel").hide();
-				loadOrderDetails(orderId).done(response => {
+				var jmRsnReq = $.ajax({url: urlship, type: 'GET', dataType: 'json', data: {CONTROL: 'getRejectionReasons'}}).then(function (r) { jmReturnReasons = Array.isArray(r) ? r : []; }, function () { jmReturnReasons = []; return $.Deferred().resolve(); });
+				$.when(jmRsnReq).always(function () { return loadOrderDetails(orderId).done(response => {
 
 					if (response.type == "success") {
 						
@@ -1143,10 +1201,11 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 						Swal.hideLoading();
 					}
 					rowCount = $('.swal2-html-container tbody tr').length;
+					jmRsnSync();
 					
 				}).fail(() => { 
 					Swal.fire('نأسف', 'حدث خطأ غير معروف أثناء التنفيذ', 'error');
-				});
+				}); });
 				
 			
 			},
@@ -1157,51 +1216,35 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 					Swal.showValidationMessage('لا يمكن تسليم كمية أكثر من المطلوب أو أقل من الصفر');
 					return false;
 				}
+				if (parsed.exMissing > 0) {
+					Swal.showValidationMessage('اختر سبب المرتجع لكل صنف مستلم (الأصناف المميزة بالأحمر)');
+					var bad = document.querySelector('.table-swel-ex tr.jm-r-short');
+					if (bad) bad.scrollIntoView({block: 'center', behavior: 'smooth'});
+					return false;
+				}
 				return createShipmentObject(orderId, parsed);
 			}
 		}).then(result => {
 			if (result.isConfirmed) {
 			   
+				var jmLn = result.value.lines || [], jmTot = 0, jmU = 0;
+				jmLn.forEach(function (l) { jmTot += l.val; jmU += l.qty; });
+				var jmHtml = '<div><p>سوف يتم ' + result.value.reapp + '؟</p>';
+				if (jmU > 0) {
+					jmHtml += '<div class="jm-sum"><b>' + jmU + '</b> قطعة · قيمتها <b>' + jmTot.toFixed(2) + '</b></div>' +
+						'<div class="jm-sum-n">هتدخل المخزن وتتسجل في الحسابات (قيد مرتجع) مباشرة.</div>';
+				}
+				jmHtml += '</div>';
 				Swal.fire({
 					title: 'تأكيد',
 					icon: 'question',
-					html: `<div><p>سوف يتم ${result.value.reapp}؟</p></div>`,
-					input: 'checkbox',
-					inputPlaceholder: 'انشاء اذن استلام مرتجعات',
-					inputValidator: () => {},
+					html: jmHtml,
 					showCancelButton: true,
 					confirmButtonText: 'حفظ',
 					cancelButtonText: 'إلغاء',
-					didOpen : ()=> {
-						if(result.value.checkbox){
-							$(".swal2-container label").show();
-						}else{
-							$(".swal2-container label").hide();
-						}
-						const checkbox = Swal.getInput();
-						const confirmBtn = Swal.getConfirmButton();
-					
-						// اللون الافتراضي (رمادي مثلاً)
-						confirmBtn.style.backgroundColor = '#7066e0'; // رمادي
-						confirmBtn.style.borderColor = '#7066e0';
-					
-						// عند تغيير حالة الـ checkbox
-						checkbox.addEventListener('change', () => {
-						  if (checkbox.checked) {
-							confirmBtn.textContent = 'إنشاء';
-							confirmBtn.style.backgroundColor = '#28a745'; // أخضر
-							confirmBtn.style.borderColor = '#28a745';
-						  } else {
-							confirmBtn.textContent = 'تأكيد';
-							confirmBtn.style.backgroundColor = '#7066e0'; // أزرق
-							confirmBtn.style.borderColor = '#7066e0';
-						  }
-						});
-					},
 					preConfirm: () => {
 						let data = orderId[Object.keys(orderId)[0]];
 						data.items = result.value.shipp;
-						const isChecked = Swal.getInput().checked;
 						
 						return {
 							CONTROL: "returnedOrderSales",
@@ -1215,7 +1258,7 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 								ptype: result.value.utype
 							},
 							exchange: result.value.exchange,
-							ShipApproved: isChecked, // ✅ القيمة تعتمد على الـ checkbox
+							ShipApproved: false,
 							urlControl: Go
 						};
 					}
@@ -1234,27 +1277,21 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 									//oid = orderId[key]['oid'];
 									saveShipApproved(finalData).done(response => { 
 										Swal.hideLoading();
-										responseMsg(response);
-										
-										if (response[0] =='success' && ptype === 1 && Go === "OrdersCustody" ) {
-											
-												Swal.fire({
-													title: response[1],
-													icon: response[0],
-													html: response[2],
-													//showCancelButton: true,
-													showDenyButton : response[4],
-													confirmButtonText: 'إغلاق',
-													denyButtonText: 'إنشاء إذن أستلام مخزنى',
-													
-												}).then(resp => {
-													if (resp.isDenied) {
-														
-													//	const ordata =  odata[oid];
-														//ShipmentApproved(ordata);
-													}
-													updateOrders(true);
-												});
+										if (response[0] === 'success') {
+											var okLn = result.value.lines || [], tq = 0, tv = 0, lh = '';
+											okLn.forEach(function (l) {
+												tq += l.qty; tv += l.val;
+												lh += '<div class="jm-ok-r"><b>' + String(l.name).replace(/</g, '&lt;') + '</b><span>' + l.qty + ' قطعة · ' +
+													(l.cond === 'DAMAGED' ? '<em class="jm-bad">تالف</em>' : '<em class="jm-good">سليم</em>') +
+													(l.reason ? ' · ' + String(l.reason).replace(/</g, '&lt;') : '') + '</span></div>';
+											});
+											Swal.fire({
+												title: 'تم استلام المرتجع',
+												icon: 'success',
+												html: '<div class="jm-ok"><div class="jm-ok-t"><div><small>القطع</small><b>' + tq + '</b></div><div><small>القيمة</small><b>' + tv.toFixed(2) + '</b></div></div>' +
+													lh + '<div class="jm-ok-n">دخلت المخزن وتسجلت في الحسابات (قيد مرتجع).</div></div>',
+												confirmButtonText: 'إغلاق'
+											}).then(function () { updateOrders(true); });
 										} else {
 											responseMsg(response);
 											updateOrders(true);
@@ -1295,49 +1332,19 @@ try {
 	    	processing: true,
 		    serverSide: false,
 		    columns: [
-		        { data: "0" },
-		        { data: "1" },
-		        { data: "2" },
-		        { data: "3" },
-		        { data: "4" },
-		        { data: "5" }
+		        { data: "0", title: 'كود الصنف' },
+		        { data: "1", title: 'اسم الصنف' },
+		        { data: "2", title: 'سعر الوحده', render: function (d, t) { return t === 'display' ? '<input type="number" inputmode="decimal" min="0" step="any" class="jm-in jm-pr" value="' + (d === undefined || d === null ? '' : d) + '">' : d; } },
+		        { data: "3", title: 'الكمية', render: function (d, t) { return t === 'display' ? '<input type="number" inputmode="numeric" min="0" step="1" class="jm-in jm-q" placeholder="0" value="' + (parseInt(d, 10) > 0 ? parseInt(d, 10) : '') + '">' : d; } },
+		        { data: "4", title: 'الاجمالى' },
+		        { data: "5", title: 'حذف' }
 		    ],
+		    drawCallback: function () { try { jmAddSummary(); } catch (e) {} },
 		    buttons: [],
 	});
 	
 	// حقل اختيار المورد Select2
-    $('#suppliers').select2({
-        placeholder: 'اختر المورد',
-        allowClear: true,
-        language: 'ar', // دعم اللغة
-        selectionCssClass: 'form-control',
-	    width: '100%',
-	    dir: 'rtl',
-        ajax: {
-            url: `${urlApi}?CONTROL=supplierslist`, // المسار إلى ملف PHP
-            method: 'GET',
-            dataType: 'json',
-            delay: 250, // تأخير الطلب لتقليل التحميل
-            
-            data: function(params) {
-                return {
-                    query: params.term // مصطلح البحث
-                };
-            },
-            processResults: function(data) {
-                // معالجة البيانات وإرجاع النتائج إلى Select2
-                return {
-                    results: data.map(function(supplier) {
-                        return {
-                            id: supplier.id, // القيمة
-                            text: supplier.name // النص المعروض
-                        };
-                    })
-                };
-            },
-            cache: true
-        }
-    });
+    (function jmSupInit() { if (window.jmSupplierSelect) { jmSupplierSelect($('#suppliers')); } else { $(window).one('load', jmSupInit); } })();
     
     // حقل اختيار المنتج select2
 	$('#itemName').select2({
@@ -1384,14 +1391,7 @@ try {
 	// عند اختيار المنتج
 	$('#itemName').on('select2:select',async function(e) {
 	    $('#itemForm .unitprice,.quantity').val('');
-	    const selected = e.params.data;
-	    const result = await handleProductOptions(selected);
-	    if(Object.keys(result).length){
-	    	newItemArray = result;
-	    	setTimeout(function(){
-	    		$('#itemForm .unitprice').val(result.costPrice).trigger('change');
-			},400)
-	    }
+	    jmPickVariants(e.params.data);
 	    return 
 	});
 
@@ -1402,7 +1402,7 @@ try {
 	var tablePU = $('#dputbl').DataTable({
 	    ajax: {
 	        url: urlpurchase,
-	        data: datatableObj,
+	        data: function (d) { $.extend(d, datatableObj); d.jmFlt = $('#dputbl').attr('data-jm-flt-val') || 'all'; },
 	        type: 'POST'
 	    },
 	    autoWidth: true, // تعيين العرض التلقائي إلى false
@@ -1602,6 +1602,7 @@ try {
 	    tablePU.settings()[0].ajax.data = function (d) {
 	        d.tab = tabId; // استخدام القيمة المحفوظة
 	        d.CONTROL = 'listPurchasesDT';
+	        d.jmFlt = $('#dputbl').attr('data-jm-flt-val') || 'all';
 	        return d;
 	    };
 	    // إعادة تحميل الجدول
@@ -1620,122 +1621,50 @@ try {
 	        data: {'CONTROL':'SalesReturn','ptype':1},
 	        type: 'POST'
 	    },
-	    autoWidth: true, // تعيين العرض التلقائي إلى false
-	    scrollX: true, // تمكين التمرير الأفقي
-	    scrollY: '600px', // تحديد ارتفاع الجدول
-	    scrollCollapse: true, // تمكين تقليص الجدول عند الحاجة
+	    autoWidth: false,
 	    processing: true,
 	    serverSide: true,
 	    columns: [
-	            { 
-	                data: 'subOid', 
-	                //title: 'الطلب',
-	                className: 'text-center text-nowrap',
+	            { // رقم الأمر (عنوان الكارت) + استبدال
+	                data: 'subOid',
+	                className: 'text-center',
 	                render: (data, type, row) => {
-	                    let badgcolor = " badge-light ";
-	                    badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	
-	                    let orderEx = row['EXCHANGE'] ? 
-	                        `<span class="text-danger badge badge-warning" style="position: absolute;top: 16px;right: -5px;">
-	                        استبدال للأمر: ${row['EXCHANGE_SUPID']}</span>` : "";
-	
+	                    if (type !== 'display') return data;
+	                    let ex = row['EXCHANGE'] ? `<span class="jm-bd jm-bd-w">استبدال للأمر ${row['EXCHANGE_SUPID']}</span>` : '';
+	                    return `<span class="jm-oid">${data}</span>${ex}`;
+	                }
+	            },
+	            { // الحالة
+	                data: 'STA_NAME',
+	                className: 'text-center',
+	                render: (data, type, row) => {
+	                    if (type !== 'display') return data;
+	                    return `<span class="jm-hs badge badge-${String(row['COLOR_CLASS'] || 'light').trim()}">${data}</span>${row['EXISTS_NAME'] ? `<div class="jm-rt-ln"><span class="badge badge-${row['EXISTS_COLOR'] || 'light'}"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</span></div>` : ''}`;
+	                }
+	            },
+	            { // العميل + ملخص المنتجات والموقع
+	                data: 'CLIENT_NAME',
+	                className: 'text-right',
+	                render: (data, type, row) => {
+	                    if (type !== 'display') return data;
 	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-		                        <div class="text-primary"> ${row['subOid']}</div>
-	                        	${orderEx}
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-				            <div class="d-flex justify-content-between m-2">
-	                        	<div class="badge"><i class="fa-regular fa-user"></i> ${row['BUTTONS'][1]}</div>
-	                        </div>
-				            <hr class="mb-1 mt-1">
-				            <div class="d-flex justify-content-between m-2">
-	                        	<div class="badge"><i class="far fa-calendar-plus"></i> ${row['DATE_CREATED']}</div>
-	                        </div>
+	                    <div class="jm-rt">
+	                        <div class="jm-rt-nm"><i class="fas fa-user"></i> ${data} <span class="jm-rt-ph">${window.telLink(row['TELEPHONE'],row['TELEPHONE2'])}</span></div>
+	                        <div class="jm-rt-ln"><i class="fas fa-shopping-cart"></i> ${row['PRODUCTS_COUNT']} منتج · ${row['PRO_QTY']} قطعة · ${row['PRICE']} ج</div>
+	                        <div class="jm-rt-ln"><i class="fa fa-map-location-dot"></i> ${row["GOV_NAME"]} - ${row["CI_NAME"]}${row['ZName'] ? ' · <i class="fas fa-truck-fast"></i> ' + row['ZName'] : ''}</div>
 	                    </div>`;
 	                }
 	            },
-	            { 
-	                data: 'STA_NAME', 
-	                //title: 'الحاله',
-	                className: 'text-center text-nowrap',
+	            { // التواريخ
+	                data: 'DELIVERY_DATE',
+	                className: 'text-right',
 	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
+	                    if (type !== 'display') return data;
 	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-${row["COLOR_CLASS"]} w-100"><i class="fa-regular fa-clock"></i> ${data}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-display"></i> ${row['EXISTS_NAME']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-gears"></i> ${row['SUCCESS_STAT']}</div>
-	                    	</div>
-	                    </div>`;
-	                }
-	            },
-	            { 
-	                data: 'CLIENT_NAME', 
-	               // title: 'العميل',
-	                className: 'text-left text-nowrap',
-	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
-	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-								<div class="badge"><i class="fas fa-user"></i> ${data}</div>
-	                            <div class="badge"><i class="fas fa-mobile-alt"></i><a href="tel:${row['TELEPHONE']}"> ${row['TELEPHONE']}</a></div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge"><i class="fas fa-shopping-cart"></i> المنتجات ${row['PRODUCTS_COUNT']} | الكمية ${row['PRO_QTY']} | التكلفة ${row['PRICE']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2">
-	                            <div class="badge"><i class="fas fa-truck-fast"></i> ${row['ZName']}</div>
-	                            <div class="badge"><i class="fa fa-map-location-dot"></i><span class="text-primary"> ${row["GOV_NAME"]} - ${row["CI_NAME"]} </span></div>
-	                        </div>
-	                    </div>`;
-	                }
-	            },
-	            
-	            { 
-	                data: 'DELIVERY_DATE', 
-	               // title: 'تواريخ',
-	                className: 'text-center text-nowrap',
-	                render: (data, type, row) => {
-	                	let badgcolor = " badge-light ";
-	                	badgeColor = row['CUST_STAT'] === "FREEZE" ? "badge-red50" :
-	                                    row['ORDER_TYPE_ID'] == 1 ? "badge-blue10" :
-	                                    row['EXCHANGE'] ? "badge-warning" : "";
-	                                    
-	                    return `
-	                    <div class="badge ${badgcolor} text-left"  style="font-size: 1.2rem;width:100%;height:auto">
-				            <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-truck-fast"></i> ${data}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-right-from-bracket"></i> ${row['SHIPPING_DATE']}</div>
-	                        </div>
-	                        <hr class="mb-1 mt-1">
-	                        <div class="d-flex justify-content-between m-2" style ="position: relative;">
-	                        	<div class="badge badge-light w-100"><i class="fa-solid fa-handshake"></i> ${row['DELIVERED_DATE']}</div>
-	                        </div>
+	                    <div class="jm-rt">
+	                        <div class="jm-rt-ln"><i class="far fa-calendar-plus"></i> إنشاء: ${row['DATE_CREATED']}</div>
+	                        <div class="jm-rt-ln"><i class="fa-solid fa-right-from-bracket"></i> شحن: ${row['SHIPPING_DATE']}</div>
+	                        <div class="jm-rt-ln"><i class="fa-solid fa-handshake"></i> تسليم: ${row['DELIVERED_DATE']}</div>
 	                    </div>`;
 	                }
 	            },
@@ -1826,7 +1755,7 @@ try {
 	        ],
 		    columnDefs: [{
 	            targets: '_all',
-	            className: 'mdc-data-table__cell text-nowrap text-center'
+	            className: 'mdc-data-table__cell'
 	        }],
 	        headerCallback: function(thead, data, start, end, display) {
 	            $(thead).addClass('bg-secondary');
@@ -1893,3 +1822,202 @@ try {
 	});
 	
 });
+
+//=================== تحسين شاشة الاستلام (شكل وسلوك مساعد فقط؛ الحفظ يقرأ RECEIVE_QTY كما كان) ===================
+function jmRecvSummary() {
+	var rows = tableROPU.rows().data().toArray(), all = rows.length, done = 0;
+	rows.forEach(function (r) { if ((parseInt(r['RECEIVE_QTY']) || 0) >= parseInt(r['QTY'] - r['QTY_SUPPLIED'])) done++; });
+	$('#jmRecvDone').text(done); $('#jmRecvAll').text(all);
+	$('#jmRecvFill').css('width', (all ? Math.round(done * 100 / all) : 0) + '%');
+}
+$(document).on('click', '#tableROPU .jm-sm, #tableROPU .jm-sp', function (e) {
+	e.preventDefault();
+	var $tr = $(this).closest('tr'), row = tableROPU.row($tr), d = row.data(); if (!d) return;
+	var w = parseInt(d['QTY'] - d['QTY_SUPPLIED']), q = parseInt(d['RECEIVE_QTY']) || 0;
+	q = $(this).hasClass('jm-sp') ? Math.min(w, q + 1) : Math.max(0, q - 1);
+	d['RECEIVE_QTY'] = q; row.data(d).draw(false);
+});
+$(document).on('click', '#jmRecvAllBtn', function () {
+	tableROPU.rows().every(function () { var d = this.data(); d['RECEIVE_QTY'] = parseInt(d['QTY'] - d['QTY_SUPPLIED']); this.data(d); });
+	tableROPU.draw(false);
+});
+// شريط الخطوات: يتابع القسم الظاهر حاليًا
+setInterval(function () {
+	var s = 1;
+	if ($('#ReceiveOrderPurchase').is(':visible')) s = 4;
+	else if ($('#PurchaseList').is(':visible') || $('#ordersReturn').is(':visible') || $('#addnewstock').is(':visible') || $('#tableList').is(':visible')) s = 3;
+	else if ($('#SelectInventory').is(':visible')) s = 2;
+	var $w = $('#jmWiz'); if (!$w.length || $w.attr('data-s') == s) return;
+	$w.attr('data-s', s);
+	$w.find('.jm-ws').each(function () { var n = parseInt($(this).attr('data-s'), 10); $(this).toggleClass('on', n === s).toggleClass('done', n < s); });
+	$w.find('.jm-wiz-fill').css('width', (s * 25) + '%');
+}, 250);
+
+
+//=================== إضافة الأصناف بالباركودات (اختيار الصنف ← قائمة باركودات وصفات ← تحديد ← تُضاف للجدول والكمية في الجدول) ===================
+function jmEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+function jmVariantsOf(sel) {
+	var out = [], seen = {}, codes = (sel.product && sel.product['CODES']) || [];
+	Object.keys(codes).forEach(function (k) {
+		var c = codes[k];
+		if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return; } }
+		if (Array.isArray(c)) c = c[0];
+		if (c && c.PRO_CODE && !seen[c.PRO_CODE]) {
+			seen[c.PRO_CODE] = 1;
+			if (c.OPTIONS === undefined && c.OPTION_TEXT) { c.OPTIONS = $.map(c.OPTION_TEXT, function (t) { return t; }).join(' | '); }
+			if (c.PURCHASE_PRICE === undefined) { c.PURCHASE_PRICE = c.CODE_COST_PRICE || 0; }
+			out.push(c);
+		}
+	});
+	return out;
+}
+function jmAddRows(name, list) {
+	var t = $('#dtbl').DataTable(), have = {}, added = 0, dup = 0;
+	t.rows().every(function () { have[String(this.data()['0'])] = 1; });
+	list.forEach(function (v) {
+		if (have[String(v.PRO_CODE)]) { dup++; return; }
+		var price = parseFloat(v.PURCHASE_PRICE) || 0;
+		t.row.add({
+			'0': v.PRO_CODE,
+			'1': "<div class='text-nowrap text-left'><div class=''>" + jmEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmEsc(v.OPTIONS) + '</a>' : '') + "</div>",
+			'2': price, '3': 0, '4': 0,
+			'5': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
+		}); added++;
+	});
+	t.draw(false);
+	try { if (dup) Toast_fire(['w', 'تم تجاهل ' + dup + ' باركود موجود بالفعل في الجدول']); } catch (e) {}
+	return added;
+}
+async function jmPickVariants(sel) {
+	var vs = jmVariantsOf(sel);
+	if (!vs.length) { try { Toast_fire(['w', 'لا توجد باركودات لهذا الصنف']); } catch (e) {} return; }
+	var picked = vs;
+	if (vs.length > 1 || vs[0].OPTIONS) {
+		var html = '<div class="jm-vp"><label class="jm-vp-all"><input type="checkbox" id="jmVpAll"> تحديد الكل (' + vs.length + ')</label>' +
+			vs.map(function (v, i) {
+				return '<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span></label>';
+			}).join('') + '</div>';
+		var r = await Swal.fire({
+			title: sel.text, html: html, showCancelButton: true, confirmButtonText: 'إضافة المحدد', cancelButtonText: 'إلغاء',
+			didOpen: function () { $('#jmVpAll').on('change', function () { $('.jm-vp-cb').prop('checked', this.checked); }); },
+			preConfirm: function () {
+				var ids = $('.jm-vp-cb:checked').map(function () { return parseInt($(this).attr('data-i'), 10); }).get();
+				if (!ids.length) { Swal.showValidationMessage('اختر باركودًا واحدًا على الأقل'); return false; }
+				return ids;
+			}
+		});
+		if (!r.isConfirmed) { $('#itemName').val(null).trigger('change'); return; }
+		picked = r.value.map(function (i) { return vs[i]; });
+	}
+	jmAddRows(sel.text, picked);
+	$('#itemName').val(null).trigger('change');
+	setTimeout(function () { try { $('#itemName').select2('open'); } catch (e) {} }, 150);
+}
+function jmAddSummary() {
+	var t = $('#dtbl').DataTable(), n = 0, q = 0, v = 0;
+	t.rows().every(function () { var d = this.data(); n++; q += parseInt(d['3'], 10) || 0; v += (parseFloat(d['2']) || 0) * (parseInt(d['3'], 10) || 0); });
+	$('#jmAddN').text(n); $('#jmAddQ').text(q); $('#jmAddV').text((Math.round(v * 100) / 100).toLocaleString('en-US'));
+}
+$(document).on('input change', '#dtbl .jm-q, #dtbl .jm-pr', function () {
+	var t = $('#dtbl').DataTable(), $tr = $(this).closest('tr'), row = t.row($tr), d = row.data(); if (!d) return;
+	if ($(this).hasClass('jm-q')) d['3'] = parseInt(this.value, 10) || 0; else d['2'] = parseFloat(this.value) || 0;
+	d['4'] = Math.round((parseFloat(d['2']) || 0) * (parseInt(d['3'], 10) || 0) * 100) / 100;
+	$tr.children('td').eq(4).text(d['4']);
+	$tr.toggleClass('jm-r-short', !(d['3'] > 0));
+	jmAddSummary();
+});
+
+
+//=================== نافذة اختيار المنتج (نفس نافذة أمر البيع: فئات + بحث + قايمة منتجات بصورها، ثم اختيار أكثر من باركود) ===================
+var JM_NOIMG = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e7f1ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d4fb%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233d9bff%22/%3E%3Cstop offset=%221%22 stop-color=%22%230056b3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22400%22 height=%22300%22 fill=%22url%28%23g%29%22/%3E%3Ccircle cx=%22330%22 cy=%2250%22 r=%2270%22 fill=%22%23fff%22 opacity=%22.35%22/%3E%3Ccircle cx=%2260%22 cy=%22270%22 r=%2290%22 fill=%22%23fff%22 opacity=%22.3%22/%3E%3Cellipse cx=%22200%22 cy=%22232%22 rx=%2295%22 ry=%2212%22 fill=%22%230056b3%22 opacity=%22.15%22/%3E%3Cpath d=%22M110 120 200 78 290 120 290 205 200 245 110 205Z%22 fill=%22url%28%23b%29%22/%3E%3Cpath d=%22M110 120 200 162 290 120 200 78Z%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M200 162 200 245 110 205 110 120Z%22 fill=%22%231f78e0%22 opacity=%22.55%22/%3E%3Cpath d=%22M200 162 200 245 290 205 290 120Z%22 fill=%22%230056b3%22 opacity=%22.35%22/%3E%3Cpath d=%22M155 99 245 141%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.8%22/%3E%3C/svg%3E";
+var jmProdCache = null, jmProdCacheReq = null;
+function jmLoadProducts(cb) {
+	if (jmProdCache) return cb(jmProdCache);
+	if (jmProdCacheReq) { jmProdCacheReq.push(cb); return; }
+	jmProdCacheReq = [cb];
+	function done(list) { jmProdCache = list; var q = jmProdCacheReq; jmProdCacheReq = null; q.forEach(function (f) { f(jmProdCache); }); }
+	function pick(r) { return (r && r.PRODUCT) ? $.map(r.PRODUCT, function (p) { return p; }) : null; }
+	// نسخة خفيفة أسرع؛ وإن فشلت نرجع للأصلية
+	full();
+	function full() {
+		$.getJSON(urlApi, { CONTROL: 'ProductsData', start: 0 }).done(function (r) { done(pick(r) || []); }).fail(function () { jmProdCacheReq = null; cb([]); });
+	}
+}
+function jmOpenProductSheet(demoList) {
+	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
+	var $w = $('<div class="jm-ps"></div>');
+	var $bar = $('<div class="jm-ps-bar"></div>');
+	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
+	var $q = $('<input type="search" class="jm-ps-q" placeholder="بحث باسم المنتج">');
+	$bar.append($cat, $q);
+	var $list = $('<ul class="jm-ps-list" dir="rtl"></ul>');
+	var $vars = $('<div class="jm-ps-vars"></div>');
+	$w.append($bar, $list, $vars);
+	function renderVars() {
+		$vars.empty(); if (!cur) return;
+		var vs = jmVariantsOf({ product: { CODES: cur.CODES } });
+		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
+		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
+		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
+		$vars.append($all);
+		vs.forEach(function (v, i) {
+			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span></label>');
+			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; });
+			$vars.append($r);
+		});
+	}
+	function renderList() {
+		$list.empty();
+		try { $ov.find('.jm-pv-bk').toggle(!!cur); $ov.find('.jm-ps-bar').toggle(!cur); } catch (e) {}
+		if (cur) {
+			var $li = $('<li class="jm-ps-it on"></li>');
+			$li.append(jmItemHtml(cur, true)).on('click', function () { cur = null; picks = {}; renderList(); renderVars(); });
+			$list.append($li); return;
+		}
+		var t = $.trim($q.val()).toLowerCase(), n = 0;
+		all.forEach(function (p) {
+			if (cat && String(p.CAT_NAME) !== cat) return;
+			if (t && String(p.PRO_NAME).toLowerCase().indexOf(t) < 0) return;
+			if (n++ >= 60) return;
+			$('<li class="jm-ps-it"></li>').append(jmItemHtml(p, false)).on('click', function () { cur = p; picks = {}; renderList(); renderVars(); }).appendTo($list);
+		});
+		if (!n) $list.append($('<li class="jm-ps-empty"></li>').text('لا يوجد منتج مطابق'));
+	}
+	function jmItemHtml(p, change) {
+		var pr = (p.MINPRICE == null || p.MINPRICE === '') ? '' : (p.MINPRICE === p.MAXPRICE ? jmEsc(p.MINPRICE) : jmEsc(p.MINPRICE) + ' - ' + jmEsc(p.MAXPRICE)) + ' ج.م';
+		var nc = p.CODES ? Object.keys(p.CODES).length : 0;
+		return '<div class="jm-sh-img"><img src="' + jmEsc(p.PRO_IMG_LINK || JM_NOIMG) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=JM_NOIMG">' + (nc > 1 ? '<span class="jm-sh-n">' + nc + ' باركود</span>' : '') + '</div>' +
+			'<div class="jm-sh-b"><b>' + jmEsc(p.PRO_NAME) + '</b><small>' + jmEsc(p.CAT_NAME || '') + '</small>' + (pr ? '<span class="jm-sh-pr">' + pr + '</span>' : '') + (change ? '<span class="jm-ps-chg">✎ تغيير</span>' : '') + '</div>';
+	}
+	$q.on('input', function () { cur = null; picks = {}; renderVars(); renderList(); });
+	$cat.on('change', function () { cat = this.value; cur = null; picks = {}; renderVars(); renderList(); });
+	// نافذة مستقلة (بدون SweetAlert): شاشة كاملة على الموبايل وصندوق كبير على الكمبيوتر
+	$ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-bk" style="display:none">→ رجوع للمنتجات</button><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة المحدد</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
+	$ov.find('.jm-pv-bd').append($w);
+	function close() { $('body').removeClass('jm-pv-open'); $ov.remove(); $(document).off('keydown.jmpv'); }
+	$ov.on('click', function (e) { if (e.target === this) close(); });
+	$ov.find('.jm-pv-x, .jm-pv-cl').on('click', close);
+	$ov.find('.jm-pv-bk').on('click', function () { cur = null; picks = {}; renderVars(); renderList(); });
+	$(document).on('keydown.jmpv', function (e) { if (e.key === 'Escape') close(); });
+	$ov.find('.jm-pv-add').on('click', function () {
+		if (!cur) { try { Toast_fire(['w', 'اختر منتجًا أولًا']); } catch (e) {} return; }
+		var vs = jmVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
+		vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
+		if (!sel.length) { try { Toast_fire(['w', 'حدد باركودًا واحدًا على الأقل']); } catch (e) {} return; }
+		var n = jmAddRows(cur.PRO_NAME, sel); added += n;
+		// الرجوع لاختيار منتج تاني (النافذة تفضل مفتوحة)
+		cur = null; picks = {}; renderVars(); renderList();
+		$ov.find('.jm-pv-bd').scrollTop(0);
+		$ov.find('.jm-pv-cl').text('تم (' + added + ' مضاف)').addClass('jm-pv-done');
+		try { Toast_fire(['s', 'تمت إضافة ' + n + ' صنف — اختر منتجًا آخر أو اضغط تم']); } catch (e) {}
+	});
+	$('body').addClass('jm-pv-open').append($ov);
+	$list.append($('<li class="jm-ps-empty"></li>').text('جاري تحميل المنتجات...'));
+	(demoList ? function (cb) { cb(demoList); } : jmLoadProducts)(function (arr) {
+		all = arr; var seen = {};
+		arr.forEach(function (p) { if (p.CAT_NAME && !seen[p.CAT_NAME]) { seen[p.CAT_NAME] = 1; $cat.append($('<option></option>').val(p.CAT_NAME).text(p.CAT_NAME)); } });
+		renderList();
+	});
+}
+$(document).on('click', '#jmPickBtn', function (e) { e.preventDefault(); jmOpenProductSheet(); });
+

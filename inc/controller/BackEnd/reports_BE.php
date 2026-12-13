@@ -17,6 +17,7 @@ DELIVERY Debit  داخل (عليه)
 
 */
 include_once(__dir__.'/../../configDateTimeFN.php');
+include_once(__dir__.'/../../Classes/Accounting/SystemFlags.php');
 class reports_BE {
 
 	private $conn;
@@ -347,6 +348,75 @@ class reports_BE {
 		
 	}
 
+	/**
+	 * كشف حساب طرف (عميل/مورد/مندوب/مسوق) من الأستاذ العام بنفس شكل الكشف القديم.
+	 * الرصيد الجاري = دائن − مدين كما في الكشف القديم (له موجب / عليه سالب).
+	 */
+	private function accountStatementFromGl($partnerType, $partnerId, $start, $end){
+		if (!in_array($partnerType, array('CLIENT','SUPPLIER','DELIVERY','MARKETER'), true)) {
+			return array("draw" => intval($_POST['draw']), "iTotalRecords" => 0, "iTotalDisplayRecords" => 0, "data" => array());
+		}
+		$q = $this->conn->prepare("SELECT COALESCE(SUM(d.credit - d.debit),0) FROM journal_entry_details d
+			JOIN journal_entries e ON e.id = d.journal_entry_id AND e.status = 'POSTED'
+			WHERE d.partner_type = ? AND d.partner_id = ? AND e.entry_date < ?");
+		$q->execute(array($partnerType, $partnerId, $start));
+		$opening = round((float)$q->fetchColumn(), 2);
+
+		$q = $this->conn->prepare("SELECT d.id, d.debit, d.credit, e.entry_date, e.reference_type, e.reference_id, e.description,
+				o.SUB_ORDER_ID,
+				(SELECT SUM(QTY) FROM order_product WHERE ORDER_ID = o.ORDER_ID) AS o_qty,
+				(SELECT SUM(DELIVERED_QTY) FROM order_product WHERE ORDER_ID = o.ORDER_ID) AS o_dqty,
+				(SELECT SUM(RETURNED_QTY) FROM order_product WHERE ORDER_ID = o.ORDER_ID) AS o_rqty,
+				(SELECT SUM(QTY) FROM purchases_products WHERE ORDER_ID = e.reference_id) AS p_qty,
+				(SELECT SUM(QTY_SUPPLIED) FROM purchases_products WHERE ORDER_ID = e.reference_id) AS p_qsup,
+				(SELECT SUM(QTY_SUPPLIED) FROM purchases_return_products WHERE ORDER_ID = e.reference_id) AS pr_qsup,
+				(SELECT SUM(QTY_RETURN) FROM purchases_return_products WHERE ORDER_ID = e.reference_id) AS pr_qret
+			FROM journal_entry_details d
+			JOIN journal_entries e ON e.id = d.journal_entry_id AND e.status = 'POSTED'
+			LEFT JOIN orders o ON o.ORDER_ID = e.reference_id
+				AND e.reference_type IN ('COURIER_DELIVERY','COURIER_COLLECTION','COURIER_SALES_RETURN','DIRECT_SALE','SALES_RETURN')
+			WHERE d.partner_type = ? AND d.partner_id = ? AND e.entry_date BETWEEN ? AND ?
+			ORDER BY e.entry_date, e.id, d.line_no");
+		$q->execute(array($partnerType, $partnerId, $start, $end));
+
+		$orderRefs = array('COURIER_DELIVERY','COURIER_COLLECTION','COURIER_SALES_RETURN','DIRECT_SALE','SALES_RETURN');
+		$rows = array();
+		$rows[] = array('note' => 'رصيد سابق', 'id' => null, 'ORDER_ID' => null, 'QTY_ORDER' => null, 'QTY_SUPPLIED' => null,
+			'QTY_RETURN' => null, 'transaction_date' => null, 'TRANSACTION_TYPE' => null, 'BALANCE' => null,
+			'debit' => null, 'credit' => null, 'running_balance' => number_format($opening, 2, '.', ''));
+		$run = $opening;
+		foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+			$dr = (float)$r['debit']; $cr = (float)$r['credit'];
+			$run = round($run + $cr - $dr, 2);
+			$rt = $r['reference_type'];
+			$orderId = null; $qo = ''; $qs = ''; $qr = '';
+			if (in_array($rt, $orderRefs, true)) {
+				$orderId = $r['SUB_ORDER_ID']; $qo = $r['o_qty']; $qs = $r['o_dqty'];
+				if (in_array($rt, array('COURIER_SALES_RETURN','SALES_RETURN'), true)) { $qr = $r['o_rqty']; }
+			} elseif ($rt === 'PURCHASE_RECEIPT') {
+				$orderId = $r['reference_id']; $qo = $r['p_qty']; $qs = $r['p_qsup'];
+			} elseif ($rt === 'PURCHASE_RETURN') {
+				$orderId = $r['reference_id']; $qs = $r['pr_qsup']; $qr = $r['pr_qret'];
+			}
+			$amount = $dr > 0 ? $dr : $cr;
+			$rows[] = array('note' => $r['description'], 'id' => $r['id'], 'ORDER_ID' => $orderId, 'QTY_ORDER' => $qo,
+				'QTY_SUPPLIED' => $qs, 'QTY_RETURN' => $qr, 'transaction_date' => substr($r['entry_date'], 0, 10),
+				'TRANSACTION_TYPE' => $dr > 0 ? 'DEBIT' : 'CREDIT', 'BALANCE' => $amount,
+				'debit' => $dr > 0 ? $dr : null, 'credit' => $cr > 0 ? $cr : null, 'running_balance' => number_format($run, 2, '.', ''));
+		}
+		// صف الرصيد الحالي في الكشف القديم تراكمي حتى نهاية الفترة (وليس عن الفترة فقط)
+		$q = $this->conn->prepare("SELECT COALESCE(SUM(d.debit),0), COALESCE(SUM(d.credit),0) FROM journal_entry_details d
+			JOIN journal_entries e ON e.id = d.journal_entry_id AND e.status = 'POSTED'
+			WHERE d.partner_type = ? AND d.partner_id = ? AND e.entry_date <= ?");
+		$q->execute(array($partnerType, $partnerId, $end));
+		list($sumDebit, $sumCredit) = array_map('floatval', $q->fetch(PDO::FETCH_NUM));
+		$rows[] = array('note' => 'رصيد حالي', 'id' => null, 'ORDER_ID' => null, 'QTY_ORDER' => null, 'QTY_SUPPLIED' => null,
+			'QTY_RETURN' => null, 'transaction_date' => null, 'TRANSACTION_TYPE' => null, 'BALANCE' => null,
+			'debit' => number_format($sumDebit, 2, '.', ''), 'credit' => number_format($sumCredit, 2, '.', ''),
+			'running_balance' => number_format($run, 2, '.', ''));
+		return array("draw" => intval($_POST['draw']), "iTotalRecords" => count($rows), "iTotalDisplayRecords" => count($rows), "data" => $rows);
+	}
+
 	public function AccountStatement(){
 		// استقبال المعلمات من DataTables
 		$start  = $_POST['start'].' 00:00:00';
@@ -359,6 +429,11 @@ class reports_BE {
 		$dates = explode(' - ', $dateRange);
 		$start = isset($dates[0]) ? trim($dates[0]) : null;
 		$end = isset($dates[1]) ? trim($dates[1].' 23:59:59') : null;
+
+		// بعد تحويل مصدر الأرصدة إلى الأستاذ العام: نفس الكشف ونفس الأعمدة لكن من قيود اليومية المعتمدة
+		if (SystemFlags::get($this->conn, 'BALANCE_SOURCE', 'legacy') === 'gl') {
+			return $this->accountStatementFromGl($partnerType, (int)$partnerId, $start, $end);
+		}
 
 		$where = "";
 		$limit = "";
@@ -1691,6 +1766,82 @@ class reports_BE {
 
 	}
 	
+	/**
+	 * أوامر "قيد الشحن" التي ما زالت على عهدة المندوب/شركة الشحن (CUST_STAT = WAITING) بنفس أعمدة تقرير الشحن.
+	 * did = 0 يعني كل المناديب والشركات، all_period = 1 يتجاهل التاريخ (كل فترة التعامل).
+	 */
+	public function getShippingCustodyReport(string $kind = 'waiting'){
+		$deliveryId = (int)($_POST['did'] ?? 0);
+		$allPeriod  = !empty($_POST['all_period']) && $_POST['all_period'] !== '0' && $_POST['all_period'] !== 'false';
+		$dates = explode(' - ', (string)($_POST['daterange'] ?? ''));
+		$start = trim($dates[0] ?? ''); $end = trim($dates[1] ?? '');
+		$search = trim((string)($_POST['search']['value'] ?? ''));
+
+		// waiting: قيد الشحن على العهدة | warehouse: لم تُسوَّ مخزنيًا (مرتجع لم يُستلم) | financial: لم تُسوَّ ماليًا (لم يتم الاستلام المالي)
+		$having = '';
+		if ($kind === 'warehouse') {
+			$where = ["(co.RETURNS IS NULL OR co.RETURNS = 0)", "((co.CUST_STAT = 'DELIVERED' AND co.ORDER_STATUSE IN (4,5)) OR co.CUST_STAT = 'FREEZE')"];
+			$having = ' HAVING ReturnQty > 0';
+		} elseif ($kind === 'financial') {
+			$where = ["co.CUST_STAT = 'DELIVERED'", "co.ORDER_STATUSE IN (3,4,5)", "o.ORDER_SUCCESS = 0"];   // 3 تسليم كامل، 4 جزئي، 5 مرفوض
+		} else {
+			$where = ["co.CUST_STAT = 'WAITING'"];
+		}
+		$bind = [];
+		if ($deliveryId > 0) { $where[] = "co.USER_ID = :did"; $bind[':did'] = [$deliveryId, PDO::PARAM_INT]; }
+		if (!$allPeriod && $start !== '' && $end !== '') {
+			$where[] = "DATE(o.SHIPPING_DATE) BETWEEN :start AND :end";
+			$bind[':start'] = [$start, PDO::PARAM_STR]; $bind[':end'] = [$end, PDO::PARAM_STR];
+		}
+		if ($search !== '') {
+			$where[] = "(o.SUB_ORDER_ID LIKE :search OR o.TELEPHONE LIKE :search)";
+			$bind[':search'] = ['%'.$search.'%', PDO::PARAM_STR];
+		}
+		$sql = "SELECT
+				cl.CLIENT_NAME AS CustName,
+				(SELECT COM_NAME FROM companies LIMIT 1) AS company,
+				SUM((op.PRICE - op.DISCOUNT) * op.QTY) + o.SHIPPING_VAL AS coust,
+				o.SUB_ORDER_ID AS Parcode,
+				o.TELEPHONE AS Phone,
+				gv.GOV_NAME AS City,
+				ci.CI_NAME AS Region,
+				a.ADDRESS AS address,
+				o.DATE_CREATED AS createdDate,
+				o.COMMENT AS notes,
+				o.EXCHANGE AS Replacing,
+				GROUP_CONCAT(CONCAT('المنتج : ', pov.PRO_NAME, ' | ', IFNULL(pov.OPT_JSON, ''), ' | الكميه : ', FORMAT(op.QTY, 2)) SEPARATOR ' x|x ') AS OrderContent,
+				SUM(op.QTY) AS QTY,
+				SUM((op.PRICE - op.DISCOUNT) * op.QTY) AS PRICE,
+				o.SHIPPING_VAL,
+				CONCAT(u.FORENAME, ' ', u.LASTNAME) AS Courier,
+				DATE(o.SHIPPING_DATE) AS ShipDate,
+				CASE WHEN co.CUST_STAT = 'FREEZE' THEN 'مجمّد' WHEN co.CUST_STAT = 'WAITING' THEN 'قيد الشحن' WHEN co.ORDER_STATUSE = 5 THEN 'مرفوض' WHEN co.ORDER_STATUSE = 4 THEN 'تسليم جزئي' ELSE 'تم التسليم' END AS Status,
+				(SELECT IFNULL(SUM(cp.QTY - cp.DELIVERED_QTY), 0) FROM custody_product cp WHERE cp.ORDER_ID = o.ORDER_ID AND cp.USER_ID = co.USER_ID) AS ReturnQty
+			FROM custody_orders co
+			JOIN orders o ON o.ORDER_ID = co.ORDER_ID
+			LEFT JOIN users u ON u.USER_ID = co.USER_ID
+			LEFT JOIN order_product op ON op.ORDER_ID = o.ORDER_ID
+			LEFT JOIN addresses a ON a.ADDRESS_ID = o.ADDRESS_ID
+			LEFT JOIN city ci ON ci.CI_ID = a.CITY_ID
+			LEFT JOIN gov gv ON gv.GOV_ID = ci.GOV_ID
+			LEFT JOIN client cl ON cl.CLIENT_ID = a.CLIENT_ID
+			LEFT JOIN product_options_view pov ON pov.PRO_CODE = op.PRO_CODE
+			WHERE ".implode(' AND ', $where)."
+			GROUP BY o.ORDER_ID, co.USER_ID, cl.CLIENT_NAME, o.TELEPHONE, gv.GOV_NAME, ci.CI_NAME, a.ADDRESS, o.DATE_CREATED, o.COMMENT, o.EXCHANGE, u.FORENAME, u.LASTNAME, co.CUST_STAT, co.ORDER_STATUSE
+			".$having."
+			ORDER BY o.SHIPPING_DATE, o.ORDER_ID";
+		$stmt = $this->conn->prepare($sql);
+		foreach ($bind as $k => [$v, $t]) { $stmt->bindValue($k, $v, $t); }
+		$stmt->execute();
+		$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		return [
+			'draw' => intval($_POST['draw'] ?? 0),
+			'iTotalRecords' => count($rows),
+			'iTotalDisplayRecords' => count($rows),
+			'data' => $rows,
+		];
+	}
+
 	public function inventoryProDailyReport($storeId, $dateFrom, $dateTo){
 	    $sql = "SELECT  im.IM_ID,
 			  im.CREATED_DATE,
@@ -1713,6 +1864,8 @@ class reports_BE {
 			   WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 10 THEN 'وارد مرتجع بعد البيع'
 			   WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 11 THEN 'وارد مرتجع بيع مباشر'
 			   WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
+			   WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
+			   WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
 			   WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
 			   WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'
 			   WHEN im.IM_MOVE_TYPE IN('RECEIVING','PARTIALRECEIPT') THEN 'وارد من مورد'
@@ -1769,6 +1922,8 @@ class reports_BE {
 			       WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 10 THEN 'وارد مرتجع بعد البيع' 
 			       WHEN im.IM_MOVE_TYPE = 'RETURN_SALES' AND O.EXISTS_ID = 11 THEN 'وارد مرتجع بيع مباشر' 
 			       WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى' 
+			       WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
+			       WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
 			       WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه' 
 			       WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية' 
 			       WHEN im.IM_MOVE_TYPE IN('RECEIVING','PARTIALRECEIPT') THEN 'وارد من مورد' 
@@ -1796,7 +1951,8 @@ class reports_BE {
         im.IM_MOVE_TYPE,
         ipm.IPM_QTY,
         ipm.IPM_TYPE_MOV,
-        IF(o.ORDER_ID IS NOT NULL, 1, 0) AS DIRECT_SELSE
+        IF(o.ORDER_ID IS NOT NULL, 1, 0) AS DIRECT_SELSE,
+        IF(im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND COALESCE(im.REFERENCE,'') LIKE 'SCRAP:%'), 1, 0) AS IS_SCRAP
     FROM inventory_product_movement ipm
     INNER JOIN inventory_movement im
         ON im.IM_ID = ipm.IM_ID
@@ -1820,7 +1976,9 @@ daily AS (
         SUM(CASE WHEN IM_MOVE_TYPE = 'REFUNDPURCHISES' THEN IPM_QTY ELSE 0 END) AS supplier_return,
         SUM(CASE WHEN IM_MOVE_TYPE = 'SHIPPING' THEN IPM_QTY ELSE 0 END) AS shipping_to_courier,
         SUM(CASE WHEN IM_MOVE_TYPE = 'SALES' THEN IPM_QTY ELSE 0 END) AS direct_sales,
-        SUM(CASE WHEN IM_MOVE_TYPE = 'SETTLEMENT' AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS settlement_out,
+        SUM(CASE WHEN IM_MOVE_TYPE = 'SETTLEMENT' AND IPM_TYPE_MOV='OUT' AND IS_SCRAP = 0 THEN IPM_QTY ELSE 0 END) AS settlement_out,
+        SUM(CASE WHEN IS_SCRAP = 1 AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS scrap_out,
+        SUM(CASE WHEN IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS reopen_out,
 		SUM(CASE WHEN IM_MOVE_TYPE = 'TRANSFER' AND IPM_TYPE_MOV='OUT' THEN IPM_QTY ELSE 0 END) AS transfer_out
     FROM base
     GROUP BY report_date
@@ -1860,6 +2018,8 @@ calc AS (
             shipping_to_courier -
             direct_sales -
             settlement_out -
+            scrap_out -
+            reopen_out -
 			transfer_out
         ) AS classified_net_movement,
         total_net_movement - (
@@ -1875,6 +2035,8 @@ calc AS (
             shipping_to_courier -
             direct_sales -
             settlement_out -
+            scrap_out -
+            reopen_out -
 			transfer_out
         ) AS unclassified_movement
     FROM daily d
@@ -1900,6 +2062,8 @@ SELECT
     shipping_to_courier,
     direct_sales,
     settlement_out,
+    scrap_out,
+    reopen_out,
 	transfer_out,
     unclassified_movement,
     op.opening_balance +
@@ -1955,6 +2119,8 @@ ORDER BY report_date
     
               WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
               
+              WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
+              WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'
 
@@ -2001,6 +2167,8 @@ ORDER BY report_date
     
               WHEN im.IM_MOVE_TYPE = 'TRANSFER' THEN 'تحويل مخزنى داخلى'
               
+              WHEN im.IM_MOVE_TYPE = 'REOPEN_RETURN_SHIPP' THEN 'صرف تصحيح مرتجع مندوب'
+              WHEN im.IM_MOVE_TYPE = 'SCRAP' OR (im.IM_MOVE_TYPE = 'SETTLEMENT' AND im.REFERENCE LIKE 'SCRAP:%') THEN 'صرف هالك'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'IN' THEN 'وارد تسوية مخزنيه'
               WHEN im.IM_MOVE_TYPE = 'SETTLEMENT' AND ipm.IPM_TYPE_MOV = 'OUT' THEN 'منصرف تسوية مخزنية'
 
