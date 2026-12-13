@@ -179,13 +179,13 @@
 				var rows = jQuery('#tbl tbody tr').length > 0;
 				if (pend || !rows || (window.AppBusy && AppBusy.count() > 0)) { calmSince = 0; return; }
 				if (!calmSince) { calmSince = Date.now(); return; }
-				if (Date.now() - calmSince > 1500) {
+				if (Date.now() - calmSince > 500) {
 					calmSince = 0;
 					jQuery('.table-overlay1').stop(true, true).hide();
 					['tbl', 'dtp', 'gen', 'page'].forEach(function (x) { api.hide(x); });
 				}
 			} catch (e) { /* لا شيء */ }
-		}, 500);
+		}, 200);
 		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
