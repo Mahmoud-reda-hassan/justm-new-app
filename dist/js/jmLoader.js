@@ -201,6 +201,8 @@
 		}
 		try { var nst = document.createElement('style'); nst.textContent = 'div.dt-processing,div.dataTables_processing{display:none!important}'; document.head.appendChild(nst); } catch (e) {} /* لودر الجدول ملغي: إخفاء مؤشر المعالجة الأصلي */
 		var drawIv = setInterval(function () { if (window.jQuery) { clearInterval(drawIv); jQuery(document).on('draw.dt', '#tbl', afterDraw); } }, 200);
+		/* تشخيص بالعين: أضف ?jmdbg=1 للرابط فيظهر تحت نص اللودر أسماء المفاتيح المسببة له */
+		if (/[?&]jmdbg=1/.test(location.search)) setInterval(function () { if (cap && shown) { cap.textContent = Object.keys(keys).join(' , '); } }, 300);
 		var genOn = false;
 		var was = false, patched = false, tm = null, swl = false, tbl = false, pgl = false, dtp = false;
 		function patchBusy() {
