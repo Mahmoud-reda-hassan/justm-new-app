@@ -2,13 +2,14 @@
 function jmSupplierSelect($el, onReady) {
 	var ph = 'اختر المورد';
 	function init(list, remote) {
-		var cfg = { placeholder: ph, allowClear: true, language: 'ar', width: '100%', dir: 'rtl', minimumResultsForSearch: 0, dropdownCssClass: 'jm-s2-dd', containerCssClass: 'jm-s2-ct' };
+		var cfg = { placeholder: ph, allowClear: true, language: 'ar', width: '100%', dir: 'rtl', minimumResultsForSearch: 0 };
 		if (remote) {
 			cfg.ajax = { url: urlApi + '?CONTROL=supplierslist', method: 'GET', dataType: 'json', delay: 150, cache: true,
 				data: function (p) { return { query: p.term }; },
 				processResults: function (d) { return { results: d.map(function (x) { return { id: x.id, text: x.name }; }) }; } };
 		} else { cfg.data = list; }
 		$el.empty().append('<option></option>').prop('disabled', false).select2(cfg);
+		try { var s2 = $el.data('select2'); if (s2) { s2.$container.addClass('jm-s2-ct'); s2.$dropdown.addClass('jm-s2-dd'); } } catch (e) {} /* بدل dropdownCssClass/containerCssClass (غير متوفرة في نسخة select2 4.0 المرفقة) */
 		if (onReady && !init.done) { init.done = 1; onReady(); }
 	}
 	// عرض فوري من نسخة محفوظة بالمتصفح، وتحديثها بالخلفية (بدون انتظار السيرفر)
