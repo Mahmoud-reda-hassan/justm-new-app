@@ -28,7 +28,9 @@
 		return true;
 	}
 
-	function rowsCount() { try { return $('#dtbl').DataTable().rows().count(); } catch (e) { return 0; } }
+	function isDT() { return !!($.fn.dataTable && $.fn.dataTable.isDataTable && $.fn.dataTable.isDataTable('#dtbl')); }
+	/* لا نستدعي DataTable() على جدول لم يُهيَّأ بعد: ذلك يهيّئه بإعدادات افتراضية فيفشل التهيئة الأصلية (Cannot reinitialise) */
+	function rowsCount() { try { return isDT() ? $('#dtbl').DataTable().rows().count() : 0; } catch (e) { return 0; } }
 	var last = 0;
 	function onDraw() {
 		var n = rowsCount();
@@ -63,6 +65,7 @@
 	});
 
 	var t = setInterval(function () {
+		if (!isDT()) { return; }
 		if (init()) {
 			try { $('#dtbl').on('draw.dt', onDraw); } catch (e) {}
 			onDraw();
