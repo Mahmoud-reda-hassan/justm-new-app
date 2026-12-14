@@ -17,6 +17,30 @@ function jmpVariantsOf(sel) {
 }
 //=================== نافذة اختيار المنتج (نفس نافذة أمر البيع: فئات + بحث + قايمة منتجات بصورها، ثم اختيار أكثر من باركود) ===================
 var JMP_NOIMG = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e7f1ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8d4fb%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233d9bff%22/%3E%3Cstop offset=%221%22 stop-color=%22%230056b3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22400%22 height=%22300%22 fill=%22url%28%23g%29%22/%3E%3Ccircle cx=%22330%22 cy=%2250%22 r=%2270%22 fill=%22%23fff%22 opacity=%22.35%22/%3E%3Ccircle cx=%2260%22 cy=%22270%22 r=%2290%22 fill=%22%23fff%22 opacity=%22.3%22/%3E%3Cellipse cx=%22200%22 cy=%22232%22 rx=%2295%22 ry=%2212%22 fill=%22%230056b3%22 opacity=%22.15%22/%3E%3Cpath d=%22M110 120 200 78 290 120 290 205 200 245 110 205Z%22 fill=%22url%28%23b%29%22/%3E%3Cpath d=%22M110 120 200 162 290 120 200 78Z%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M200 162 200 245 110 205 110 120Z%22 fill=%22%231f78e0%22 opacity=%22.55%22/%3E%3Cpath d=%22M200 162 200 245 290 205 290 120Z%22 fill=%22%230056b3%22 opacity=%22.35%22/%3E%3Cpath d=%22M155 99 245 141%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 opacity=%22.8%22/%3E%3C/svg%3E";
+var jmpCol = (typeof Intl !== 'undefined') ? new Intl.Collator('ar', { numeric: true, sensitivity: 'base' }) : { compare: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; } };
+/* صفات الباركود: { 'اللون': 'أحمر', 'المقاس': 'L' } من OPTION_TEXT (اسم : قيمة) أو من نص OPTIONS */
+function jmpAttrsOf(v) {
+	if (v.__a) return v.__a;
+	var items = [], src = v.OPTION_TEXT, a = {};
+	if (src && typeof src === 'object') { items = Object.keys(src).map(function (k) { return String(src[k]); }); }
+	else if (typeof v.OPTIONS === 'string' && v.OPTIONS) { items = v.OPTIONS.split(/\s*\|\s*/); }
+	items.forEach(function (t) { var i = t.indexOf(':'); if (i > 0) { a[t.slice(0, i).trim()] = t.slice(i + 1).trim(); } });
+	v.__a = a; return a;
+}
+/* ترتيب الباركودات حسب الصفات: أسماء الصفات أبجديًا ثم قيمها (الأرقام بترتيب رقمي) */
+function jmpSortVariants(vs) {
+	var names = {}; vs.forEach(function (v) { Object.keys(jmpAttrsOf(v)).forEach(function (n) { names[n] = 1; }); });
+	var nl = Object.keys(names).sort(jmpCol.compare);
+	return vs.slice().sort(function (x, y) {
+		var ax = jmpAttrsOf(x), ay = jmpAttrsOf(y);
+		for (var i = 0; i < nl.length; i++) { var c = jmpCol.compare(ax[nl[i]] || '', ay[nl[i]] || ''); if (c) return c; }
+		return jmpCol.compare(String(x.PRO_CODE), String(y.PRO_CODE));
+	});
+}
+function jmpAttrLabel(v) {
+	var a = jmpAttrsOf(v), n = Object.keys(a).sort(jmpCol.compare);
+	return n.length ? n.map(function (k) { return k + ' : ' + a[k]; }).join(' | ') : (v.OPTIONS || '');
+}
 var jmpProdCache = null, jmpProdCacheReq = null;
 function jmpLoadProducts(cb) {
 	if (jmpProdCache) return cb(jmpProdCache);
@@ -34,7 +58,7 @@ function jmPickerOpen(opts) {
 	opts = opts || {}; var demoList = opts.demo || null;
 	var all = [], cur = null, picks = {}, cat = '', added = 0, $ov = null;
 	// opts.allow: {PRO_CODE: ...} تحصر الباركودات المتاحة (مثل مرتجع المورد)، opts.varNote(v) نص صغير يظهر بدل السعر
-	function vsOf(p) { var v = jmpVariantsOf({ product: { CODES: p.CODES } }); return opts.allow ? v.filter(function (x) { return opts.allow[x.PRO_CODE]; }) : v; }
+	function vsOf(p) { var v = jmpVariantsOf({ product: { CODES: p.CODES } }); v = opts.allow ? v.filter(function (x) { return opts.allow[x.PRO_CODE]; }) : v; return jmpSortVariants(v); }
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
@@ -47,14 +71,37 @@ function jmPickerOpen(opts) {
 		$vars.empty(); if (!cur) return;
 		var vs = vsOf(cur);
 		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
-		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
-		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
+		// قوائم منسدلة لكل صفة (اللون، المقاس…) تفلتر الباركودات
+		var attrVals = {}; vs.forEach(function (v) { var at = jmpAttrsOf(v); Object.keys(at).forEach(function (n) { (attrVals[n] = attrVals[n] || {})[at[n]] = 1; }); });
+		var attrNames = Object.keys(attrVals).sort(jmpCol.compare), fsel = {};
+		function visibleIdx() { var out = []; vs.forEach(function (v, i) { var at = jmpAttrsOf(v), ok = true; attrNames.forEach(function (n) { if (fsel[n] && at[n] !== fsel[n]) ok = false; }); if (ok) out.push(i); }); return out; }
+		var $all = $('<label class="jm-vp-all"><input type="checkbox"> <span class="jm-vp-alln"></span></label>');
+		function applyFilter() {
+			var vis = visibleIdx(), set = {}; vis.forEach(function (i) { set[i] = 1; });
+			$vars.find('.jm-vp-row').each(function () { $(this).toggle(!!set[$(this).find('.jm-vp-cb').attr('data-i')]); });
+			$all.find('.jm-vp-alln').text('تحديد الكل (' + vis.length + ')');
+			$all.find('input').prop('checked', vis.length > 0 && vis.every(function (i) { return picks[i]; }));
+			$vars.find('.jm-vp-none').toggle(!vis.length);
+		}
+		if (attrNames.length && vs.length > 1) {
+			var $flt = $('<div class="jm-vf-bar"></div>');
+			attrNames.forEach(function (n) {
+				var $s = $('<select class="jm-vf"></select>').append($('<option value="">' + jmpEsc(n) + ' : الكل</option>'));
+				Object.keys(attrVals[n]).sort(jmpCol.compare).forEach(function (val) { $s.append($('<option></option>').val(val).text(val)); });
+				$s.on('change', function () { fsel[n] = this.value; applyFilter(); });
+				$flt.append($('<label class="jm-vf-w"><span>' + jmpEsc(n) + '</span></label>').append($s.find('option:first').text('الكل').end()));
+			});
+			$vars.append($flt);
+		}
+		$all.find('input').on('change', function () { var c = this.checked; visibleIdx().forEach(function (i) { picks[i] = c; $vars.find('.jm-vp-cb[data-i="' + i + '"]').prop('checked', c); }); });
 		$vars.append($all);
 		vs.forEach(function (v, i) {
-			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmpEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmpEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + (opts.varNote ? jmpEsc(opts.varNote(v)) : jmpEsc(v.PURCHASE_PRICE || 0)) + '</span></label>');
-			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; });
+			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmpEsc(jmpAttrLabel(v) || 'بدون صفات') + '</b><small>' + jmpEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + (opts.varNote ? jmpEsc(opts.varNote(v)) : jmpEsc(v.PURCHASE_PRICE || 0)) + '</span></label>');
+			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; applyFilter(); });
 			$vars.append($r);
 		});
+		$vars.append($('<div class="jm-ps-empty jm-vp-none" style="display:none"></div>').text('لا توجد باركودات بهذه الصفات'));
+		applyFilter();
 	}
 	function renderList() {
 		$list.empty();
