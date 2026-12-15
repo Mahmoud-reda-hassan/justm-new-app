@@ -105,3 +105,40 @@
   .jmu-fab{display:flex;position:fixed;bottom:14px;left:16px;right:16px;z-index:50}
   .jmu-fab .jmu-add{flex:1;justify-content:center;height:50px;box-shadow:0 10px 24px rgba(34,197,94,.45)}
 }
+
+/* ==========================================================================
+   فورم إضافة/تعديل مستخدم (#addNewUser) — شكل فقط، نفس الحقول والـIDs
+   ========================================================================== */
+#addNewUser.jmu-form{text-align:right;--p:#4f46e5;--v:#7c3aed;--grad:linear-gradient(135deg,#4f46e5,#7c3aed);--line:#e2e8f0;--muted:#64748b;--ink:#0f172a;color:var(--ink)}
+#addNewUser.jmu-form *{box-sizing:border-box}
+.jmu-fbar{background:var(--grad);color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 8px 22px rgba(79,70,229,.28);margin-bottom:14px}
+.jmu-fbar h2{margin:0;font-size:18px;font-weight:700;color:#fff}
+#addNewUser.jmu-form > .card{background:transparent;border:0;box-shadow:none;margin:0}
+#addNewUser.jmu-form > .card > .card-body{padding:0}
+#addNewUser.jmu-form .row > [class*="col-sm-6"]{display:flex;flex-direction:column;gap:14px}
+#addNewUser .jmu-sec{background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 12px rgba(15,23,42,.06);margin:0 0 14px !important;position:relative}
+#addNewUser .jmu-sec-t{font-size:15px;font-weight:700;margin:0 0 14px;padding-right:12px;position:relative;color:var(--ink)}
+#addNewUser .jmu-sec-t:before{content:"";position:absolute;right:0;top:3px;bottom:3px;width:4px;border-radius:4px;background:var(--grad)}
+#addNewUser .jmu-sec #shipping_setting,#addNewUser .jmu-sec #affiliate_setting{margin:0}
+#addNewUser.jmu-form label{font-size:13px;font-weight:700;color:#334155;margin-bottom:6px}
+#addNewUser.jmu-form .form-control{height:46px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc;font-size:14px;box-shadow:none}
+#addNewUser.jmu-form .form-control:focus{border-color:var(--p);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+#addNewUser.jmu-form .form-control.is-invalid{border-color:#ef4444;background:#fef2f2}
+#addNewUser.jmu-form .form-control.is-valid{border-color:#22c55e}
+#addNewUser.jmu-form textarea.form-control{height:auto}
+#addNewUser.jmu-form .input-group-text{background:#eef2ff;color:var(--p);border:1.5px solid var(--line);border-radius:12px}
+#addNewUser.jmu-form .btnPass{border-radius:12px !important;font-weight:700;margin-right:6px;white-space:nowrap}
+/* مفاتيح الصلاحيات: صف كامل قابل للّمس */
+#addNewUser .custom-control.custom-switch{background:#f8fafc;border-radius:12px;padding:10px 14px 10px 14px;padding-right:3.4rem;margin-bottom:8px;min-height:46px;display:flex;align-items:center}
+#addNewUser .custom-control-label{font-weight:700;font-size:14px;cursor:pointer;margin:0;color:#334155 !important}
+#addNewUser .custom-control-label::before{right:-2.6rem;left:auto;top:.15rem;width:2.2rem;height:1.3rem;border-radius:99px}
+#addNewUser .custom-control-label::after{right:calc(-2.6rem + 2px);left:auto;top:calc(.15rem + 2px)}
+#addNewUser .custom-switch .custom-control-input:checked ~ .custom-control-label::after{transform:translateX(-.9rem)}
+#addNewUser .custom-control-input:checked ~ .custom-control-label::before{background:var(--p);border-color:var(--p)}
+#addNewUser .custom-control-input:disabled ~ .custom-control-label{opacity:.5}
+#addNewUser .form-check{margin-left:14px}
+#addNewUser .form-check-label{font-weight:700;color:#334155 !important}
+@media (max-width:767px){
+  #addNewUser.jmu-form .row > [class*="col-sm-6"]{padding-left:0;padding-right:0}
+  #addNewUser .jmu-sec{border-radius:16px;padding:14px}
+}

@@ -72,14 +72,14 @@
 <div class="jmu-fab"><button type="button" class="jmu-add jmu-addbtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>مستخدم جديد</button></div>
 </div>
 <!-- add New user -->
-<div id="addNewUser" style="display:none;">
+<div id="addNewUser" class="jmu-form" style="display:none;">
+	<div class="jmu-fbar"><h2 id="jmuFormTitle">بيانات المستخدم</h2></div>
 	<div class="card">
 		<div class="card-body">
 			<div class="">
 			   <div class="row">
                     <div class="col-sm-6">
-						<div class=" border rounded p-3 mt-4 mb-3"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">البيانات الشخصية</b>
+						<div class="jmu-sec"><h4 class="jmu-sec-t">البيانات الشخصية</h4>
 						    <div class="row">
 						        <div class="col-6 form-group">
 							        <label for="FORENAME">الاسم الاول</label>
@@ -105,8 +105,7 @@
 					    </div>
                     </div>
 					<div class="col-sm-6">
-					    <div class=" border rounded p-3 mt-4 mb-3"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">بيانات تسجيل الدخول</b>
+					    <div class="jmu-sec"><h4 class="jmu-sec-t">بيانات تسجيل الدخول</h4>
                             <div class="form-group">
                                 <label for="exampleInputEmail1">البريدالالكترونى</label>
                                <div class="input-group">
@@ -134,8 +133,7 @@
                                 <label class="custom-control-label text-primary" for="SUSPENDED">الحساب نشط</label>
                             </div>
                         </div>
-						<div class=" border rounded p-3 mt-4 mb-3"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">صلاحيات تسجيل الدخول</b>
+						<div class="jmu-sec"><h4 class="jmu-sec-t">صلاحيات تسجيل الدخول</h4>
                             <div class="custom-control custom-switch">
                                 <input type="checkbox" class="custom-control-input sw req" id="switch1" name="ADMIN_TYPE">
                                 <label class="custom-control-label text-primary " for="switch1">الدخول الى لوحة تحكم الادارة</label>
@@ -161,8 +159,7 @@
                                 <label class="custom-control-label text-primary " for="switch6">الدخول كـ عميل تجزئة</label>
                             </div>
                         </div>
-                        <div id="admin_setting" class="border rounded p-3 mt-4 mb-3" style="display:none;"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">قم بإعداد الحساب الادارى</b>
+                        <div id="admin_setting" class="jmu-sec" style="display:none;"><h4 class="jmu-sec-t">قم بإعداد الحساب الادارى</h4>
                             <div class="form-group">
                                 <label>الوظيفة</label>
                                 <select id="USER_GRUOP_ID" class="form-control cli req" name="USER_GRUOP_ID" required >
@@ -170,8 +167,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div id="shipping_setting" class="border rounded p-3 mt-4 mb-3" style="display:none;"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">قم بإعداد حساب موظف الشحن</b>
+                        <div id="shipping_setting" class="jmu-sec" style="display:none;"><h4 class="jmu-sec-t">قم بإعداد حساب موظف الشحن</h4>
 								<div class="form-group">
                                     <label for="ZONE_ID">خط السير</label>
 						            <div class="input-group mb-3">
@@ -193,8 +189,7 @@
                                     </div>
                                 </div>
                         </div>
-						<div id="affiliate_setting" class="border rounded p-3 mt-4 mb-3" style="display:none;"> 
-                            <b class="badge badge-light text-muted"style="margin-top:-27px">قم بإعداد حساب المسوق</b>
+						<div id="affiliate_setting" class="jmu-sec" style="display:none;"><h4 class="jmu-sec-t">قم بإعداد حساب المسوق</h4>
                             <div class="form-group">
                                 <label for="COMMISSION_SALES">تحت قيادة</label>
 						        <div class="input-group mb-3">

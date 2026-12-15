@@ -336,7 +336,7 @@ $(document).ready(function(){
 			obj['USER_ID']      = e.attr('data-userid');
 			obj['TEL_ID']       = e.attr('data-telid');
 			obj['ADDRESS_ID']   = e.attr('data-addressid');
-			action = 'updateUser';
+			action = 'updateUser'; $('#jmuFormTitle').text('تعديل بيانات المستخدم');
 			let u= sendRequestGET(urlApi+'?CONTROL=UserData&user_id='+obj['USER_ID']);
 			u = u.data[0];
 				$('#FORENAME').val(u['FORENAME']);
@@ -408,7 +408,7 @@ $(document).ready(function(){
 			obj['USER_ID'] = "";
 			obj['TEL_ID'] = "";
 			obj['ADDRESS_ID'] = "";
-			action = 'insertUser';
+			action = 'insertUser'; $('#jmuFormTitle').text('مستخدم جديد');
 		}
 
 	})
