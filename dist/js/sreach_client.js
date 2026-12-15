@@ -2050,6 +2050,7 @@ $(document).on("click","#btnSave_order",function (){
 	        }
 	        res(rqd);
 		}).then((res)=>{
+    	    $('.orderOv').stop(true,true).hide(); // وصل رد السيرفر: نوقف طبقة وأيقونة "جارى حفظ امر البيع" فورًا (كانت تفضل ظاهرة فوق رسالة النجاح)
     	    if(res[0] == 's'){
     			localStorage.removeItem('newOrder');//حذف بيانات امر البيع من التخزين المحلى
     			localStorage.removeItem('itemarr'); //حذف بيانات المنتجات من التخزين المحلى
