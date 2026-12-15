@@ -210,6 +210,11 @@ body.jm-dt{
    ========================================================================== */
 body:is(.jm-dt,.jm-ui) .swal2-container.swal2-backdrop-show, body:is(.jm-dt,.jm-ui) .swal2-container.swal2-noanimation{ background:rgba(15,23,42,.55); }
 body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast):not(.jm-ld){ direction:rtl; border-radius:20px; padding:0 0 18px; overflow:hidden; box-shadow:0 20px 50px rgba(15,23,42,.35); font-family:inherit; width:min(92vw,440px); }
+/* نوافذ فيها قوائم select2 (اختيار المندوب…): القائمة المنسدلة تظهر خارج حدود النافذة بدل ما تتقص */
+body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast):not(.jm-ld):has(.select2-container){ overflow:visible; }
+body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast):not(.jm-ld):has(.select2-container)::before{ border-radius:20px 20px 0 0; }
+body:is(.jm-dt,.jm-ui) .swal2-popup .select2-dropdown{ z-index:2000; box-shadow:0 12px 30px rgba(15,23,42,.25); }
+body:is(.jm-dt,.jm-ui) .swal2-popup .select2-results__options{ max-height:min(260px,40vh); }
 body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast):not(.jm-ld)::before{ content:""; display:block; height:6px; background:linear-gradient(135deg,#4f46e5,#7c3aed); }
 body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast) .swal2-title{ color:#0f172a; font-size:19px; font-weight:800; line-height:1.5; padding:14px 20px 0; margin:0; }
 body:is(.jm-dt,.jm-ui) .swal2-popup:not(.swal2-toast) .swal2-html-container{ color:#475569; font-size:15px; line-height:1.8; margin:10px 20px 4px; padding:0; }
