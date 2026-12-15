@@ -238,6 +238,8 @@ $(document).ready(function(){
 		$(this).addClass('sel');
 		jmuPanel($(this).attr('data-uid'));
 	});
+	$(document).on('click','.jmu-do-save',function(){ $('#btnSave').first().trigger('click'); });
+	$(document).on('click','.jmu-do-cancel',function(){ $('#btnCancel').first().trigger('click'); });
 	$(document).on('click','.jmu-tel',function(ev){
 		if(($(this).attr('href')||'#') === '#'){ ev.preventDefault(); }
 	});
@@ -338,10 +340,10 @@ $(document).ready(function(){
 			obj['USER_ID']      = e.attr('data-userid');
 			obj['TEL_ID']       = e.attr('data-telid');
 			obj['ADDRESS_ID']   = e.attr('data-addressid');
-			action = 'updateUser'; $('#jmuFormTitle').text('تعديل بيانات المستخدم');
+			action = 'updateUser'; $('#jmuFormTitle').text('تعديل بيانات المستخدم'); $('#jmuFormSub').text('');
 			let u= sendRequestGET(urlApi+'?CONTROL=UserData&user_id='+obj['USER_ID']);
 			u = u.data[0];
-				$('#FORENAME').val(u['FORENAME']);
+				$('#FORENAME').val(u['FORENAME']); $('#jmuFormSub').text($.trim((u['FORENAME']||'')+' '+(u['LASTNAME']||'')));
 				$('#LASTNAME').val(u['LASTNAME']);
 				
 				if(u['TELEGRAM'] == 1){$('#telegram').prop('checked',true);}else{$('#telegram').prop('checked','');}
@@ -410,7 +412,7 @@ $(document).ready(function(){
 			obj['USER_ID'] = "";
 			obj['TEL_ID'] = "";
 			obj['ADDRESS_ID'] = "";
-			action = 'insertUser'; $('#jmuFormTitle').text('مستخدم جديد');
+			action = 'insertUser'; $('#jmuFormTitle').text('مستخدم جديد'); $('#jmuFormSub').text('');
 		}
 
 	})
@@ -504,6 +506,12 @@ $(document).ready(function(){
 			}
 	        msg+='</lo>';
 	        Toast_fire(['e',msg]);
+		        let bad = $('#addNewUser .is-invalid:visible').first();
+		        if(!bad.length && errtype == 0){ bad = $('#switch1').closest('.jmu-sec'); }
+		        if(bad.length){
+		            $('html,body').animate({scrollTop: Math.max(bad.offset().top - 130,0)},300);
+		            if(bad.is('input,select,textarea')){ bad.focus(); }
+		        }
 	    }
 	})
 	$(document).on('click','#btnCancel',function(){

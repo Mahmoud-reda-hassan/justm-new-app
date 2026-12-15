@@ -73,7 +73,17 @@
 </div>
 <!-- add New user -->
 <div id="addNewUser" class="jmu-form" style="display:none;">
-	<div class="jmu-fbar"><h2 id="jmuFormTitle">بيانات المستخدم</h2></div>
+	<div class="jmu-fbar">
+		<div class="jmu-ft"><h2 id="jmuFormTitle">بيانات المستخدم</h2><small id="jmuFormSub"></small></div>
+		<div class="jmu-fa jmu-fa-top">
+			<button type="button" class="jmu-fbtn ok jmu-do-save"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>حفظ</button>
+			<button type="button" class="jmu-fbtn no jmu-do-cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>إلغاء</button>
+		</div>
+	</div>
+	<div class="jmu-fa jmu-fa-bot">
+		<button type="button" class="jmu-fbtn ok jmu-do-save"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>حفظ</button>
+		<button type="button" class="jmu-fbtn no jmu-do-cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>إلغاء</button>
+	</div>
 	<div class="card">
 		<div class="card-body">
 			<div class="">
