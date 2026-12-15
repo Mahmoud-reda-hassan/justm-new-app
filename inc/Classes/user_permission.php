@@ -314,6 +314,7 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "Users";
 	            				$this->title= "المستخدمين";
 	            				array_push($this->js_footer,"users.js");
+	            				array_push($this->css,"jm-users.css");
 	            		} else if ($usc['Admin']['Clients']['View'] == "true" && $_GET["Go"] === "Clients"){
 	            				$this->Pagelink = "Clients";
 	            				$this->title= "العملاء";

@@ -101,65 +101,104 @@ function PSelected(d){
 		}
 	})
 }
+/* ===== شكل شاشة المستخدمين (jm-users.css): الدور الرئيسى يحدد لون البطاقة ===== */
+const jmuUsers = {};
+const JMU_ICON_TEL = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>';
+function jmuInitials(n){
+	n = $.trim(String(n||'').replace(/<[^>]*>/g,''));
+	if(!n){ return '؟'; }
+	let w = n.split(/\s+/);
+	return (w[0].charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase();
+}
+function jmuMain(u){
+	if(u['ADMIN_TYPE']==1){ return 'admin'; }
+	if(u['DELIVERY_TYPE']==1){ return 'delivery'; }
+	if(u['AFFILIATE_TYPE']==1){ return 'affiliate'; }
+	if(u['INTERMEDIARY_TYPE']==1){ return 'intermediary'; }
+	if(u['MERCHANT_TYPE']==1){ return 'merchant'; }
+	return 'retail';
+}
+function jmuRoles(u){
+	let job = '';
+	if(u['ADMIN_TYPE']==1){ job += '<span class="jmu-role">'+u['JOP']+'</span>'; }
+	if(u['DELIVERY_TYPE']==1){ job += '<span class="jmu-role">موظف شحن</span>'; }
+	if(u['AFFILIATE_TYPE']==1){ job += '<span class="jmu-role">منسق</span>'; }
+	if(u['INTERMEDIARY_TYPE']==1){ job += '<span class="jmu-role">وسيط بيع</span>'; }
+	if(u['MERCHANT_TYPE']==1){ job += '<span class="jmu-role">عميـل جملة</span>'; }
+	if(u['DELIVERY_TYPE']==0 && u['AFFILIATE_TYPE'] ==0 && u['INTERMEDIARY_TYPE'] ==0 && u['ADMIN_TYPE'] ==0 && u['MERCHANT_TYPE'] ==0){
+		job += '<span class="jmu-role">عميـل تجزئة</span>';
+	}
+	return job;
+}
+function jmuAvatar(u){
+	if(u['UIMG']){
+		return '<img src="../../../img/'+u['UIMG']+'" alt="">';
+	}
+	return jmuInitials(u['NAME']);
+}
+function jmuPanel(id){
+	let u = jmuUsers[id], $p = $('#jmuPanel');
+	if(!u){ $p.html(''); return; }
+	let off = (u['STATUSE']==0), tel = $.trim(String(u['PHONE']||''));
+	let row = function(ic,l,v){ return v ? '<div class="jmu-row">'+ic+l+'<span>'+v+'</span></div>' : ''; };
+	let ico = {
+		mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+		pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+		ok:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>'
+	};
+	$p.html(
+		'<div class="jmu-ph"></div><div class="jmu-av jmu-'+jmuMain(u)+(off ? ' off' : '')+'">'+jmuAvatar(u)+'</div>'+
+		'<div class="jmu-pb"><h3>'+u['NAME']+'</h3><div class="jmu-roles">'+jmuRoles(u)+'</div><div style="margin-top:8px">'+
+		row(JMU_ICON_TEL,'التليفون',tel)+
+		row(ico.mail,'اسم الدخول',u['USER_LOGIN'])+
+		row(ico.pin,'العنوان',u['ADDRISS'])+
+		row(ico.ok,'الحالة',off ? '<b style="color:#b91c1c">موقوف عن العمل</b>' : '<b style="color:#15803d">نشط</b>')+
+		'</div><div class="jmu-acts"><a href="#" id="btnNew" data-userid="'+u['ID']+'" data-telid="'+u['TEL_ID']+'" data-addressid="'+u['ADDRESS_ID']+'" class="jmu-btn p btnUEdit">'+
+		'<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>عرض وتعديل</a></div></div>'
+	);
+}
 function viewListUser(data){
-	let d = data['data'],pageCount = Math.ceil(parseInt(data['iTotalRecords'])/plength),elu="",elp="",img="";
+	let d = data['data'],pageCount = Math.ceil(parseInt(data['iTotalRecords'])/plength),elu="",elp="",first=null;
+	for(let k in jmuUsers){ delete jmuUsers[k]; }
 	for(let x in d){
-		if(d[x]['STATUSE'] ==0){
-		    $('#userCard .userType').html('الحساب موقوف عن العمل');
-		    $('#userCard .userType').removeClass('badge-success');
-		    $('#userCard .userType').addClass('badge-danger');
-		}else{
-		    $('#userCard .userType').html('الحساب نشط');
-		    $('#userCard .userType').removeClass('badge-danger');
-		    $('#userCard .userType').addClass('badge-success');
-		}
+		let off = (d[x]['STATUSE'] ==0), tel = $.trim(String(d[x]['PHONE']||''));
+		jmuUsers[d[x]['ID']] = d[x];
+		if(first === null){ first = d[x]['ID']; }
+		$('#userCard .userType').html(off ? 'موقوف' : 'نشط');
+		$('#userCard .jmu-card').attr('class','jmu-card jmu-'+jmuMain(d[x])+(off ? ' off' : '')).attr('data-uid',d[x]['ID']);
 		$('#userCard .userName').html(d[x]['NAME']);
 		$('#userCard .userAdress').html(d[x]['ADDRISS']);
 		$('#userCard .userPhone').html(d[x]['PHONE']);
 		$('#userCard .userEmail').html(d[x]['USER_LOGIN']);
-	//	$('#USER_PASSWORD').parent('div').show();
-		if(d[x]['UIMG']){
-			img = '<img  src="../../../img/'+d[x]['UIMG']+'" alt="user-avatar" class="img-circle img-fluid">';
-		}else{
-			img = '<img  src="../../img/usericon.png" alt="user-avatar" class="img-circle img-fluid">';
-		}
-		let job="";
-		if(d[x]['ADMIN_TYPE']==1){
-		    job +='<li class="small pl-2 mb-1 badge-primary"><span class="fa-li text-secondary"><i class="fa fa-lg fa-briefcase"></i></span><b><a>'+d[x]['JOP']+'</a></b></li>';
-		}
-		if(d[x]['DELIVERY_TYPE']==1){
-		    job +='<li class="small pl-2 mb-1 badge-success"><span class="fa-li text-secondary"><i class="fa fa-lg fa-truck"></i></span><b><a> موظف شحن </a></b></li>';
-		}
-		if(d[x]['AFFILIATE_TYPE']==1){
-		    job +='<li class="small pl-2 mb-1 badge-danger"><span class="fa-li text-secondary"><i class="fa fa-lg fa-bullhorn"></i></span><b><a> منسق </a></b></li>';
-		}
-		if(d[x]['INTERMEDIARY_TYPE']==1){
-		    job +='<li class="small pl-2 mb-1"><span class="fa-li "><i class="fa fa-lg  fa-handshake"></i></span><b><a> وسيط بيع</a> </b></li>';
-		}
-		if(d[x]['MERCHANT_TYPE']==1){
-		    job +='<li class="small pl-2 mb-1"><span class="fa-li"><i class="fa fa-lg fa-user-plus"></i></span><b><a>عميـل جملة</a> </b></li>';
-		}
-		if(d[x]['DELIVERY_TYPE']==0 && d[x]['AFFILIATE_TYPE'] ==0 && d[x]['INTERMEDIARY_TYPE'] ==0 && d[x]['ADMIN_TYPE'] ==0 && d[x]['MERCHANT_TYPE'] ==0){
-		    job +='<li class="small pl-2 mb-1"><span class="fa-li"><i class="fa fa-lg fa-user"></i></span><b><a> عميـل تجزئة </a></b></li>';
-		}
+		$('#userCard .jmu-c-phone').toggle(tel !== '');
+		$('#userCard .jmu-c-mail').toggle(!!$.trim(String(d[x]['USER_LOGIN']||'')));
+		$('#userCard .jmu-c-addr').toggle(!!$.trim(String(d[x]['ADDRISS']||'')));
+		$('#userCard .jmu-tel').attr('href', tel ? 'tel:'+tel.replace(/[^0-9+]/g,'') : '#').toggle(tel !== '');
 		$('.btnUEdit').attr('data-userid',d[x]['ID']);
 		$('.btnUEdit').attr('data-telid',d[x]['TEL_ID']);
-        $('.btnUEdit').attr('data-addressid',d[x]['ADDRESS_ID']); 
-		$('#userCard .job').html(job);
-		$('#userCard .userImg').html(img);
+		$('.btnUEdit').attr('data-addressid',d[x]['ADDRESS_ID']);
+		$('#userCard .job').html(jmuRoles(d[x]));
+		$('#userCard .userImg').html(jmuAvatar(d[x]));
 		$('#btnUEdit').attr('data-id',d[x]['ID']);
 		elu += $('#userCard').html();
-		
 	}
-    for(let i = 0; i < pageCount; i++){
-	    if(i == data['drow']){
-	        elp += '<li class="page-item active" data-index="'+i+'"><a class="page-link" href="#">'+(i+1)+'</a></li>';
-	    }else{
-	        elp += '<li class="page-item" data-index="'+i+'"><a class="page-link" href="#">'+(i+1)+'</a></li>';
-	    }
-    }
+	if(!elu){ elu = '<div class="jmu-empty">لا يوجد مستخدمين</div>'; }
+	for(let i = 0; i < pageCount; i++){
+		if(i == data['drow']){
+			elp += '<li class="page-item active" data-index="'+i+'"><a class="page-link" href="#">'+(i+1)+'</a></li>';
+		}else{
+			elp += '<li class="page-item" data-index="'+i+'"><a class="page-link" href="#">'+(i+1)+'</a></li>';
+		}
+	}
 	$('#userView').html(elu);
 	$('#pageNav').html(elp);
+	$('#jmuCount').text(parseInt(data['iTotalRecords'])||0);
+	if(first !== null){
+		$('#userView .jmu-card[data-uid="'+first+'"]').addClass('sel');
+		jmuPanel(first);
+	}else{
+		$('#jmuPanel').html('');
+	}
 	$(document).ready(function(){
 		PSelected(data['draw']);
 	});
@@ -184,6 +223,24 @@ $(document).ready(function(){
 	$("#btnDelete").hide();
 	let dat=udata(0,plength,"","",0);
 	viewListUser(dat);
+    //============ شكل جديد: أزرار النوع / زر مستخدم جديد / اختيار البطاقة =========
+	$(document).on('click','#jmuChips .jmu-chip',function(){
+		$('#jmuChips .jmu-chip').removeClass('on');
+		$(this).addClass('on');
+		$('#userTypeoption').val($(this).attr('data-v')).trigger('change');
+	});
+	$(document).on('click','.jmu-addbtn',function(){
+		$('#btnNew.new').first().trigger('click');
+	});
+	$(document).on('click','#userView .jmu-card',function(ev){
+		if($(ev.target).closest('a,button').length){ return; }
+		$('#userView .jmu-card').removeClass('sel');
+		$(this).addClass('sel');
+		jmuPanel($(this).attr('data-uid'));
+	});
+	$(document).on('click','.jmu-tel',function(ev){
+		if(($(this).attr('href')||'#') === '#'){ ev.preventDefault(); }
+	});
     //============ user type ==================
 	$('#userTypeoption').change(function(){
 		let rqu,utval=$(this).val();
