@@ -147,8 +147,8 @@
                                 <label class="custom-control-label text-primary " for="switch3">الدخول كـ مسوق</label>
                             </div>
                             <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input sw req" id="switch4" name="INTERMEDIARY_TYPE" disabled>
-                                <label class="custom-control-label text-primary " for="switch4">الدخول كـ وسيط بيع</label>
+                                <input type="checkbox" class="custom-control-input sw req" id="switch4" name="INTERMEDIARY_TYPE">
+                                <label class="custom-control-label text-primary " for="switch4">الدخول كـ وسيط بيع <small class="text-muted">(مسوّق بعمولة فرق السعر)</small></label>
                             </div>
                             <div class="custom-control custom-switch">
                                 <input type="checkbox" class="custom-control-input sw req" id="switch5" name="MERCHANT_TYPE" disabled>

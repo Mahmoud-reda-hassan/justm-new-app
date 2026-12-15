@@ -320,6 +320,8 @@ $(document).ready(function(){
 		$('#switch4').prop('checked','');
 		$('#switch5').prop('checked','');
 		$('#switch6').prop('checked','');
+		$('#switch3').prop('disabled',false);
+		$('#COMMISSION_TYPE').val('PER_PIECE').change();
 		$('#passSpan').remove();
 		$('#telspan').remove();
 		$('#mailspan').remove();
@@ -447,6 +449,7 @@ $(document).ready(function(){
 		$('textarea').each(function (){
 	       reading_data($(this))
 	    })
+	    obj['INTERMEDIARY_TYPE'] = false; //الوسيط يدخل من منطقة المسوّق (AFFILIATE_TYPE) وطريقة العمولة PRICE_DIFF
 	    if(obj['USER_ID']!==''){
 		    errpass =0;
 		    errmail =true;
@@ -562,6 +565,20 @@ $(document).ready(function(){
 	    }else{
 	        $('#COMMISSION_SALES').addClass('req');
 	        $('#commission_sales_box').show();
+	    }
+	    //وسيط البيع = مسوّق بطريقة عمولة فرق السعر: المفتاح يتبع الاختيار ويقفل مفتاح المسوّق طالما الوسيط مفعّل
+	    let br = ($(this).val() === 'PRICE_DIFF') && $('#switch3').is(':checked');
+	    $('#switch4').prop('checked',br);
+	    $('#switch3').prop('disabled',br);
+	})
+	//INTERMEDIARY (وسيط بيع): يفعّل المسوّق + طريقة العمولة فرق السعر. الدخول يفضل من منطقة المسوّق
+	$(document).on('change','#switch4',function(){
+	    if($(this).is(':checked')){
+	        $('#switch3').prop('disabled',false).prop('checked',true).change();
+	        $('#COMMISSION_TYPE').val('PRICE_DIFF').change();
+	    }else{
+	        $('#switch3').prop('disabled',false);
+	        $('#COMMISSION_TYPE').val('PER_PIECE').change();
 	    }
 	})
 	//INTERMEDIARY_TYPE
