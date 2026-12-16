@@ -247,6 +247,19 @@ class Users_tbl {
         $stmt->execute();
         return $stmt;
     } // end function Userlogin
+    /** رقم مستخدم المتجر الإلكتروني من store/settings.php (0 = غير موجود). المتجر اختياري فلو الملف مش موجود مفيش إخفاء. */
+    public static function storeUserId() {
+        static $id = null;
+        if ($id === null) {
+            $id = 0;
+            $f = dirname(__DIR__, 2) . '/store/settings.php';
+            if (is_file($f)) {
+                $c = @include $f;
+                if (is_array($c) && !empty($c['user_id'])) { $id = (int)$c['user_id']; }
+            }
+        }
+        return $id;
+    }
     public function UserList() {
         $sql = $this->select();
         $query = "";
@@ -317,6 +330,10 @@ class Users_tbl {
         );
         while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
             if($record['USER_ID'] == 1 && $uid>1){
+            	continue;
+            }
+            // مستخدم المتجر الإلكتروني (من store/settings.php) مخفي من شاشة المستخدمين
+            if($record['USER_ID'] == self::storeUserId()){
             	continue;
             }
             $rows = array();
