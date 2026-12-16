@@ -416,7 +416,8 @@ function ResponseData($data){
 						if (!StoreSetup::installed()) { ResponseData(array('error', 'خطأ', 'المتجر غير مثبّت على هذا السيرفر (مجلد store غير موجود).', [])); }
 						switch ($_POST['CONTROL']) {
 							case 'storeSetupStatus':
-								ResponseData(array('success', 'ناجح', '', $ss->status()));
+								$stt = $ss->status(); $stt['can_deactivate'] = (trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')) === 'Administrator');
+								ResponseData(array('success', 'ناجح', '', $stt));
 							case 'storeSetupCreateUser':
 								$r = $ss->createUser((string)($_POST['first'] ?? ''), (string)($_POST['last'] ?? ''));
 								ResponseData(array('success', 'ناجح', $r['reused'] ? 'مستخدم المتجر موجود بالفعل، وتم اختياره.' : 'تم إنشاء مستخدم المتجر.', $r));
@@ -424,6 +425,10 @@ function ResponseData($data){
 								$r = $ss->activate((int)($_POST['user_id'] ?? 0), (string)($_POST['name'] ?? ''), (int)$_SESSION["USER_ID"]);
 								ResponseData(array('success', 'ناجح', 'تم تفعيل المتجر.', $r));
 							default:
+								// إيقاف المتجر: للمجموعة Administrator فقط (مش Owner)
+								if (trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')) !== 'Administrator') {
+									ResponseData(array('error', 'خطأ', 'إيقاف المتجر متاح للمدير العام (Administrator) فقط.', []));
+								}
 								$ss->deactivate();
 								ResponseData(array('success', 'ناجح', 'تم إيقاف المتجر.', []));
 						}

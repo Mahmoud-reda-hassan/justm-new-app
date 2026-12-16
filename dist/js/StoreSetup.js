@@ -19,7 +19,7 @@
 		$('#ss-step1').show(); $('#ss-step2').show();
 		$('#ss-create').prop('disabled', !!d.user || !d.branch);
 		$('#ss-activate').prop('disabled', !d.user || !d.warehouse || !d.writable || d.enabled).toggle(!d.enabled);
-		$('#ss-deactivate').toggle(d.enabled); $('#ss-open').toggle(d.enabled);
+		$('#ss-deactivate').toggle(d.enabled && !!d.can_deactivate); $('#ss-open').toggle(d.enabled);
 		if (d.store_name) $('#ss-name').val(d.store_name);
 	}
 	async function load() {
