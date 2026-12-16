@@ -37,7 +37,7 @@ class StoreCheckout {
         $st = $this->db->prepare("SELECT PC.PRO_CODE, PC.PRODUCT_ID FROM PRODUCT_CODES PC WHERE PC.PRO_CODE IN ($in)");
         $st->execute(array_keys($want)); $pid = $st->fetchAll(PDO::FETCH_KEY_PAIR);
         $prods = [];
-        foreach ($want as $code => $q) {
+        foreach ($want as $code => $q) { $code = (string)$code;
             if (!isset($pid[$code])) throw new Exception('منتج في السلة لم يعد متاحًا. حدّث السلة وحاول تاني.');
             $p = $prods[$pid[$code]] ?? ($prods[$pid[$code]] = $cat->product($pid[$code]));
             if (!$p) throw new Exception('منتج في السلة لم يعد متاحًا. حدّث السلة وحاول تاني.');
