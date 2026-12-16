@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/StoreSettings.php';
 /**
  * تحديث قاعدة البيانات من ملفات inc/Databases/migrations.
  * - يعمل فقط على ملفات مسجّلة في FILES (قائمة بيضاء)، ولا يقبل أي نص من المستخدم.
@@ -8,7 +9,13 @@
  */
 class DatabaseUpdater {
     /** الملفات بالترتيب. أي ملف جديد يُضاف هنا. */
-    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql', 'PHASE1K_ORDER_TEL2.sql', 'PHASE1L_CS_ABSENCE.sql', 'PHASE1M_CUSTOMER_RETURN_REASONS.sql', 'PHASE1N_STORE_ORDER_TYPE.sql'];
+    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql', 'PHASE1K_ORDER_TEL2.sql', 'PHASE1L_CS_ABSENCE.sql', 'PHASE1M_CUSTOMER_RETURN_REASONS.sql'];
+    /** ملفات خاصة بالمتجر الإلكتروني: بتظهر وتتنفّذ بس لما المتجر يكون مفعّل (store/settings.php). */
+    const STORE_FILES = ['PHASE1N_STORE_ORDER_TYPE.sql'];
+
+    public static function files(): array {
+        return StoreSettings::enabled() ? array_merge(self::FILES, self::STORE_FILES) : self::FILES;
+    }
     const FORBIDDEN = '/^\s*(UPDATE|DELETE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|CREATE\s+USER|LOAD|REPLACE)\b/i';
 
     protected $db;
@@ -31,7 +38,7 @@ class DatabaseUpdater {
     }
 
     protected function path(string $name): string {
-        if (!in_array($name, self::FILES, true)) { throw new Exception('ملف غير معروف.'); }
+        if (!in_array($name, self::files(), true)) { throw new Exception('ملف غير معروف.'); }
         $p = $this->dir . '/' . $name;
         if (!is_file($p)) { throw new Exception('ملف التحديث غير موجود على السيرفر: ' . $name); }
         return $p;
@@ -77,7 +84,7 @@ class DatabaseUpdater {
         $applied = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $applied[$r['name']] = $r; }
         $rows = [];
-        foreach (self::FILES as $f) {
+        foreach (self::files() as $f) {
             $p = $this->path($f);
             $sum = md5_file($p);
             $a = $applied[$f] ?? null;

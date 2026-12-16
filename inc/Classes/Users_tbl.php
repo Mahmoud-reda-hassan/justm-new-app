@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/StoreSettings.php';
 class Users_tbl {
     //---------users---------------
     private $TableUser = "USERS";

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/StoreSettings.php';
 include_once __DIR__.'/OrderPhone.php'; // لا نعتمد على autoload (بعض نقاط الدخول لا تسجله)
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/purchases_BE.php');
