@@ -195,6 +195,12 @@ return [
         "js" => ["DatabaseUpdate.js"],
         "permission" => in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner'], true)
     ],
+    "StoreSetup" => [
+        "view" => "StoreSetup",
+        "title" => "تفعيل المتجر الإلكتروني",
+        "js" => ["StoreSetup.js"],
+        "permission" => in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner'], true) && is_file(__DIR__ . '/../../store/settings.php')
+    ],
     "ReceivePayments" => [
         "view" => "ReceivePayments",
         "title" => "استلام المدفوعات",

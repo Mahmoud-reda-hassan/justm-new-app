@@ -2,9 +2,10 @@
 /* تهيئة المتجر: نفس الاتصال بقاعدة بيانات البرنامج، والتأكد من التفعيل. */
 require_once dirname(__DIR__) . '/config.php';
 require_once ABSPATH . 'inc/Databases/dbconn.php';
+require_once ABSPATH . 'inc/Classes/StoreSettings.php';
 require_once __DIR__ . '/lib/Catalog.php';
 
-$STORE = require __DIR__ . '/settings.php';
+$STORE = StoreSettings::all() + ['store_id' => 0, 'user_id' => 0, 'order_type' => 6];
 function store_off($msg = 'المتجر غير متاح حاليًا') {
     http_response_code(404);
     echo '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Tahoma;text-align:center;padding:60px;color:#475569">' . htmlspecialchars($msg) . '</body></html>';

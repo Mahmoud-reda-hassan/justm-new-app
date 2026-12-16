@@ -468,6 +468,11 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->title 	= "تحديث قاعدة البيانات";
 	            				$this->Pagelink = "DatabaseUpdate";
 	            				array_push($this->js_footer,"DatabaseUpdate.js");
+	            		} else if ($_GET["Go"] === "StoreSetup" && isset($_SESSION["USER_GRUOP_NAME"]) &&
+	            				in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true) && is_file(ABSPATH.'/store/settings.php')){
+	            				$this->title 	= "تفعيل المتجر الإلكتروني";
+	            				$this->Pagelink = "StoreSetup";
+	            				array_push($this->js_footer,"StoreSetup.js");
 	            		} else if (isset($usc['Admin']['CSPerformance']['view']) &&
 	            				$usc['Admin']['CSPerformance']['view'] == "true" && $_GET["Go"] === "CSPerformance"){
 	            				$this->title 	= "أداء خدمة العملاء والمناديب";

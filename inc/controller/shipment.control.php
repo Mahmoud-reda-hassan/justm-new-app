@@ -402,6 +402,35 @@ function ResponseData($data){
 						ResponseData(array('error', 'خطأ', $e->getMessage(), []));
 					}
 					break;
+				case 'storeSetupStatus':
+				case 'storeSetupCreateUser':
+				case 'storeSetupActivate':
+				case 'storeSetupDeactivate':
+					// شاشة تفعيل المتجر الإلكتروني: للمدير العام/المالك فقط
+					if (!in_array(trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')), array('Administrator','Owner'), true)) {
+						ResponseData(array('error', 'خطأ', 'ليس لديك صلاحية.', []));
+					}
+					try {
+						include_once(ABSPATH.'/inc/Classes/StoreSetup.php');
+						$ss = new StoreSetup($db);
+						if (!StoreSetup::installed()) { ResponseData(array('error', 'خطأ', 'المتجر غير مثبّت على هذا السيرفر (مجلد store غير موجود).', [])); }
+						switch ($_POST['CONTROL']) {
+							case 'storeSetupStatus':
+								ResponseData(array('success', 'ناجح', '', $ss->status()));
+							case 'storeSetupCreateUser':
+								$r = $ss->createUser((string)($_POST['first'] ?? ''), (string)($_POST['last'] ?? ''));
+								ResponseData(array('success', 'ناجح', $r['reused'] ? 'مستخدم المتجر موجود بالفعل، وتم اختياره.' : 'تم إنشاء مستخدم المتجر.', $r));
+							case 'storeSetupActivate':
+								$r = $ss->activate((int)($_POST['user_id'] ?? 0), (string)($_POST['name'] ?? ''), (int)$_SESSION["USER_ID"]);
+								ResponseData(array('success', 'ناجح', 'تم تفعيل المتجر.', $r));
+							default:
+								$ss->deactivate();
+								ResponseData(array('success', 'ناجح', 'تم إيقاف المتجر.', []));
+						}
+					} catch (Throwable $e) {
+						ResponseData(array('error', 'خطأ', $e->getMessage(), []));
+					}
+					break;
 				case 'legacySummary':
 					include_once(ABSPATH.'/inc/Classes/CourierReopen.php');
 					if (!CourierReopen::isAllowedGroup((string)($_SESSION["USER_GRUOP_NAME"] ?? ''))) {

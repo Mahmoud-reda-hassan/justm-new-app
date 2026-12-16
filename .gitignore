@@ -31,3 +31,6 @@ node_modules/
 media/products/*
 !media/products/.gitkeep
 !media/products/.htaccess
+
+# Store activation settings written by the setup screen
+store/settings.local.php
