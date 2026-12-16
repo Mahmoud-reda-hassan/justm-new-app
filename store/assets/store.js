@@ -13,7 +13,15 @@
 		var q = (f ? f.qty : 0) + it.qty;
 		if (it.avail != null && q > it.avail) { toast('المتاح من هذا الصنف ' + it.avail + ' فقط'); q = it.avail; if (f ? f.qty >= q : q <= 0) return false; }
 		if (f) { f.qty = q; f.price = it.price; f.avail = it.avail; } else { it.qty = q; c.push(it); }
-		save(c); toast('تمت الإضافة للسلة'); return true;
+		save(c); sheet(it); return true;
+	}
+	function sheet(it) {
+		var n = count(load()), sh = document.getElementById('sheet'), sd = document.getElementById('shade');
+		if (!sh) { toast('تمت الإضافة للسلة'); return; }
+		sh.innerHTML = '<h4>✓ تمت الإضافة للسلة</h4><p>' + String(it.name).replace(/</g, '&lt;') + (it.opts ? ' · ' + String(it.opts).replace(/</g, '&lt;') : '') + ' — في السلة دلوقتي ' + n + ' قطعة</p><div class="g2"><button class="s1" id="shClose">كمّل تسوّق</button><a class="s2" href="?p=cart">عرض السلة وإتمام الطلب</a></div>';
+		sh.classList.add('on'); sd.classList.add('on');
+		function close() { sh.classList.remove('on'); sd.classList.remove('on'); }
+		document.getElementById('shClose').onclick = close; sd.onclick = close;
 	}
 	window.StoreCart = { load: load, save: save, add: add, money: money };
 
@@ -60,6 +68,7 @@
 			}
 		});
 		if (names.length === 0 && P.codes.length === 1) { /* منتج بكود واحد */ }
+		names.forEach(function (g) { var v = Object.keys(groups[g]); if (v.length === 1) sel[g] = v[0]; });
 		draw();
 	}
 
@@ -72,7 +81,7 @@
 			c.forEach(function (i, ix) {
 				tot += i.price * i.qty;
 				h += '<div class="ci"><div class="t">' + (i.img ? '<img src="' + i.img.replace(/"/g, '') + '" alt="">' : '📦') + '</div><div class="n">' + i.name.replace(/</g, '&lt;') + (i.opts ? '<br><small>' + i.opts.replace(/</g, '&lt;') + '</small>' : '') + '<br><small>' + money(i.price) + ' للقطعة</small></div>' +
-					'<span class="qty"><span class="qbtn" data-d="-1" data-i="' + ix + '">−</span><span>' + i.qty + '</span><span class="qbtn" data-d="1" data-i="' + ix + '">+</span></span><b style="min-width:62px;text-align:left">' + money(i.price * i.qty) + '</b><span class="qbtn" data-rm="' + ix + '" title="حذف">🗑️</span></div>';
+					'<div class="tot2"><span class="qty"><span class="qbtn" data-d="-1" data-i="' + ix + '">−</span><span>' + i.qty + '</span><span class="qbtn" data-d="1" data-i="' + ix + '">+</span></span><b>' + money(i.price * i.qty) + '</b><span class="qbtn" data-rm="' + ix + '" title="حذف">🗑️</span></div></div>';
 			});
 			cb.innerHTML = h; document.getElementById('cartSum').style.display = ''; document.getElementById('cartTot').textContent = money(tot);
 		};

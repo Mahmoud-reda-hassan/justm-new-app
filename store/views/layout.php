@@ -9,4 +9,4 @@
 <?= $content ?>
 <div class="ft"><?= h($STORE['store_name']) ?> · الدفع عند الاستلام · <a href="?p=track">تتبّع طلبك</a></div>
 <div class="bn"><a href="./" class="<?= $active === 'home' ? 'on' : '' ?>"><i>🏠</i>الرئيسية</a><a href="?p=list" class="<?= $active === 'list' ? 'on' : '' ?>"><i>🗂️</i>الأقسام</a><a href="?p=cart" class="<?= $active === 'cart' ? 'on' : '' ?>"><i>🛒</i>السلة</a><a href="?p=track" class="<?= $active === 'track' ? 'on' : '' ?>"><i>📦</i>طلباتي</a></div>
-<div class="toast" id="toast"></div><script src="assets/store.js?v=1"></script></body></html>
+<div class="toast" id="toast"></div><div class="shade" id="shade"></div><div class="sheet" id="sheet"></div><script src="assets/store.js?v=1"></script></body></html>
