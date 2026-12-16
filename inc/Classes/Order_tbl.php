@@ -1403,6 +1403,8 @@ class Order_tbl {
         $arr = array();
         $option = '<option value="" selected>اختار المنشئ</option>';
         $sqlQuery0 = 'SELECT ORDER_TYPE_ID, ORDER_TYPE_NAME FROM ORDER_TYPE WHERE ORDER_TYPE_ID <> 3';
+        // نوع "متجر إلكتروني" بيظهر في الفلتر بس لما المتجر مفعّل
+        if (!StoreSettings::enabled()) { $sqlQuery0 .= ' AND ORDER_TYPE_ID <> ' . StoreSettings::orderType(); }
         $sqlQuery1 = 'SELECT SHIPPING_T_ID, SHIPPING_T_NAME FROM SHIPPING_TYPE ';
         $sqlQuery2 = 'SELECT * FROM ORDER_EXISTS ';
         $sqlQuery3 = 'SELECT STA_ID, STA_NAME FROM ORDER_STATUSE ';
