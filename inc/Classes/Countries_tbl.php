@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 //session_start();
 //$UserPerm = new user_permission();
 /*================================================
@@ -28,22 +29,22 @@ class Countries_tbl {
 	    //if($this->UserScript['Admin']['Countries']['Me'] === true){
 		    $sqlQuery = 'SELECT A.CO_ID, A.CO_NAME, A.CO_NAME_EN, COUNT(B.GOV_ID) AS COUNTGOV  FROM ' . $this->countriesTbl . ' A LEFT JOIN GOV B  ON A.CO_ID = B.COUNTRY_ID  ';
 		    if(!empty($_GET["search"]["value"])){
-			    $sqlQuery .= ' where (CO_ID LIKE "%'.$_GET["search"]["value"].'%" ';
-			    $sqlQuery .= ' OR CO_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-			    $sqlQuery .= ' OR CO_NAME_EN LIKE "%'.$_GET["search"]["value"].'%") ';
+			    $sqlQuery .= ' where (CO_ID LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			    $sqlQuery .= ' OR CO_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+			    $sqlQuery .= ' OR CO_NAME_EN LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
 		    }
 	        // Group by sqlQuery
 		    $sqlQuery .= ' GROUP BY A.CO_ID, A.CO_NAME, A.CO_NAME_EN ';
 	        // Order by sqlQuery
 	        if(!empty($_GET["order"])){
 	        	$columnsArray = ['A.CO_ID', 'A.CO_NAME', 'A.CO_NAME_EN'];
-			    $sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+			    $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray, $_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
 		    } else {
 			    $sqlQuery .= ' ORDER BY CO_ID DESC ';
 		    }
 	        // LIMIT data sqlQuery
 		    if(!empty($_GET["length"]) && $_GET["length"] != -1){
-			    $sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ' ;
+			    $sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ' ;
 		    }
 		    $stmt = $this->conn->prepare($sqlQuery);
 		    $stmt->execute();

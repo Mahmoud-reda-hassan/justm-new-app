@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 /*================================================
 **  Branches Database Table
 **==============================================*/
@@ -57,12 +58,12 @@ class Branches_tbl {
                         LEFT JOIN USERS AS G
                             ON A.BR_ID = G.BRANCH_ID ';
         if (!empty($_GET["search"]["value"])) {
-            $sqlQuery .= ' where (A.BR_ID LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR A.BR_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR B.COM_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR E.CO_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR D.GOV_NAME LIKE "%'.$_GET["search"]["value"].'%" ';
-            $sqlQuery .= ' OR C.CI_NAME LIKE "%'.$_GET["search"]["value"].'%") ';
+            $sqlQuery .= ' where (A.BR_ID LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR A.BR_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR B.COM_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR E.CO_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR D.GOV_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
+            $sqlQuery .= ' OR C.CI_NAME LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%") ';
         }
         // Group by sqlQuery
         $sqlQuery .= ' GROUP BY A.BR_ID,
@@ -84,13 +85,13 @@ class Branches_tbl {
         $columnsArray = ['A.BR_ID', 'A.BR_NAME', 'B.COM_NAME', 'A.BR_ADDRESS' ];
         if (!empty($_GET["order"])) {
         	
-            $sqlQuery .= ' ORDER BY '.$columnsArray[$_GET['order']['0']['column']].' '.$_GET['order']['0']['dir'].' ';
+            $sqlQuery .= ' ORDER BY '.SqlSafe::col($columnsArray, $_GET['order']['0']['column']).' '.SqlSafe::dir($_GET['order']['0']['dir']).' ';
         } else {
             $sqlQuery .= ' ORDER BY BR_ID DESC ';
         }
         // LIMIT data sqlQuery
         if (!empty($_GET["length"]) && $_GET["length"] != -1) {
-            $sqlQuery .= ' LIMIT ' . $_GET['start'] . ', ' . $_GET['length'] . ' ';
+            $sqlQuery .= ' LIMIT ' . SqlSafe::int($_GET['start']) . ', ' . SqlSafe::int($_GET['length']) . ' ';
         }
         $stmt = $this->conn->prepare($sqlQuery);
         $stmt->execute();

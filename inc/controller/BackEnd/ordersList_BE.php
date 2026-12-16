@@ -1,5 +1,6 @@
 <?php
 include_once __DIR__.'/../../Classes/OrderPhone.php';
+require_once __DIR__.'/../../Classes/secure/SqlSafe.php';
 //include_once(__dir__.'/../../../config.php');
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/Classes/order_tbl.php');
@@ -746,7 +747,7 @@ class ordersList_BE {
     private function listOrders_orderby(&$request) {
         $order = '';
         if(isset($request['order'])){
-            $order = ' ORDER BY ORDER_ID ' . strtoupper($request['order'][0]['dir']);
+            $order = ' ORDER BY ORDER_ID ' . SqlSafe::dir($request['order'][0]['dir'] ?? '');
         }
         return $order;
     }
@@ -761,9 +762,9 @@ class ordersList_BE {
         $where = '';
         
         if(isset($request["last_update"])){
-            $globalwhere[] = "LAST_UPDATE > '".$request["last_update"]."'";
-            $wq1[] = "LAST_UPDATE > '".$request["last_update"]."'";
-            $wq2[] = "(A.LAST_UPDATE > '".$request['last_update']."' OR B.LAST_UPDATE > '".$request["last_update"]."')";
+            $globalwhere[] = "LAST_UPDATE > '".SqlSafe::str($request["last_update"])."'";
+            $wq1[] = "LAST_UPDATE > '".SqlSafe::str($request["last_update"])."'";
+            $wq2[] = "(A.LAST_UPDATE > '".SqlSafe::str($request['last_update'])."' OR B.LAST_UPDATE > '".SqlSafe::str($request["last_update"])."')";
         }
         
         //====================== Global Where ==========================
@@ -775,25 +776,25 @@ class ordersList_BE {
                 		$globalwhere[] = 'ORDER_SUCCESS <=0';
                         $globalwhere[] = 'EXISTS_ID IN(6,13)' ;
                         $globalhaving[] = '(CASE WHEN CUST_STAT = "FREEZE" THEN 1 ELSE 0 END) = 0';
-                        $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. $request["ex"] ;
+                        $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. SqlSafe::int($request["ex"]) ;
                         if(isset($request["sto_available"]) && $request["sto_available"]){
                         	$globalwhere[] = "STORE_IS_AVAILABLE >0";
                         }
                     } else if(isset($request["ex"]) && $request["ex"] > 0){
                         $globalwhere[] = 'ORDER_SUCCESS <=0';
-                        $globalwhere[] = 'EXISTS_ID = '. $request["ex"] ;
+                        $globalwhere[] = 'EXISTS_ID = '. SqlSafe::int($request["ex"]) ;
                         // الإخفاء المؤقت يتم على متصفح الموظف (localStorage)، والخادم يرسل علامة SNOOZE_BACK فقط
                         $globalhaving[] = '(CASE WHEN CUST_STAT = "FREEZE" THEN 1 ELSE 0 END) = 0';
-                        $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. $request["ex"] ;
+                        $wq2[] = 'A.ORDER_SUCCESS <=0 AND A.EXISTS_ID = '. SqlSafe::int($request["ex"]) ;
                         if(isset($request["sto_available"]) && $request["sto_available"]){
                         	$globalwhere[] = "STORE_IS_AVAILABLE >0";
                         }
                     }
                 } else if($request['CONTROL'] == "OrdersCustody"){
                     if(isset($request['did']) && $request['did']>0){
-                        $globalwhere[] = 'DELIVERY_ID = '.$request['did'];
-                        $WQ1 = 'USER_ID = '.$request['did'];
-                        $WQ2 = 'A.DELIVERY_ID = '.$request['did'];
+                        $globalwhere[] = 'DELIVERY_ID = '.SqlSafe::int($request['did']);
+                        $WQ1 = 'USER_ID = '.SqlSafe::int($request['did']);
+                        $WQ2 = 'A.DELIVERY_ID = '.SqlSafe::int($request['did']);
                         // عرض الأوامر الواردة في كشف شركة الشحن فقط (يُستخدم لمندوب مربوط بشركة)
                         if(!empty($request['stmt'])){
                             $globalwhere[] = 'ORDER_ID IN (SELECT order_id FROM shipping_company_statement_rows WHERE order_id IS NOT NULL AND company_id IN (SELECT id FROM shipping_companies WHERE user_id = '.(int)$request['did'].'))';
@@ -862,9 +863,9 @@ class ordersList_BE {
                 }
                 break;
             default: //منطقة منشئى اوامر البيع
-                $globalwhere[]  = 'ORDER_BY = ' . $_SESSION['USER_ID'] .' AND ORDER_TYPE_ID = '.$request["ptype"].' AND ORDER_SUCCESS >= 0 ';
+                $globalwhere[]  = 'ORDER_BY = ' . $_SESSION['USER_ID'] .' AND ORDER_TYPE_ID = '.SqlSafe::int($request["ptype"]).' AND ORDER_SUCCESS >= 0 ';
                 $globalhaving[] = '(CASE WHEN CUST_STAT = "FREEZE" THEN 1 ELSE 0 END) = 0';
-                $wq[]  = 'A.ORDER_BY = ' . $_SESSION['USER_ID'] .' AND A.ORDER_TYPE_ID = '.$request["ptype"].' AND A.ORDER_SUCCESS >= 0 ';
+                $wq[]  = 'A.ORDER_BY = ' . $_SESSION['USER_ID'] .' AND A.ORDER_TYPE_ID = '.SqlSafe::int($request["ptype"]).' AND A.ORDER_SUCCESS >= 0 ';
         }
 
         // فلتر مستقل لطلبات خدمة ما بعد البيع التي بها منتج مرفوض/جزئي بلا سبب رفض.
@@ -890,32 +891,33 @@ class ordersList_BE {
         //====================== Filter Where ==========================
         if (!empty($request["ptype"])) {
             if (!empty($fi["orderType"]['id'])) {
-                $filterwhere[] = 'ORDER_TYPE_ID = ' . $fi["orderType"]['id'];
+                $filterwhere[] = 'ORDER_TYPE_ID = ' . SqlSafe::int($fi["orderType"]['id']);
             }
             if (!empty($fi["shippingType"]['id'])) {
-                $filterwhere[] = 'SHIPPING_TYPE = ' . $fi["shippingType"]['id'];
+                $filterwhere[] = 'SHIPPING_TYPE = ' . SqlSafe::int($fi["shippingType"]['id']);
             }
             if (!empty($fi["zones"]['id'])) {
-                $filterwhere[] = 'ZONE_ID = ' . $fi["zones"]['id'];
+                $filterwhere[] = 'ZONE_ID = ' . SqlSafe::int($fi["zones"]['id']);
             }
             if (!empty($fi["products"]['id'])) {
-                $filterwhere[] = 'ORDER_ID IN (SELECT ORDER_ID FROM ORDER_PRODUCT AS OP LEFT JOIN PRODUCT_CODES AS PC ON OP.PRO_CODE = PC.PRO_CODE WHERE PC.PRODUCT_ID IN  ('. implode(',', $fi["products"]['id']) . ') GROUP BY ORDER_ID) ';
+                $filterwhere[] = 'ORDER_ID IN (SELECT ORDER_ID FROM ORDER_PRODUCT AS OP LEFT JOIN PRODUCT_CODES AS PC ON OP.PRO_CODE = PC.PRO_CODE WHERE PC.PRODUCT_ID IN  ('. implode(',', array_map('intval', (array)$fi["products"]['id'])) . ') GROUP BY ORDER_ID) ';
             }
             
             if(!empty($request['columns'][0]['search']['value'])){
-                $globalSearch[] = 'SUB_ORDER_ID LIKE "%'.$request['columns'][0]['search']['value'].'%" ';
+                $globalSearch[] = 'SUB_ORDER_ID LIKE "%'.SqlSafe::str($request['columns'][0]['search']['value']).'%" ';
             }
         
             if(!empty($request['columns'][1]['search']['value'])){
               	$valarr = $request['columns'][1]['search']['value'];
+              	if(is_string($valarr)) $valarr = SqlSafe::str($valarr);
               	
               	if(is_string($valarr) && $valarr){
               		$globalSearch[] = '(STA_NAME LIKE "%'.$valarr.'%" 
                                   or EXISTS_NAME LIKE "%'.$valarr.'%" )';
               	}    
               	if(is_array($valarr) && $valarr[0]){
-              		$colindex = $valarr[1];
-              		$valStr = $valarr[0];
+              		$colindex = (int)$valarr[1];
+              		$valStr = SqlSafe::int($valarr[0]);
 	              	if($colindex == 1){
 	              		$globalSearch[] = '(STA_ID = '.$valStr.')';
 	              	}else{
@@ -925,24 +927,25 @@ class ordersList_BE {
             }
             
             if(!empty($request['columns'][2]['search']['value'])){
-                $globalSearch[] = '(CLIENT_NAME LIKE "%'.$request['columns'][2]['search']['value'].'%" 
-                                  OR TELEPHONE LIKE "%'.$request['columns'][2]['search']['value'].'%"
-                                  OR TELEPHONE2 LIKE "%'.$request['columns'][2]['search']['value'].'%")';
+                $globalSearch[] = '(CLIENT_NAME LIKE "%'.SqlSafe::str($request['columns'][2]['search']['value']).'%" 
+                                  OR TELEPHONE LIKE "%'.SqlSafe::str($request['columns'][2]['search']['value']).'%"
+                                  OR TELEPHONE2 LIKE "%'.SqlSafe::str($request['columns'][2]['search']['value']).'%")';
             }
            
             if (!empty($request["dateFilter"]['column']) && 
                 !empty($request["dateFilter"]['start']) && 
                 !empty($request["dateFilter"]['end'])) {
                 $column = trim($request["dateFilter"]['column']);
-                $start  = trim($request["dateFilter"]['start']).' 00:00:00.000';
-                $end    = trim($request["dateFilter"]['end']).' 23:59:59.999';  
+                if (!preg_match('/^[A-Za-z0-9_.]+$/', $column)) { $column = 'ORDER_ID'; }
+                $start  = SqlSafe::str(trim($request["dateFilter"]['start'])).' 00:00:00.000';
+                $end    = SqlSafe::str(trim($request["dateFilter"]['end'])).' 23:59:59.999';  
                 $filterwhere[] = $column . ' BETWEEN "' . $start . '" AND "' . $end . '" ';
             }
         }
         
         if (!empty($request["ptype"])) {
             if (!empty($fi["zones"]['id'])) {
-                $filterwhere[] = 'ZONE_ID = ' . $fi["zones"]['id'];
+                $filterwhere[] = 'ZONE_ID = ' . SqlSafe::int($fi["zones"]['id']);
             }
         }
         
@@ -977,7 +980,7 @@ class ordersList_BE {
 
         //====================== Global Search ==========================
         if (isset($request['search']) && $bool && $sherch && $request['search']['value'] != '') {
-            $str = $request['search']['value'];
+            $str = SqlSafe::str($request['search']['value']);
             $globalSearch[] = 'SUB_ORDER_ID LIKE "%'.$str.'%" ';
             $globalSearch[] = 'ORDERBY LIKE "%'.$str.'%" ';
             $globalSearch[] = 'DELIVERYBY LIKE "%'.$str.'%" ';

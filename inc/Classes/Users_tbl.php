@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 require_once __DIR__ . '/StoreSettings.php';
 class Users_tbl {
     //---------users---------------
@@ -256,16 +257,16 @@ class Users_tbl {
 		$uid = $_SESSION['USER_ID'];
         if (!empty($_GET["search"]) && $_GET["search"]!='undefined') {
             $query .= $this->qwhere();
-            $query .= ' (J.TEL_NUMBER LIKE "%'.$_GET["search"].'%" ';
-            $query .= ' OR A.USER_LOGIN = "'.$_GET["search"].'" ';
-            $query .= ' OR K.FULL_NAME LIKE "%'.$_GET["search"].'%" ';
-            $query .= ' OR E.ADDRESS LIKE "%'.$_GET["search"].'%"';
-            $query .= ' OR F.CI_NAME LIKE "%'.$_GET["search"].'%"';
-            $query .= ' OR G.GOV_NAME LIKE "%'.$_GET["search"].'%"';
-            $query .= ' OR H.CO_NAME LIKE "%'.$_GET["search"].'%"';
-            $query .= ' OR C.BR_NAME LIKE "%'.$_GET["search"].'%" ';
+            $query .= ' (J.TEL_NUMBER LIKE "%'.SqlSafe::str($_GET["search"]).'%" ';
+            $query .= ' OR A.USER_LOGIN = "'.SqlSafe::str($_GET["search"]).'" ';
+            $query .= ' OR K.FULL_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%" ';
+            $query .= ' OR E.ADDRESS LIKE "%'.SqlSafe::str($_GET["search"]).'%"';
+            $query .= ' OR F.CI_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%"';
+            $query .= ' OR G.GOV_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%"';
+            $query .= ' OR H.CO_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%"';
+            $query .= ' OR C.BR_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%" ';
 
-            $query .= ' OR Z.ZONE_NAME LIKE "%'.$_GET["search"].'%") ';
+            $query .= ' OR Z.ZONE_NAME LIKE "%'.SqlSafe::str($_GET["search"]).'%") ';
         }
         if (!empty($_GET['utype'])) {
 			
@@ -298,7 +299,7 @@ class Users_tbl {
         }
         $limit = "ORDER BY A.USER_ID DESC ";
         if (!empty($_GET['start']) && !empty($_GET['length'])) {
-            $limit .= " LIMIT " . $_GET['start'] . ", ".$_GET['length']." ";
+            $limit .= " LIMIT " . SqlSafe::int($_GET['start']) . ", ".SqlSafe::int($_GET['length'])." ";
         }
         $stmtTotal = $this->conn->prepare("SELECT USER_ID FROM " . $this->TableUser); //. " WHERE ADMIN_TYPE = 1 ");
         $stmtTotal->execute();

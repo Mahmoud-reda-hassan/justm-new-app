@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 require_once __DIR__ . '/StoreSettings.php';
 include_once __DIR__.'/OrderPhone.php'; // لا نعتمد على autoload (بعض نقاط الدخول لا تسجله)
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
@@ -106,9 +107,9 @@ class Order_tbl {
 		switch ($request["ptype"]) {
 		    case 1: //منطقة الاداريين
 		    	if(isset($request["ex"]) && $request["ex"] > 0){
-		    		$globalwhere[] = ' A.EXISTS_ID = '. $request["ex"];
+		    		$globalwhere[] = ' A.EXISTS_ID = '. SqlSafe::int($request["ex"]);
 		    	} else if(isset($request["ex"],$fi["exists"]['id']) && $fi["exists"]['id'] > 0 && $bool){
-		    		$globalwhere[] = ' A.EXISTS_ID = '. $fi["exists"]['id'];
+		    		$globalwhere[] = ' A.EXISTS_ID = '. SqlSafe::int($fi["exists"]['id']);
 		    	}
 		        break;
 		    case 3:  //منطقة مندوبين الشحن

@@ -1,5 +1,6 @@
 <?php 
 include_once(__dir__.'/../../configDateTimeFN.php');
+require_once __DIR__.'/../../Classes/secure/SqlSafe.php';
 class accounts_BE {
     private static $ordersTbl 		= 'orders';
     private static $cusOrderTbl 	= 'custody_orders';
@@ -287,7 +288,7 @@ class accounts_BE {
 		}
 		/*$order = '';
 		if(isset($request['order'])){
-            $order = ' ORDER BY ORDER_ID  '.strtoupper($request['order']['0']['dir']);
+            $order = ' ORDER BY ORDER_ID  '.SqlSafe::dir($request['order']['0']['dir'] ?? '');
         }*/
 		return $orderSql;
 	}
@@ -299,7 +300,7 @@ class accounts_BE {
 		//====================== Global Where ==========================
 		if(!empty($request["did"]) && $request["did"]){
 			$request["did"] = htmlspecialchars(strip_tags(trim($request["did"])));
-			$globalwhere[] = " DELIVERYID = ".$request["did"];
+			$globalwhere[] = " DELIVERYID = ".SqlSafe::int($request["did"]);
 		}
 		//====================== Filter Where ==========================
         //تستخدم الفلاتر التالية فى كل الصفحات معاده صفحة المندوب
@@ -332,22 +333,22 @@ class accounts_BE {
 	    
 	    //البحث عن امر البيع
 	    if (!empty($request['columns'][1]['search']['value'])) {
-	    	$filterwhere[] = 'SUB_ORDER_ID LIKE "%' . $request['columns'][1]['search']['value'].'%"';
+	    	$filterwhere[] = 'SUB_ORDER_ID LIKE "%' . SqlSafe::str($request['columns'][1]['search']['value']).'%"';
 	    }
 	    
         //تصفية حالة امر البيع
 	    if (!empty($request['columns'][2]['search']['value'])) {
-	    	$filterwhere[] = 'STA_ID = ' . $request['columns'][2]['search']['value'];
+	    	$filterwhere[] = 'STA_ID = ' . SqlSafe::int($request['columns'][2]['search']['value']);
 	    }
 	    
 	    //البحث عن اسم العميل
 	    if (!empty($request['columns'][3]['search']['value'])) {
-	        $filterwhere[] = 'CLIENT_NAME LIKE "' . $request['columns'][3]['search']['value'].'%"';
+	        $filterwhere[] = 'CLIENT_NAME LIKE "' . SqlSafe::str($request['columns'][3]['search']['value']).'%"';
 	    }
 	    
 	    //البحث عن اسم المندوب
 	    if (!empty($request['columns'][4]['search']['value'])) {
-	        $filterwhere[] = 'DELIVERYBY LIKE "%' . $request['columns'][4]['search']['value'].'%"';
+	        $filterwhere[] = 'DELIVERYBY LIKE "%' . SqlSafe::str($request['columns'][4]['search']['value']).'%"';
 	    }
 	    
 	    //تصفية الاوامر حسب التاريخ

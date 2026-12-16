@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/secure/SqlSafe.php';
 
 /*================================================
 **  Client Database Table
@@ -287,7 +288,7 @@ class Suppliers_tbl {
 			$order = $jmOrder;
 		} elseif(isset($_POST['order'])){
 			$columnsArr = ['SUP_ID', 'SUP_NAME', 'ADDRESS', 'TEL_NUMBER', 'INVO_COUNT'];
-            $order =  ' ORDER BY '.$columnsArr[$_POST['order']['0']['column']].' '.$_POST['order']['0']['dir'].' ';
+            $order =  ' ORDER BY '.SqlSafe::col($columnsArr, $_POST['order']['0']['column']).' '.SqlSafe::dir($_POST['order']['0']['dir']).' ';
         }
 		// إنشاء جملة  limit  لاستعلام SQL لمعالجة البيانات من جانب الخادم
 		if(isset($_POST['start']) && $_POST['length'] != -1 ) {
