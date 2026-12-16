@@ -5,7 +5,11 @@
  * (لو اتفعّل قبل كده بيمسح نفسه من غير ما يعمل حاجة. وأي حد مش مدير مش بيشوف حاجة.)
  */
 require_once dirname(__DIR__) . '/config.php';
+require_once ABSPATH . 'inc/Databases/dbconn.php';
+require_once ABSPATH . 'inc/auth_system.php';
 session_start();
+$db = (new dbconn())->getConnection(DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_CHARSET);
+Auth::check(); // نفس تحقق لوحة التحكم: يستعيد الجلسة من كوكي الدخول لو انتهت
 function ins_page($title, $msg, $code = 200, $link = '') {
     http_response_code($code);
     echo '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . htmlspecialchars($title) . '</title></head>'
@@ -13,12 +17,13 @@ function ins_page($title, $msg, $code = 200, $link = '') {
        . '<h2 style="margin:0 0 10px;color:#3730a3">' . htmlspecialchars($title) . '</h2><p style="color:#475569;line-height:1.9">' . $msg . '</p>' . $link . '</div></body></html>';
     exit;
 }
-if ((int)($_SESSION['USER_ID'] ?? 0) !== 1) {
-    ins_page('غير مصرّح', 'سجّل دخولك على لوحة التحكم بحساب مُنشئ النظام الأول، وبعدها افتح الرابط ده تاني.', 403);
+if (empty($_SESSION['USER_ID'])) {
+    ins_page('غير مصرّح', 'سجّل دخولك على لوحة التحكم الأول، وبعدها افتح الرابط ده تاني.', 403);
 }
-require_once ABSPATH . 'inc/Databases/dbconn.php';
+if ((int)$_SESSION['USER_ID'] !== 1) {
+    ins_page('غير مصرّح', 'الحساب اللي داخل بيه (رقم ' . (int)$_SESSION['USER_ID'] . ') مش حساب مُنشئ النظام (رقم 1). التفعيل لمُنشئ النظام فقط.', 403);
+}
 require_once ABSPATH . 'inc/Classes/StoreSetup.php';
-$db = (new dbconn())->getConnection(DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_CHARSET);
 $adminId = (int)$_SESSION['USER_ID'];
 $ss = new StoreSetup($db);
 
