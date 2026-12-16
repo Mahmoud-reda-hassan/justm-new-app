@@ -48,7 +48,8 @@
 				});
 				document.getElementById('og-' + names.indexOf(g)).innerHTML = h;
 			});
-			var c = cur(), btn = document.getElementById('addBtn'), pr = document.getElementById('price'), st = document.getElementById('stk');
+			var c = cur(), btn = document.getElementById('addBtn'), buy = document.getElementById('buyBtn'), pr = document.getElementById('price'), st = document.getElementById('stk');
+			if (buy) buy.disabled = !c || c.avail <= 0;
 			if (!c) { btn.disabled = true; btn.textContent = 'اختار الخيارات'; st.textContent = ''; var ps = P.codes.map(function (x) { return x.price; }); pr.textContent = money(Math.min.apply(null, ps)); return; }
 			pr.textContent = money(c.price);
 			if (c.avail <= 0) { btn.disabled = true; btn.textContent = 'غير متوفر حاليًا'; st.textContent = ''; return; }
@@ -62,6 +63,11 @@
 			if (o) { var g = decodeURIComponent(o.dataset.g), v = decodeURIComponent(o.dataset.v); sel[g] = sel[g] === v ? undefined : v; draw(); }
 			if (e.target.closest('#qm')) { qty = Math.max(1, qty - 1); draw(); }
 			if (e.target.closest('#qp')) { var c = cur(); qty = c ? Math.min(c.avail, qty + 1) : qty + 1; draw(); }
+			if (e.target.closest('#buyBtn')) {
+				var c3 = cur(); if (!c3 || c3.avail <= 0) return;
+				try { sessionStorage.setItem('jmBuyNow', JSON.stringify([{ code: c3.code, name: P.name, price: c3.price, img: P.img, opts: names.map(function (g) { return c3.opts[g]; }).join(' · '), qty: qty, avail: c3.avail }])); } catch (er) {}
+				location.href = '?p=checkout&buy=1'; return;
+			}
 			if (e.target.closest('#addBtn')) {
 				var c2 = cur(); if (!c2 || c2.avail <= 0) return;
 				add({ code: c2.code, name: P.name, price: c2.price, img: P.img, opts: names.map(function (g) { return c2.opts[g]; }).join(' · '), qty: qty, avail: c2.avail });

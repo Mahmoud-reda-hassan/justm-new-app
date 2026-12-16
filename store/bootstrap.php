@@ -3,7 +3,9 @@
 require_once dirname(__DIR__) . '/config.php';
 require_once ABSPATH . 'inc/Databases/dbconn.php';
 require_once ABSPATH . 'inc/Classes/StoreSettings.php';
+spl_autoload_register(function ($c) { $f = ABSPATH . 'inc/Classes/' . $c . '.php'; if (is_file($f)) include_once $f; });
 require_once __DIR__ . '/lib/Catalog.php';
+require_once __DIR__ . '/lib/Checkout.php';
 
 $STORE = StoreSettings::all() + ['store_id' => 0, 'user_id' => 0, 'order_type' => 6];
 function store_off($msg = 'المتجر غير متاح حاليًا') {

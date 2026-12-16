@@ -19,8 +19,12 @@ switch ($p) {
         include __DIR__ . '/views/product.php'; break;
     case 'cart':
         $title = 'السلة'; include __DIR__ . '/views/cart.php'; break;
+    case 'checkout':
+        $title = 'إتمام الطلب'; $active = 'cart'; include __DIR__ . '/views/checkout.php'; break;
+    case 'done':
+        $title = 'تم استلام طلبك'; $active = 'cart'; include __DIR__ . '/views/done.php'; break;
     case 'track':
-        $title = 'تتبّع الطلب'; echo '<div class="w"><div class="empty">تتبّع الطلب (المرحلة ٣)</div></div>'; break;
+        $title = 'تتبّع الطلب'; $active = 'track'; include __DIR__ . '/views/track.php'; break;
     default:
         $p = 'home'; $active = 'home';
         $new = $cat->products(['size' => 10, 'avail' => 1]);

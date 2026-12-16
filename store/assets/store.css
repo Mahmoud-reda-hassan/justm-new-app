@@ -70,3 +70,5 @@ html,body{overflow-x:hidden;max-width:100%}
 .sheet.on{transform:none}.sheet h4{margin:0 0 4px;font-size:16px;color:#15803d}.sheet p{margin:0 0 12px;color:#64748b;font-size:13px}.sheet .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sheet a,.sheet button{display:block;text-align:center;border:0;border-radius:12px;padding:12px;font:800 14px inherit;font-family:inherit;cursor:pointer}.sheet .s1{background:#eef2ff;color:#4338ca}.sheet .s2{background:#22c55e;color:#fff}
 .shade{position:fixed;inset:0;background:#0006;z-index:79;display:none}.shade.on{display:block}
 @media(min-width:800px){.sheet{max-width:420px;margin:0 auto;border-radius:20px;bottom:20px}}
+select.in,textarea.in,input.in{color:#0f172a;font-family:inherit}textarea.in{resize:vertical}select.in{appearance:auto}
+.pd .stk .add{flex:1}
