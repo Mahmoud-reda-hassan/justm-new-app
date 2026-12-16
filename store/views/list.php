@@ -1,0 +1,11 @@
+<?php
+$qs = function (array $o) use ($f) { return '?' . http_build_query(array_filter(array_merge(['p' => 'list'], $f, $o), function ($v) { return $v !== '' && $v !== null && $v !== 0 && $v !== '0'; })); };
+$sorts = ['' => 'الأحدث', 'low' => 'الأقل سعرًا', 'high' => 'الأعلى سعرًا']; ?>
+<div class="w"><div class="tb"><?php foreach ($sorts as $k => $v): ?><a class="<?= ($f['sort'] ?? '') === $k ? 'on' : '' ?>" href="<?= h($qs(['sort' => $k, 'page' => 1])) ?>"><?= $v ?></a><?php endforeach; ?></div>
+<div class="lay"><div class="fl" style="display:block"><form method="get"><input type="hidden" name="p" value="list"><input type="hidden" name="sort" value="<?= h($f['sort'] ?? '') ?>">
+<div class="c"><h5>القسم</h5><label><input type="radio" name="cat" value="" <?= empty($f['cat']) ? 'checked' : '' ?>> الكل</label><?php foreach ($cats as $c): ?><label><input type="radio" name="cat" value="<?= (int)$c['CAT_ID'] ?>" <?= ((int)($f['cat'] ?? 0) === (int)$c['CAT_ID']) ? 'checked' : '' ?>> <?= h($c['CAT_NAME']) ?> (<?= (int)$c['N'] ?>)</label><?php endforeach; ?></div>
+<div class="c"><h5>السعر</h5><input type="number" name="min" min="0" placeholder="من" value="<?= h($f['min'] ?? '') ?>"> <input type="number" name="max" min="0" placeholder="إلى" value="<?= h($f['max'] ?? '') ?>"></div>
+<div class="c"><h5>التوفر</h5><label><input type="checkbox" name="avail" value="1" <?= !empty($f['avail']) ? 'checked' : '' ?>> المتاح فقط</label></div>
+<input type="hidden" name="q" value="<?= h($f['q'] ?? '') ?>"><button class="fbtn">تطبيق</button></form></div>
+<div><?php if (!$res['rows']): ?><div class="empty">مفيش منتجات مطابقة</div><?php else: ?><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"><?php foreach ($res['rows'] as $r) include __DIR__ . '/card.php'; ?></div>
+<div style="display:flex;gap:8px;justify-content:center;margin:16px 0"><?php if ($res['page'] > 1): ?><a class="add" style="width:auto;padding:9px 20px" href="<?= h($qs(['page' => $res['page'] - 1])) ?>">‹ السابق</a><?php endif; ?><?php if ($res['more']): ?><a class="add" style="width:auto;padding:9px 20px" href="<?= h($qs(['page' => $res['page'] + 1])) ?>">التالي ›</a><?php endif; ?></div><?php endif; ?></div></div></div>
