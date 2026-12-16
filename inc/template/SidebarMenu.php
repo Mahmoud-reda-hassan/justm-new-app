@@ -795,7 +795,7 @@ if ($loginType === 1 && $pageType > 0) {
                                             </a>
                                         </li>
             							<?php } ?>
-            							<?php if(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true)){ ?>
+            							<?php if((int)($_SESSION["USER_ID"] ?? 0) === 1){ ?>
                                         <li class="nav-item">
                                             <a href="?Go=DatabaseUpdate" class="nav-link">
                                                 <i class="fa fa-ellipsis-v nav-icon "></i>
@@ -805,7 +805,7 @@ if ($loginType === 1 && $pageType > 0) {
                                             </a>
                                         </li>
             							<?php } ?>
-            							<?php if(isset($_SESSION["USER_GRUOP_NAME"]) && in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true) && is_file(ABSPATH.'/store/settings.php')){ ?>
+            							<?php if((int)($_SESSION["USER_ID"] ?? 0) === 1 && is_file(ABSPATH.'/store/settings.php')){ ?>
                                         <li class="nav-item">
                                             <a href="?Go=StoreSetup" class="nav-link">
                                                 <i class="fa fa-ellipsis-v nav-icon "></i>

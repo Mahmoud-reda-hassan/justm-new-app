@@ -385,8 +385,8 @@ function ResponseData($data){
 					break;
 				case 'dbUpdateStatus':
 				case 'dbUpdateRun':
-					// تحديث قاعدة البيانات من الإعدادات: للمدير العام/المالك فقط
-					if (!in_array(trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')), array('Administrator','Owner'), true)) {
+					// تحديث قاعدة البيانات (المايجريشن): للمستخدم اللي أنشأ النظام فقط (USER_ID = 1)
+					if ((int)($_SESSION["USER_ID"] ?? 0) !== 1) {
 						ResponseData(array('error', 'خطأ', 'ليس لديك صلاحية.', []));
 					}
 					try {
@@ -406,8 +406,8 @@ function ResponseData($data){
 				case 'storeSetupCreateUser':
 				case 'storeSetupActivate':
 				case 'storeSetupDeactivate':
-					// شاشة تفعيل المتجر الإلكتروني: للمدير العام/المالك فقط
-					if (!in_array(trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')), array('Administrator','Owner'), true)) {
+					// شاشة تفعيل المتجر الإلكتروني (تفعيل/إيقاف/مايجريشن): للمستخدم اللي أنشأ النظام فقط (USER_ID = 1)
+					if ((int)($_SESSION["USER_ID"] ?? 0) !== 1) {
 						ResponseData(array('error', 'خطأ', 'ليس لديك صلاحية.', []));
 					}
 					try {
@@ -416,7 +416,7 @@ function ResponseData($data){
 						if (!StoreSetup::installed()) { ResponseData(array('error', 'خطأ', 'المتجر غير مثبّت على هذا السيرفر (مجلد store غير موجود).', [])); }
 						switch ($_POST['CONTROL']) {
 							case 'storeSetupStatus':
-								$stt = $ss->status(); $stt['can_deactivate'] = (trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')) === 'Administrator');
+								$stt = $ss->status(); $stt['can_deactivate'] = true;
 								ResponseData(array('success', 'ناجح', '', $stt));
 							case 'storeSetupCreateUser':
 								$r = $ss->createUser((string)($_POST['first'] ?? ''), (string)($_POST['last'] ?? ''));
@@ -425,10 +425,6 @@ function ResponseData($data){
 								$r = $ss->activate((int)($_POST['user_id'] ?? 0), (string)($_POST['name'] ?? ''), (int)$_SESSION["USER_ID"]);
 								ResponseData(array('success', 'ناجح', 'تم تفعيل المتجر.', $r));
 							default:
-								// إيقاف المتجر: للمجموعة Administrator فقط (مش Owner)
-								if (trim((string)($_SESSION["USER_GRUOP_NAME"] ?? '')) !== 'Administrator') {
-									ResponseData(array('error', 'خطأ', 'إيقاف المتجر متاح للمدير العام (Administrator) فقط.', []));
-								}
 								$ss->deactivate();
 								ResponseData(array('success', 'ناجح', 'تم إيقاف المتجر.', []));
 						}

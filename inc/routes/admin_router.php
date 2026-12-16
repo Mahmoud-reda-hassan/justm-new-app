@@ -193,13 +193,13 @@ return [
         "view" => "DatabaseUpdate",
         "title" => "تحديث قاعدة البيانات",
         "js" => ["DatabaseUpdate.js"],
-        "permission" => in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner'], true)
+        "permission" => (int)($_SESSION['USER_ID'] ?? 0) === 1
     ],
     "StoreSetup" => [
         "view" => "StoreSetup",
         "title" => "تفعيل المتجر الإلكتروني",
         "js" => ["StoreSetup.js"],
-        "permission" => in_array(trim($_SESSION['USER_GRUOP_NAME'] ?? ''), ['Administrator','Owner'], true) && is_file(__DIR__ . '/../../store/settings.php')
+        "permission" => (int)($_SESSION['USER_ID'] ?? 0) === 1 && is_file(__DIR__ . '/../../store/settings.php')
     ],
     "ReceivePayments" => [
         "view" => "ReceivePayments",

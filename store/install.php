@@ -1,6 +1,6 @@
 <?php
 /**
- * رابط التفعيل لمرة واحدة: افتحه وانت داخل على لوحة التحكم كمدير عام/مالك:  /store/install.php
+ * رابط التفعيل لمرة واحدة: افتحه وانت داخل على لوحة التحكم بحساب مُنشئ النظام (USER_ID = 1):  /store/install.php
  * بينشئ مستخدم المتجر، ويفعّل المتجر، وينفّذ مايجريشن نوع الأمر، وبعدها يمسح نفسه.
  * (لو اتفعّل قبل كده بيمسح نفسه من غير ما يعمل حاجة. وأي حد مش مدير مش بيشوف حاجة.)
  */
@@ -13,9 +13,8 @@ function ins_page($title, $msg, $code = 200, $link = '') {
        . '<h2 style="margin:0 0 10px;color:#3730a3">' . htmlspecialchars($title) . '</h2><p style="color:#475569;line-height:1.9">' . $msg . '</p>' . $link . '</div></body></html>';
     exit;
 }
-$grp = trim((string)($_SESSION['USER_GRUOP_NAME'] ?? ''));
-if (empty($_SESSION['USER_ID']) || !in_array($grp, ['Administrator', 'Owner'], true)) {
-    ins_page('غير مصرّح', 'سجّل دخولك على لوحة التحكم كمدير عام/مالك الأول، وبعدها افتح الرابط ده تاني.', 403);
+if ((int)($_SESSION['USER_ID'] ?? 0) !== 1) {
+    ins_page('غير مصرّح', 'سجّل دخولك على لوحة التحكم بحساب مُنشئ النظام الأول، وبعدها افتح الرابط ده تاني.', 403);
 }
 require_once ABSPATH . 'inc/Databases/dbconn.php';
 require_once ABSPATH . 'inc/Classes/StoreSetup.php';

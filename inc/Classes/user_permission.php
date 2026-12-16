@@ -463,13 +463,11 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$this->Pagelink = "ShippingCompanies";
 	            				array_push($this->js_footer,"ShippingCompanies.js");
 	            				array_push($this->js_footer,"ShippingCompanyImport.js");
-	            		} else if ($_GET["Go"] === "DatabaseUpdate" && isset($_SESSION["USER_GRUOP_NAME"]) &&
-	            				in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true)){
+	            		} else if ($_GET["Go"] === "DatabaseUpdate" && (int)($_SESSION["USER_ID"] ?? 0) === 1){
 	            				$this->title 	= "تحديث قاعدة البيانات";
 	            				$this->Pagelink = "DatabaseUpdate";
 	            				array_push($this->js_footer,"DatabaseUpdate.js");
-	            		} else if ($_GET["Go"] === "StoreSetup" && isset($_SESSION["USER_GRUOP_NAME"]) &&
-	            				in_array(trim($_SESSION["USER_GRUOP_NAME"]), ['Administrator','Owner'], true) && is_file(ABSPATH.'/store/settings.php')){
+	            		} else if ($_GET["Go"] === "StoreSetup" && (int)($_SESSION["USER_ID"] ?? 0) === 1 && is_file(ABSPATH.'/store/settings.php')){
 	            				$this->title 	= "تفعيل المتجر الإلكتروني";
 	            				$this->Pagelink = "StoreSetup";
 	            				array_push($this->js_footer,"StoreSetup.js");
