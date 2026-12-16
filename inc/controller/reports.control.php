@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once(__DIR__.'/../require_login.php');
 include_once(__dir__.'/../../config.php');
 include_once(ABSPATH.'/inc/Databases/dbconn.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/reports_BE.php');

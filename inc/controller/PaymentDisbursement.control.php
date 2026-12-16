@@ -4,6 +4,7 @@ require_once(__dir__.'/../../config.php');
 include_once(ABSPATH.'/inc/Databases/dbconn.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/PaymentDisbursement_BE.php');
 session_start();
+require_once(__DIR__.'/../require_login.php');
 // تحقق من دعم Brotli في الـ Accept-Encoding
 $http_RQM = $_SERVER['REQUEST_METHOD'];
 $DBconn   = new dbconn();
