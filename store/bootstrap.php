@@ -11,10 +11,20 @@ function store_off($msg = 'المتجر غير متاح حاليًا') {
     exit;
 }
 if (empty($STORE['enabled'])) store_off();
-if ((int)$STORE['store_id'] <= 0 || (int)$STORE['user_id'] <= 0) store_off('المتجر غير مهيّأ بعد.');
+if ((int)$STORE['user_id'] <= 0) store_off('المتجر غير مهيّأ بعد.');
 
 $Database = new dbconn();
 $db = $Database->getConnection(DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_CHARSET);
 
+/** المخزن: لو store_id في الإعدادات > 0 يتستخدم، وإلا (الافتراضي) مخزن البيع (STTY_ID=2) في الفرع الرئيسي (BR_MAIN=1). */
+function store_resolve_id($db, $cfg) {
+    if ((int)$cfg['store_id'] > 0) return (int)$cfg['store_id'];
+    $r = $db->query("SELECT S.STO_ID FROM STORES S JOIN BRANCHES B ON B.BR_ID = S.BRANCH_ID
+                     WHERE B.BR_MAIN = 1 AND S.STTY_ID = 2 ORDER BY B.BR_ID, S.STO_ID LIMIT 1")->fetchColumn();
+    return (int)$r;
+}
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function money($v) { $v = (float)$v; return rtrim(rtrim(number_format($v, 2, '.', ','), '0'), '.') . ' ج'; }
+
+$STORE['store_id'] = store_resolve_id($db, $STORE);
+if ($STORE['store_id'] <= 0) store_off('مفيش مخزن بيع في الفرع الرئيسي.');
