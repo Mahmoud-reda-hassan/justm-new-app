@@ -173,7 +173,6 @@ class City_tbl {
 			    $rows[] = $record['CI_ID']; 
 			    $rows[] = $record['CI_ID']; 
 			    $rows[] = $record['CI_NAME'];
-			    //$rows[] = $record['GOV_NAME_EN'];
 			    $records[] = $rows;
 		    }
 			echo json_encode($records);

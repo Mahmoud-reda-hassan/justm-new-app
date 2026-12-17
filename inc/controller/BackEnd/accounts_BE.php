@@ -17,20 +17,7 @@ class accounts_BE {
     public 	$rq_parm ;
 	public  $delivery_id ;
 	
-    //private $oExistisTbl 	= 'ORDER_EXISTS';
     
-    //private $addressTbl 	= 'ADDRESSES';
-    //private $clientTbl 	= 'CLIENT';
-    //private $telephonTbl 	= 'TELEPHONES';
-    //private $cityTbl 		= 'CITY';
-    //private $govTbl 		= 'GOV';
-    //private $zonesTbl 	= 'ZONES';
-    //private $oProTbl 		= 'ORDER_PRODUCT';
-    //private $proCodeTbl 	= 'PRODUCT_CODES';
-    //private $prodTbl 		= 'PRODUCTS';
-    //private $invoTbl 		= 'invoices';
-    //private $oservTbl 	= 'order_service';
-    //private $osertexTbl 	= 'order_service_text';
     
     
     
@@ -158,14 +145,7 @@ class accounts_BE {
 
         $wh_result  = $sqlWHERE . $sqlSEARCH . $sqlORDERBY . $sqlLIMIT;
 		$wh_total   = $sqlwex ;
-	//	$Query_odata= $Query_total;
 		
-        /*return array(
-        	"result" 	=> $Query_result,
-        	"total"  	=> $Query_total ,
-        	"odata"  	=> $Query_odata,
-        	"QueryData" => $sqlSELECT 
-        );*/
         return array(
         	"wh_result" 	=> $wh_result,
         	"wh_total"  	=> $wh_total ,
@@ -286,10 +266,6 @@ class accounts_BE {
 		        $orderSql = ' ORDER BY ' . implode(', ', $orderParts);
 		    }
 		}
-		/*$order = '';
-		if(isset($request['order'])){
-            $order = ' ORDER BY ORDER_ID  '.SqlSafe::dir($request['order']['0']['dir'] ?? '');
-        }*/
 		return $orderSql;
 	}
 	private function query_Where   (&$request, $fi, $bool=TRUE ) {
@@ -359,7 +335,6 @@ class accounts_BE {
 	    
 	    //البحث عن سعر البيع
 	    if (!empty($request['columns'][6]['search']['value'])) {
-	    	//$filterwhere[] = 'ORDER_STATUS = ' . $request['columns'][6]['search']['value'];
 	    }
 		
         //=================================================================
@@ -406,20 +381,17 @@ class accounts_BE {
 	        $oidarr   = array();
 	        $records  = array();
 	        $us       = unserialize($_SESSION['USER_SCRIPT']);
-	        $fi       = '';//json_decode($_COOKIE['filt_'. str_replace("*","_",$this->rq_parm['url'])], true);
+	        $fi       = '';
 	        $sqlQuery = self::main_query($fi,$us);
 	       
 	        
-	      // echo $sqlQuery['wh_result'];
 	        
-	        $stmt 		= $this->conn->prepare($sqlQuery['QueryData'].$sqlQuery['wh_result']); //$sqlSELECT . $sqlWHERE . $sqlSEARCH . $sqlGROUP . $sqlhaving . $sqlORDERBY);
+	        $stmt 		= $this->conn->prepare($sqlQuery['QueryData'].$sqlQuery['wh_result']);
 	        $stmt->execute();
 	        
-	        $stmtTotal 	= $this->conn->prepare($sqlQuery['QueryData'].$sqlQuery['wh_total']); //$sqlSELECT . $sqlwex . $sqlGROUP . $sqlhaving);
+	        $stmtTotal 	= $this->conn->prepare($sqlQuery['QueryData'].$sqlQuery['wh_total']);
 	        $stmtTotal->execute();
 	        
-	        /*$stmtodata 	= $this->conn->prepare($sqlQuery['odata']); //$sqlSELECT . $sqlWHERE . $sqlSEARCH . $sqlGROUP . $sqlhaving . $sqlORDERBY . $sqlLIMIT);
-	        $stmtodata->execute();*/
 	        
 	        $custodyTotal = self::custodyTotal (); 
 	        
@@ -437,7 +409,6 @@ class accounts_BE {
 			} elseif($this->rq_parm["CONTROL"] == "OrdersCustody"){
 				$usex = $us['Admin'][$this->rq_parm["CONTROL"]];
 			}
-	       // $usex = $us['Admin']['orderlist_ex'.$this->rq_parm["ex"]];
 	
 	        while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
 	            /*
@@ -457,7 +428,6 @@ class accounts_BE {
 					$usex = true;
 				}
 	            $rowsTbl = array();
-	            //$rowsTbl[2] = self::listOrders_btns($this->rq_parm,$record,$usex);
 				$badgcolor = " badge-light ";
 				if($record['CUST_STAT']==="FREEZE"){
 					$badgcolor = " badge-red50 ";
@@ -559,7 +529,6 @@ class accounts_BE {
 	            $defaultData["iTotalRecords"]         = $displayRecords;
 	            $defaultData["iTotalDisplayRecords"]  = $allRecords;
 	            $defaultData["data"]                  = $records;
-	            //$defaultData["cuTotal"]               = ;
 	            $defaultData["odata"]             	  = $oidarr;
 	        }
 	        $output = $defaultData;

@@ -80,21 +80,16 @@ class shipment_BE {
 	//========== وظائف جزئية يعتمد عليها الوظائف العامة========
  	//الاستعلامات المستخدمه فى هذا الكائن
 	private function query () {
-		//$this->order_id     = array_keys($this->orderobj);
 		$this->delivery_id = htmlspecialchars(strip_tags(trim($this->delivery_id)));
 		$this->shiping_date = htmlspecialchars(strip_tags(date_format(date_create($this->shiping_date), "Y/m/d H:i:s")));
 		$this->user_action = htmlspecialchars(strip_tags(trim($this->user_action)));
 		$this->user_group = htmlspecialchars(strip_tags(trim($this->user_group)));
 		$query = array();
-		//$query['resetCustody_PRO'] = 'UPDATE custody_product AS CS LEFT JOIN order_product AS OP ON CS.PRO_CODE = OP.PRO_CODE
 		//								SET CS.QTY = CS.QTY + OP.DELIVERED_QTY
 		//								WHERE CS.USER_ID = :uid
-		//								 AND OP.ORDER_ID = :oid ';
-		//$query['resetOrder_PRO'] = "UPDATE order_product AS OP LEFT JOIN orders AS O ON OP.ORDER_ID = O.ORDER_ID
 		//							SET  OP.DELIVERED_QTY = 0,
 		//							 OP.PRO_STATUSE='waiting'
 		//							WHERE OP.ORDER_ID = :oid
-		//							 AND O.DELIVERY_ID = :deliveryid";
 		$query['setORDER_PRO'] = 'UPDATE `order_product` SET `DELIVERED_QTY`=  :oapp , PRO_STATUSE = :pstat ,LAST_UPDATE = NOW(3) WHERE PRO_CODE = :procode AND ORDER_ID = :oid';
 		$query['setORDER_Returned_PRO'] = 'UPDATE `order_product` SET `RETURNED_QTY`=  :oapp, PRO_STATUSE = :pstat ,LAST_UPDATE = NOW(3) WHERE PRO_CODE = :procode AND ORDER_ID = :oid';
 
@@ -112,7 +107,6 @@ class shipment_BE {
 
 		$query['setCUST_PROD'] = 'UPDATE `custody_product` SET `DELIVERED_QTY`=  :oapp , PRO_STATUSE = :pstat , LAST_UPDATE = now() WHERE PRO_CODE = :procode AND ORDER_ID = :oid AND USER_ID = :deliveryid';
 		$query['setCUST_RETURN_PROD'] = 'UPDATE `custody_return_product` SET `RETURNED_QTY`=  :oapp , PRO_STATUSE = :pstat , LAST_UPDATE = now() WHERE PRO_CODE = :procode AND ORDER_ID = :oid AND USER_ID = :deliveryid';
-		//$query['setCUST_PROD'] = 'UPDATE `custody_product` SET `QTY`=`QTY` - :appQty WHERE PRO_CODE = :procode AND USER_ID = :deliveryid';
 		$query['setCUST_STAT'] = 'UPDATE `custody_orders` SET `CUST_STAT`= :custstat , LAST_UPDATE = NOW()  WHERE ORDER_ID = :oid AND USER_ID = :deliveryid ';
 		$query['countProduct'] = 'SELECT COUNT(DISTINCT ORDER_ID) AS orderCount, SUM(QTY) AS proCount FROM order_product WHERE FIND_IN_SET(ORDER_ID, :oid)';
 		$query['getOProducts'] = "SELECT OP.ORDER_ID,
@@ -358,28 +352,14 @@ class shipment_BE {
 									  A.STO_ID,
 									  CO.CUST_STAT
 									ORDER BY A.DATE_CREATED";
-		/*		$query['checkOProductSTO'] = 'SELECT OP.ORDER_ID, OP.PRO_CODE, SP.STO_QTY, (SP.STO_QTY - SUM(OP.QTY)) AS NEWQTY
-										FROM  order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-										GROUP BY OP.ORDER_ID,OP.PRO_CODE
-										HAVING NEWQTY < 0 AND OP.ORDER_ID = :oid';*/
 		$query["getAllDataOrders"] = 'SELECT * FROM ORDERS WHERE ORDER_ID IN (:oids)';
 		$query['getStoreProducts'] = 'SELECT STO_ID, JSON_OBJECTAGG(PRO_CODE, STO_QTY)AS STO_PRO FROM STORES_PRODUCT WHERE STO_ID = :stoid AND  FIND_IN_SET (PRO_CODE,:procode)';
-		/*		$query['checkOProductSTO'] = 'SELECT OP.ORDER_ID, OP.PRO_CODE, SP.STO_QTY, (SP.STO_QTY - SUM(OP.QTY)) AS NEWQTY
-									  FROM  order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-									  GROUP BY OP.ORDER_ID,OP.PRO_CODE
-									  HAVING NEWQTY < 0 AND OP.ORDER_ID = :oid';*/
 
 		$query['setDataOrders'] = 'UPDATE `orders` SET EXISTS_ID  = :exists , SHIPPING_DATE  = :shipdate , DELIVERY_ID = :deliveryid , LAST_UPDATE = now(3), SHIPPING_DATE = now(3)
 	                                  WHERE ORDER_ID    = :oid ';
 		$query['add_Orders_log'] = "INSERT INTO `".$this->orders_log_Tbl."` (`ORDER_ID`, `USER_ACTION`, `LOG_TEXT`) VALUES (:oid , :uauction, :log) ";
 		$query['setLastUpdate'] = "UPDATE orders SET LAST_UPDATE = now(6) WHERE ORDER_ID IN (:oid)";
-		/* $query['setStoreProductM'] = 'UPDATE STORES_PRODUCT AS SP LEFT JOIN order_product AS OP ON SP.PRO_CODE = OP.PRO_CODE
-										SET  SP.STO_QTY = SP.STO_QTY - OP.QTY
-									  WHERE SP.STO_ID = :stoid AND OP.ORDER_ID = :oid';
-		$query['setStoreProductP'] = 'UPDATE STORES_PRODUCT AS SP LEFT JOIN order_product AS OP ON SP.PRO_CODE = OP.PRO_CODE
-										SET  SP.STO_QTY = SP.STO_QTY + OP.QTY
-										WHERE SP.STO_ID = :stoid AND OP.ORDER_ID = :oid';
-	*/ $query['setCustodyUnCode'] = 'INSERT INTO CUSTODY  SELECT OP.PRO_CODE AS OPC, :uidv AS USER_ID, 0 AS QTY
+ $query['setCustodyUnCode'] = 'INSERT INTO CUSTODY  SELECT OP.PRO_CODE AS OPC, :uidv AS USER_ID, 0 AS QTY
 										FROM  order_product AS OP LEFT JOIN custody AS CU ON CU.PRO_CODE = OP.PRO_CODE AND CU.USER_ID = :uid
 										WHERE CU.PRO_CODE IS NULL AND OP.ORDER_ID = :oid
 										GROUP BY OP.PRO_CODE';
@@ -388,13 +368,7 @@ class shipment_BE {
 		$query['add_ShipMovement'] = 'INSERT INTO `shipping_movement`( `movement_type`, `delivery_id`, `user_id`, `shipment_orders`) VALUES (:type, :deliveryid, :userid, :shipmentdata)';
 
 
-		// $query['add_invetory_out'] = 'INSERT INTO `inventory_out`(`IM_ID`) VALUES (:imid)';
-		/*$query['add_inventorypro'] = 'INSERT INTO `inventory_product_movement` (`IM_ID`, IPM_TYPE_MOV,`IPM_CODE`,`IPM_STO_QTY`,`IPM_QTY`)
-										 SELECT  :imid ,:type ,OP.PRO_CODE,SP.STO_QTY,Sum(OP.QTY)
-										 FROM   order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-										 WHERE  OP.ORDER_ID = :oid
-										 GROUP BY OP.ORDER_ID,OP.PRO_CODE';
-     */ return $query;
+ return $query;
 
 	}
  	//جلب بيانات مخزن الصرف
@@ -535,12 +509,6 @@ class shipment_BE {
 				$x[$orderRow['ORDER_ID']]['statuse'] = false;
 			}
 			//امر البيع مجمد
-			//	$query = "SELECT CUST_STAT FROM custody_orders WHERE CUST_STAT = 'FREEZE' AND ORDER_ID = :oid AND USER_ID = :delid ";
-			//	$stCustFZ[$orderRow['ORDER_ID']] = $this->conn->prepare($query);
-			//	$stCustFZ[$orderRow['ORDER_ID']]->bindValue(':oid'   , $orderRow['ORDER_ID'], PDO::PARAM_INT);
-			//	$stCustFZ[$orderRow['ORDER_ID']]->bindValue(':delid' , $this->delivery_id  	, PDO::PARAM_INT);
-			//	if($stCustFZ[$orderRow['ORDER_ID']]->execute() && $stCustFZ[$orderRow['ORDER_ID']]->rowCount()>0){
-			//		$rec = $stCustFZ[$orderRow['ORDER_ID']]->fetchAll(PDO::FETCH_ASSOC);
 
 			if (isset($orderRow['FREEZE']) && $orderRow['FREEZE']) {
 				$x[$orderRow['ORDER_ID']]['freeze'] = false;
@@ -749,7 +717,6 @@ class shipment_BE {
 			$query = "UPDATE $tbl SET ".$set.", LAST_UPDATE = NOW(3) WHERE ".$wh." ORDER_ID = :oid AND USER_ID = :delid";
 		
 			$stCust0[$orderid] = $this->conn->prepare($query);
-			//$stCust0[$orderid]->bindValue(':cust', $custState, PDO::PARAM_STR);
 			$stCust0[$orderid]->bindValue(':oid', $orderid, PDO::PARAM_INT);
 			$stCust0[$orderid]->bindValue(':delid', $deliveryid, PDO::PARAM_INT);
 			if (!$stCust0[$orderid]->execute() || $stCust0[$orderid]->rowCount() <= 0) {
@@ -783,13 +750,11 @@ class shipment_BE {
 			$stRE1Update[$orderid] = $this->conn->prepare($query1);
 			$stRE1Update[$orderid]->bindValue(':deliveryid', $deliveryid, PDO::PARAM_INT);
 			$stRE1Update[$orderid]->bindValue(':oid', $orderid, PDO::PARAM_INT);
-			//$stRE1Update[$orderid]->execute();
 		}
 		if ($restType === "op" || $restType === "all") {
 			$stRE2Update[$orderid] = $this->conn->prepare($query2);
 			$stRE2Update[$orderid]->bindValue(':deliveryid', $deliveryid, PDO::PARAM_INT);
 			$stRE2Update[$orderid]->bindValue(':oid', $orderid, PDO::PARAM_INT);
-			//$stRE2Update[$orderid]->execute();
 		}
 		if ($restType === "cp") {
 			if ($stRE1Update[$orderid]->execute() && $stRE1Update[$orderid]->rowCount()) {
@@ -914,15 +879,8 @@ class shipment_BE {
 		$orderStatName = $dataCheck[0]['OSTATUSE_NAME'];
 		$userDeliveryName = $dataCheck[0]['FORENAME'] . ' ' .$dataCheck[0]['LASTNAME'];
 		// تحديث عهدة المندوب
+
 		
-/*		$set = "RETURNS = 1";
-		$wh = "CUST_STAT IN ('DELIVERED','FREEZE') AND";
-		$query = "UPDATE custody_orders 
-				  SET 
-				    RETURNS = 1, 
-					LAST_UPDATE = NOW(3) 
-				  WHERE CUST_STAT IN ('DELIVERED','FREEZE') AND ORDER_ID = :oid AND USER_ID = :delid";
-*/		
 		
 		$stUpCust = self::update_custody($this->order_id, $this->delivery_id, "REFUND"); // صرف او اضافة المنتجات فى المخزن
 		
@@ -945,7 +903,6 @@ class shipment_BE {
 			$productArray = $stGetOrderPro[$this->order_id]->fetchAll(PDO::FETCH_ASSOC);
 			
 			$newArray = [];
-			//echo $actionType;
 			foreach ($productArray as &$row) {
 				if ($row[$actionType] > 0) {
 					$row['QTY'] = $row[$actionType];
@@ -1166,7 +1123,6 @@ class shipment_BE {
 			$products = $this->fetchOrderProducts($sql['getOProducts'], $this->order_id);
 
 			// جلب المنتجات المرتجعة للطلب
-			//$returned = $this->fetchOrderProducts($sql['getReturnOProducts'], $this->order_id, true);
 
 			// إرجاع نتيجة نجاح مع بيانات المنتجات
 			return [
@@ -2162,11 +2118,7 @@ class shipment_BE {
 					];
 				}
 				// إضافة حقل الكمية المرتجعة إذا كانت منتجات مرتجعة
-				/*if ($isReturned) {
-	                $entry['returned_qty'] = (float) ($row['RETURNED_QTY'] ?? 0);
-	            }*/
 
-				//$products[] = $return;
 			}
 			$return['SHIPPING_VAL'] = $shippingVal;
 			$return['SHIPP_PAYMENT'] = $shippPayment;
@@ -3137,9 +3089,6 @@ class shipment_BE {
 	
 	    } catch (Exception $e) {
 	        // تنظيف الجداول المؤقتة في حالة الخطأ
-	        /*$this->conn->exec("DROP TEMPORARY TABLE IF EXISTS tmp_batch_check");
-	        $this->conn->exec("DROP TEMPORARY TABLE IF EXISTS tmp_batch_products");
-	        $this->conn->exec("DROP TEMPORARY TABLE IF EXISTS tmp_stock_tracker");*/
 	        
 	        throw new Exception("خطأ في فحص حالة اوامر البيع: " . $e->getMessage());
 	    } 
@@ -3473,7 +3422,6 @@ class shipment_BE {
 			        'statuse'  => (int)$row['statuse'],
 			        'oserv'    => (int)$row['oserv'],
 			        'lastup'   => (int)$row['lastup'],
-			        //'store'    => (int)($row['store'] ?? 0),
 			        'freeze'   => (int)($row['freeze'] ?? 0),
 			        'shipment' => (int)($row['shipment'] ?? 0),
 			    ];
@@ -4501,7 +4449,6 @@ class shipment_BE {
 			// حالة التأكيد
 			if ($type === 'confirm') {
 				$results = $this->setConfirmShipment();
-			    //$results = $this->confirmShipmentDelivery();
 				
 				return $results;
 					
@@ -4860,8 +4807,6 @@ class shipment_BE {
 	                $oISConditions[$orderId] = $conditions;
 	                
 	                if($row['EXCHANGE'] && !$row['freeze']){
-	                    //$osucceedExchange[] = $row['EXCHANGE'];
-	                    //$osucceeded[] = $row['EXCHANGE'];
 	                }
 	                if($row['delivered']){
 						$osucceedDeliverd[] = $orderId;
@@ -5800,7 +5745,6 @@ class DirectSale_BE {
 	       
 	        if (!empty($result) && isset($result[0]['status']) && $result[0]['status'] == 'success') {
 	            $this->conn->commit();
-	            //$this->conn->rollBack();
 	            return [
 	                'success',
 	                'نجح',
@@ -5810,7 +5754,6 @@ class DirectSale_BE {
 	        } else {
 	        	
 	            $errorMessage = $result[0]['message'] ?? 'فشل في تأكيد الشحنة';
-	            //print_r($result);
 	            throw new Exception($errorMessage);
 	        }
 	        
@@ -6757,7 +6700,6 @@ class RetrnSale_BE {
 			if (!$storeId) throw new RuntimeException('خطاء اثناء جلب معرف المخزن');
 
 			// ------- 3. تحديث order_product - orders------------
-			//$this->update_order_data($sessionId, $totalProductsRefund, $totalOrdersRefund, 0, 0);
 		
 			// التحقق من كميات المرتجع قبل التحديث
 			$stmt = $this->conn->prepare("
@@ -6975,7 +6917,6 @@ class RetrnSale_BE {
 			if($countRowEfect != $totalOrdersRefund) throw new Exception("فشل فى تحديث ارصدة العملاء");
 			
 			// ------- 6. حركة الشحن ---------------------------
-			//$this->shippingMovement($sessionId, $executedBy);
 			
 			// ------- 7. تحديث المخزون ---------------------------
 			if($updateInventory){
@@ -7160,18 +7101,6 @@ class RetrnSale_BE {
 	        $insStmt->closeCursor();
 	 
 	        // استدعاء البروسيدجر
-	      /*  $call = $this->conn->prepare("CALL setRetunedConfirmationOptimized(:session_id, :executed_by, :executed_gr, :branch_id, :ShipApproved)");
-	        $call->execute([
-	            ':session_id'   => $sessionId,
-	            ':executed_by'  => $executedBy,
-	            ':executed_gr'  => $executedGr,
-	            ':branch_id'    => $this->branch_id,
-	            ':ShipApproved' => true, //$this->ShipApproved
-	        ]);
-	        
-	        $result = $call->fetchAll(PDO::FETCH_ASSOC);
-	        $call->closeCursor();
-	        */
 	      	
 	      	
 	      	$result = $this->setConfirmRefund($sessionId, $this->branch_id, $executedBy, $executedGr, true) ;
@@ -7180,7 +7109,6 @@ class RetrnSale_BE {
 	            
 	            $this->saveCustomerReturnReasons($items, (int)$executedBy);
 	            $this->conn->commit();
-	            //$this->conn->rollBack();
 	            return [
 	                'success',
 	                'نجح',
@@ -7190,7 +7118,6 @@ class RetrnSale_BE {
 	        } else {
 	        	
 	            $errorMessage = $result['message'] ?? 'فشل في تأكيد استلام المرتجعات';
-	            //print_r($result);
 	            throw new Exception($errorMessage);
 	        }
 	        

@@ -132,42 +132,6 @@ class JournalManager{
 	/*****************************************************
 	 * إضافة سطر قيد
 	 *****************************************************/
-	/*public function addLine(
-	    int $accountId,
-	    float $debit = 0,
-	    float $credit = 0,
-	    ?int $branchId = null,
-	    ?int $storeId = null,
-	    ?int $costCenterId = null,
-	    ?string $partnerType = null,
-	    ?int $partnerId = null,
-	    string $note = ''
-	): self {
-	    if ($debit < 0 || $credit < 0)
-	        throw new Exception("Amount cannot be negative.");
-	
-	    if ($debit == 0 && $credit == 0)
-	        throw new Exception("Debit or Credit is required.");
-	
-	    if ($debit > 0 && $credit > 0)
-	        throw new Exception("Only Debit or Credit is allowed.");
-	
-	    $this->lines[] = [
-	
-	        'account_id'      => $accountId,
-	        'branch_id'       => $branchId,
-	        'store_id'        => $storeId,
-	        'cost_center_id'  => $costCenterId,
-	        'partner_type'    => $partnerType,
-	        'partner_id'      => $partnerId,
-	        'debit'           => round($debit, 2),
-	        'credit'          => round($credit, 2),
-	        'note'            => trim($note)
-	
-	    ];
-	
-	    return $this;
-	}*/
 	public function addLine(array $line): self{
 	    $line = array_merge([
 	        'account_id'     => null,

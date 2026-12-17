@@ -511,17 +511,6 @@ class finance_BE {
 	}
     
     //يتم استخدامه عند تسجيل دفعة للمورد لتقليل مديونية الشركة.
-	/*function reduceSupplierDebt($pdo, $supplier_id, $payment_amount) {
-	    $sql = "UPDATE partners_balance  
-	            SET BALANCE = BALANCE - :payment_amount  
-	            WHERE PARTNER_TYPE = 'SUPPLIER' AND PARTNER_ID = :supplier_id AND TRANSACTION_TYPE = 'DEBIT'";
-	
-	    $stmt = $pdo->prepare($sql);
-	    return $stmt->execute([
-	        ':supplier_id' => $supplier_id,
-	        ':payment_amount' => $payment_amount
-	    ]);
-	}*/
     
     //يتم استدعاؤه عند تسجيل مرتجع مشتريات لإضافة رصيد دائن للمورد.
 	function addSupplierCredit($pdo, $supplier_id, $return_order_id, $return_amount) {
@@ -1056,7 +1045,6 @@ class finance_BE {
 			// إذا تم تنفيذ كل شيء بنجاح، نقوم بتأكيد المعاملة
 			if(($totalCHECK + $totatShipp) == $totalAmount && count($error) <= 0){
 					$this->conn->commit();
-					//$this->conn->rollBack();
 					return array('success',
 						'نجح',
 						"تم التحصيل بنجاح!",
@@ -1486,7 +1474,6 @@ class finance_BE {
 			(new AccountingEvents($this->conn))->supplierPayment((int)$supplier_id, (float)$total_amount, (int)$transactionRecorded);
 			
 			// تسجيل مبلغ المرتجع فى رصيد العميل
-			//$resultFinal = $this->addClientDebt($order['CLIENT_ID'], $order['ORDER_ID'], $order['ACTUAL_TOTAL'], 18);
 			$resultFinal = $this->Add_partners_balance( 'SUPPLIER', $supplier_id, NULL, 'DEBIT', $total_amount,'دفعة من حساب المورد','11' );
 			if(!$resultFinal) throw new Exception("غير قادر على تحديث رصيد المورد");
 

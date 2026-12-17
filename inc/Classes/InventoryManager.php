@@ -583,7 +583,6 @@ class InventoryManager {
 	    if($type !== 'settlement') throw new Exception("نوع حركة التسوية غير صحيح");
 	    if(count($productArray) === 0) throw new Exception("مصفوفة المنتجات فارغة");
 	    
-	    //$this->validateStoreNotCounting($storeId);
 	    
 	    //if ((int)$stmt->fetchColumn() === 0) throw new Exception("لا يمكن تنفيذ الحركة، المخزن لم يتم اغلاق المخزن لتنفيذ الجرد.");
 	    

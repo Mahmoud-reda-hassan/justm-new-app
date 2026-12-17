@@ -2,7 +2,6 @@
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/Databases/DBSchema.php');
 include_once(ABSPATH.'/inc/Databases/DataProcessor.php');
-//include_once(ABSPATH.'/inc/Databases/TableDeleterDAO.php');
 
 class SupplyOrderDAO {
 	public  $pdo; // خاصية لتمثيل اتصال PDO مع قاعدة البيانات
@@ -301,7 +300,7 @@ class SupplyOrderDAO {
 	    return [
 	        "draw" => intval(isset($_POST["draw"]) ? $_POST["draw"]  : 0),
 	        "iTotalRecords" => count($records),
-	        "iTotalDisplayRecords" => 1,//intval($totalRows["TROW"] ?? 0),
+	        "iTotalDisplayRecords" => 1,
 	        "data" => $records ?: []
 	    ];
 	}

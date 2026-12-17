@@ -36,7 +36,6 @@ class Order_Service_tbl {
     public $logObj;
     public $logStr;
     //----------------------------
-    //public $where="";
     private $conn;
     public function __construct($db) {
         $this->conn = $db;
@@ -47,21 +46,6 @@ class Order_Service_tbl {
     
     
     
-    /*private function bool_To_int($bol) {
-        if ($bol == 'true') {
-            return 1;
-        } else {
-            return 0;
-        }
-    }
-    private function qwhere() {
-        if ($this->where == "") {
-            $this->where = "WHERE";
-            return " WHERE ";
-        } else {
-            return " AND ";
-        }
-    }*/
     
     private function remove_specialchars() {
         $this->OS_ID         = htmlspecialchars(strip_tags($this->OS_ID));
@@ -403,99 +387,6 @@ class Order_Service_tbl {
         }
 		
 	}
-    /*public function OSview($select){
-        $sqlQuery = $this->Queries("s");
-       
-        try {
-            if($select == 'osch'){
-                $sqlQueryAll  = $sqlQuery[0] . ' WHERE A.OS_ID = ? ORDER BY F.OSTX_DATE ';
-                $sqlQuerylast = $sqlQuery[0] . ' WHERE A.OS_ID = ? AND F.USER_ID <> ? AND F.USER_TYPE <> ? AND F.OSTX_READ=0  ORDER BY F.OSTX_DATE ';
-                
-                if(isset($_GET['uid'],$_GET['ptype']) ){
-                    $sqlQueryrun = $sqlQuerylast; //user type
-                } else {
-                    $sqlQueryrun = $sqlQueryAll; //admin type
-                }
-				$stmt = $this->conn->prepare($sqlQueryrun);
-				$stmt->bindValue(1, $this->OS_ID, PDO::PARAM_INT);
-				if(isset($_GET['uid'],$_GET['ptype'])){
-				    $this->USER_ID   = htmlspecialchars(strip_tags($_GET['uid']));
-				    $this->USER_TYPE = htmlspecialchars(strip_tags($_GET['ptype']));
-				    $stmt->bindValue(2, $this->USER_ID  , PDO::PARAM_INT);
-				    $stmt->bindValue(3, $this->USER_TYPE, PDO::PARAM_INT);
-				}
-				$stmt->execute();
-				$result = $stmt;
-				$records = array();
-				$ostx_idRmsg = array();
-				$orderid_cotact = null;
-                while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
-				    $rows = array();
-				    $rows['OS_ID']=$record['OS_ID'];
-				    $rows['OS_STATUSE']=$record['OS_STATUSE'];
-				    $rows['OST_ID']=$record['OST_ID'];
-				    $rows['OSTX_ID']=$record['OSTX_ID'];
-				    $rows['ORDER_ID']=$record['ORDER_ID'];
-				    //$rows['USER_ID']=$record['USER_ID'];
-				    $rows['SUB_ORDER_ID']=$record['SUB_ORDER_ID'];
-				    $rows['ORDER_TYPE_ID']=$record['ORDER_TYPE_ID'];
-				    $rows['DELIVERY_ID']=$record['DELIVERY_ID'];
-				    $rows['OSTX_USER_ID']=$record['OSTX_USER_ID'];
-				    $rows['OSTX_USER_TYPE']=$record['OSTX_USER_TYPE'];
-				    $rows['MSG_ME']=$record['MSG_ME'];
-				    $rows['OS_UNAME']=$record['OS_UNAME'];
-				    $rows['OSTX_UNAME']=$record['OSTX_UNAME'];
-				    $rows['USER_GRUOP_NAME']=$record['USER_GRUOP_NAME'];
-				    $rows['OST_TYPE']=$record['OST_TYPE'];
-				    $rows['OSTX_MSG']=$record['OSTX_MSG'];
-				    $rows['OSTX_DATE']=$record['OSTX_DATE'];
-				    $rows['OSTX_READ']=$record['OSTX_READ'];
-				    $records[$record['OSTX_DATE']] = $rows;
-					if($record['OSTX_READ'] != 1 && $rows['OSTX_USER_TYPE'] != $this->USER_TYPE){
-						$ostx_idRmsg[] = $record['OSTX_ID'];
-					}
-					
-					$orderid_cotact = $record['ORDER_ID'];
-                }
-				$this->OSTX_ID = join(",",$ostx_idRmsg); 
-				$Rmsg=$this->OSupdate('readmsg');
-                if($Rmsg[0] !=="s"){
-                	return $Rmsg;
-                }
-                $stmt2 = $this->conn->prepare($sqlQuery[1]);
-				$stmt2->bindValue(1, $orderid_cotact, PDO::PARAM_INT);
-				$stmt2->execute();
-				$result = $stmt2;
-				$records2 = array();
-				
-                while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
-				    $rows = array();
-				    $rows['OS_ID']=$record['OS_ID'];
-				    $rows['ORDER_ID']=$record['ORDER_ID'];
-				    $rows['OS_STATUSE']=$record['OS_STATUSE'];
-				    $rows['OST_TYPE']=$record['OST_TYPE'];
-				    $rows['OS_DATE_OPEN']=$record['OS_DATE_OPEN'];
-				    $rows['OS_DATE_CLOSE']=$record['OS_DATE_CLOSE'];
-				    $rows['UNAME']=$record['UNAME'];
-				    $records2[$record['OS_DATE_OPEN']] = $rows;
-                }
-                $returnarr = array(
-                    "msg" => $records,
-                    "contact" => $records2
-                );
-                return $returnarr;
-            } else if($select == ''){
-               
-            } else {
-            	 
-            }
-        } catch (PDOException $e) {
-		    if ($this->conn->inTransaction()) {
-		        $this->conn->rollBack();
-		    }
-		    return array('e', $e->getCode().' - '.$e->getMessage());
-		}
-    }*/
     public function OSview($select){
     $sqlQuery = $this->Queries("s");
    

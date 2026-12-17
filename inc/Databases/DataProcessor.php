@@ -150,7 +150,6 @@ class DataProcessor {
 	                    
 	                    if ($this->isJson($value)) {
 	                    	$decodedValue = json_decode($value, true);
-	                    	//print_r($decodedValue);
 	                        $row[$fieldName] = $this->decodeJsonArray($decodedValue);
 	                        
 	                    } else {

@@ -1,10 +1,8 @@
 <?php
 require_once __DIR__.'/inc/security_headers.php';
-	//session_start();
 	require_once 'config.php';
 	include_once(ABSPATH.'/inc/Databases/dbconn.php');
 	require_once(ABSPATH.'/inc/auth_system.php');
-	//require_once(ABSPATH."/inc/router.php");
 	require_once(ABSPATH."/inc/Classes/user_permission.php");
 	require_once(ABSPATH."/Languages/AR/SidebarMenu.lang.php");
 	ob_start();

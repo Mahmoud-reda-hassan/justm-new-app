@@ -59,7 +59,6 @@ function ResponseData($data, $ErrorNumber = 200){
 		header('Content-Encoding: br');
 		echo brotli_compress(json_encode($data, JSON_UNESCAPED_UNICODE), 9, BROTLI_GENERIC);
 	}else if($encoding){
-		//header('Content-Encoding: gzip');
 		echo gzencode(json_encode($data, JSON_UNESCAPED_UNICODE), 9);
 	}else{
 		echo json_encode($data, JSON_UNESCAPED_UNICODE);

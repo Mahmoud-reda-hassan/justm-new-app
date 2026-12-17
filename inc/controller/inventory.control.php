@@ -105,7 +105,6 @@ if($http_RQM === "GET") {
 	                http_response_code(500);
 	                echo json_encode(['error' => $e->getMessage()]);
 	            } finally {
-	            	//$backEnd->releaseGlobalInventoryLock();
 	            	$db = null;
 	            }
 				unset($backEnd,$db,$http_RQM,$DBconn,$_POST);
@@ -129,7 +128,6 @@ if($http_RQM === "GET") {
 				try{
 					http_response_code(200);
 					$stoId = isset($_POST['from_stoid']) ? $_POST['from_stoid']: null;
-					//$tostoId = isset($_POST['to_stoid']) ? $_POST['to_stoid']: null;
 					$catId = isset($_POST['catid']) ? $_POST['catid']: null;
 					$proId = isset($_POST['proid']) ? $_POST['proid']: null;
 					echo json_encode($backEnd->inventoryReconciliationList($stoId,$catId,$proId));
@@ -219,8 +217,6 @@ if($http_RQM === "GET") {
 		    		$oid     = $_POST['ORDER_ID'];
 			        $ProData = $_POST['PRODUCTS'];
 					http_response_code(200);
-					//echo json_encode(['success','test','titele']);
-					//returnPurchisesFormStock($stoid ,$supplierId, $reference, $comment, $products , $receivedProduct = true) {
 						
 					echo json_encode($backEnd->returnPurchisesFormStock ($stoid, $supid, $oid,'مرتجع امر شراء الى المورد',$ProData));
 				}catch (Exception $e) {
@@ -237,6 +233,5 @@ $statusCode = http_response_code();
 	    $trafficContext,
 	    $statusCode
 	);
-//session_write_close();
 
 ?>

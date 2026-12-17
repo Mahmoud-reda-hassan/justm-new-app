@@ -3,12 +3,8 @@
 ob_start();  // يبدأ التخزين المؤقت للمخرجات
 // إرسال PDF للمتصفح
 
-//header('Content-Disposition: attachment; filename="f.pdf"');
 // Cell($width, $height, $text, $border, $ln, $align, $fill, $link)`: هذه هي توقيع الدالة الأكثر استخدامًا. تحدد العرض والارتفاع للخلية، والنص الذي يتم عرضه في الخلية، وما إذا كانت تحتوي على حدود، وما إذا كانت تنتقل إلى السطر التالي بعد الانتهاء من الخلية.
-// Cell(float $w, float $h = 0, string $txt = '', mixed $border = 0, int $ln = 0, string $align = '', bool $fill = false, string $link = '')
-// MultiCell($w, $h, $txt, $border=0, $align='J', $fill=0, $ln=1, $x='', $y='', $reseth=true, $stretch=0, $ishtml=false, $autopadding=true, $maxh=0)
 // write1DBarcode($code, $type, $x, $y, $w, $h, $xres, $style, $align)
-// write2DBarcode('QR Code Data', 'QRCODE,H', $x, $y, $w, $h);
 // http://test.just-m.net/invoices/salesOrderInvoic.php
 
 session_start(); 
@@ -47,12 +43,10 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
             $pdf->setAuthor($_SESSION['FNAME'] .' '. $_SESSION['LNAME']);
             $pdf->setTitle('PDF_HEADER_TITLE');
             $pdf->setSubject('TCPDF Tutorial');
-            //$pdf->setKeywords('just-m, PDF, example, test, guide');
             // set default header data
              $imgpath ='logoPDF.jpg';
             
             $pdf->setHeaderData($imgpath, 35, '', '', array(0,64,255), array(29,78,216));
-            //$pdf->setFooterData(array(0,64,0), array(0,64,128));
             // set header and footer fonts
             $pdf->setHeaderFont(Array(PDF_FONT_NAME_MAIN, '', PDF_FONT_SIZE_MAIN));
             $pdf->setFooterFont(Array(PDF_FONT_NAME_DATA, '', PDF_FONT_SIZE_DATA));
@@ -100,14 +94,9 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                 $pdf->MultiCell(60, 10, $lblorderid   , 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 $pdf->MultiCell(60, 10, $lblservece   , 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 $pdf->MultiCell(60, 10, $lblupdate    , 1, 'C', 1, 1, '', '', true, 0, false, true, 10, 'M');
-                //$pdf->MultiCell(45, 10, $lblPrint    , 1, 'C', 1, 1, '', '', true, 0, false, true, 10, 'M');
                 
-                //$pdf->MultiCell(15, 10, $lbldiscount, 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 
                 foreach($dataRQ['UNPRINT'] as $rej) {
-                    //echo "<pre>";
-                    //print_r($rej);
-                    //echo "<pre>";
                     $lupCh  = 'مرفوض';
                     $servCh = 'مرفوض';
                     $printCh = 'مرفوض';
@@ -121,7 +110,6 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $pdf->MultiCell(60 , 7, $rej['sub_id'] , 1, 'C', 0, 0, '', '', true, 0, false, true, 7, 'M');
                     $pdf->MultiCell(60 , 7, $servCh, 1, 'C', 0, 0, '', '', true, 0, false, true, 7, 'M');
                     $pdf->MultiCell(60 , 7, $lupCh, 1, 'C', 0, 1, '', '', true, 0, false, true, 7, 'M');
-                    //$pdf->MultiCell(45 , 7, $lupCh, 1, 'C', 0, 1, '', '', true, 0, false, true, 7, 'M');
                     
                     
                 }
@@ -141,13 +129,10 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                 $pdf->MultiCell(50, 10, $lblcode      , 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 $pdf->MultiCell(100, 10, $lblproduct   , 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 $pdf->MultiCell(30, 10, $lblqty       , 1, 'C', 1, 1, '', '', true, 0, false, true, 10, 'M');
-                //$pdf->MultiCell(15, 10, $lbldiscount, 1, 'C', 1, 0, '', '', true, 0, false, true, 10, 'M');
                 foreach($dataRQ['PRO'] as $pro) {
-                    //print_r($pro);
                     $pdf->MultiCell(50 , 7, $pro['PRO_CODE'] , 1, 'C', 0, 0, '', '', true, 0, false, true, 7, 'M');
                     $pdf->MultiCell(100, 7, $pro['PRO_NAME']   , 1, 'R', 0, 0, '', '', true, 0, false, true, 7, 'M');
                     $pdf->MultiCell(30 , 7, number_format($pro['qty'],2), 1, 'C', 0, 1, '', '', true, 0, false, true, 7, 'M');
-                    //$pdf->MultiCell(20, 7, number_format($qty,2)     , 1, 'C', 0, 0, '', '', true, 0, false, true, 7, 'M');
                     
                 }
             }
@@ -204,7 +189,6 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $CliPh         = $od['telstr'];
                     $exchange      = $od['EXCHANGE'];
                     $CliAdd        = $text = str_replace(["\r", "\n"], '', $od['addstr']);
-                    //$CliAdd = preg_replace('/\s+/', '', $od['addstr']);
                     $invoVal       = 0;
                     $shipVal       = number_format($od['shipval'],2);
                     $totalval      = 0;
@@ -214,19 +198,13 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                     $customEndText = "مواعيد العمل من ٩ صباحا حتى ٧ مساءً";
                     $ZName 			= isset($od['ZName']) ? $od['ZName']:'غير معروف';
                             
-                    //$pdf->MultiCell(40 , 7, $ZName , 0, 'C', 0, 1, '155', '10', true, 1, false, true, 7, 'T');
-                    //$pdf->write1DBarcode($oid, "C128", 55, 20, 40, 7, null, array(), '') ;
-					//  $pdf->write1DBarcode(
-					//    $oid,
 					//    'C128',
 					//    85,   // X (مكانه الحالي تقريبًا)
 					//    18,    // Y
 					//    75,    // العرض (مهم جدًا)
 					//    25,    // الارتفاع
 					//    0.4,   // سماكة الخط
-					//    $barcodeStyle,
 					//   'N'
-					//);	
                     // ===== تصميم الفاتورة (أبيض وأسود): شريط جانبي رمادي فاتح + عنوان + جدول بترويسة سوداء =====
                     $pdf->SetTextColor(0, 0, 0);
                     $pdf->SetDrawColor(0, 0, 0);
@@ -372,13 +350,6 @@ if(isset($_SESSION['USER_ID']) && !empty($_SESSION['USER_ID']) && isset($invtype
                 }
             }
             $pdf->close(true);
-            /*ob_end_clean();
-            header('Content-Type: application/pdf');
-			header('Content-Disposition: attachment; filename="invoice.pdf"');
-			header('Cache-Control: private, max-age=0, must-revalidate');
-			header('Pragma: public');
-            $pdf->Output('inv.pdf' , 'I');*/
-            //ob_end_clean();
 			while (ob_get_level()) {
 			    ob_end_clean();
 			}

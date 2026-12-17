@@ -36,11 +36,9 @@ class Product_category_tbl {
 			$rows['icon'] =  "fa fa-folder";
 			$rows['class'] = "checked" ;
 			$rows['parent_id'] = $record['CAT_PARENT'];
-			//$rows['href'] = '?addProduct=1&CatId='.$record['CAT_ID'];
 			array_push($data, $rows);
 		}
 		if (empty($this->cat_id)) {
-			//$data =	$records;
 			$itemsByReference = array();
 			// Build array of item references:
 			foreach($data as $key => &$item) {
@@ -51,7 +49,6 @@ class Product_category_tbl {
 
 			// Set items as children of the relevant parent item.
 			foreach($data as $key => &$item)  {
-			//echo "<pre>";print_r($itemsByReference[$item['parent_id']]);die;
 			   if($item['parent_id'] && isset($itemsByReference[$item['parent_id']])) {
 				  $itemsByReference [$item['parent_id']]['nodes'][] = &$item;
 				}
@@ -86,7 +83,7 @@ class Product_category_tbl {
 				$this->conn->rollback();
 			}
 		} catch (PDOException $e) {
-			echo json_encode('error'.$e->getCode()); //.$e->getMessage();
+			echo json_encode('error'.$e->getCode());
 			$this->conn->rollback();
 		}
     } //end function
@@ -120,7 +117,7 @@ class Product_category_tbl {
 				$this->conn->rollback();
 			}
 		} catch (PDOException $e) {
-			echo json_encode('error'.$e->getCode()); //.$e->getMessage();
+			echo json_encode('error'.$e->getCode());
 			$this->conn->rollback();
 		}
     } //end function
@@ -144,7 +141,7 @@ class Product_category_tbl {
 				$this->conn->rollback();
 			}
 		} catch (PDOException $e) {
-			echo json_encode('error'.$e->getCode()); //.$e->getMessage();
+			echo json_encode('error'.$e->getCode());
 			$this->conn->rollback();
 		}
     } //end function

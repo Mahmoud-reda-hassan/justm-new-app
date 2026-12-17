@@ -108,7 +108,7 @@ class ProductOption_tbl {
 					$this->conn->rollback();
 				}
             } catch (PDOException $e) {
-				echo json_encode('error'.$e->getCode()); //.$e->getMessage();
+				echo json_encode('error'.$e->getCode());
 				$this->conn->rollback();
 			}
 		}
@@ -132,7 +132,7 @@ class ProductOption_tbl {
 					$this->conn->rollback();
 				}
             } catch (PDOException $e) {
-				echo json_encode('error'.$e->getCode()); //.$e->getMessage();
+				echo json_encode('error'.$e->getCode());
 				$this->conn->rollback();
 			}
 		}
@@ -354,7 +354,6 @@ class ProductOption_tbl {
                             ORDER BY A.ID";
 			$this->option_id  = htmlspecialchars(strip_tags($this->option_id));
             $this->product_id = htmlspecialchars(strip_tags($this->product_id));
-			//$sqlQuery = "SELECT * FROM ".$this->product_optionTbl. " ";
 			$stmt = $this->conn->prepare($sqlQuery);
 			if(!empty($this->product_id) && (empty($this->option_id))){
 			    $stmt->bindValue(1, $this->product_id , PDO::PARAM_STR);

@@ -1,5 +1,4 @@
 <?php
-//ob_start("ob_gzhandler");
  session_start();
 /*
  * DataTables example server-side processing script.
@@ -115,10 +114,7 @@ function ResponseData($data){
 					$shipment_tbl->branch_id     = $_SESSION["BRANCH_ID"];
 			        $shipment_tbl->user_action   = $_SESSION["USER_ID"];
 			        $shipment_tbl->user_group    = $_SESSION["USER_GRUOP_NAME"];
-					//session_write_close();
 					ResponseData($shipment_tbl->regEmployeeCustody());
-					//$db = null;
-					//unset($shipment_tbl,$db,$http_RQM,$_POST,$DBconn);
 					break;
 	//&&&&&&&&&&&&&&&&&&&&
 				case 'shipmentRef':
@@ -128,7 +124,6 @@ function ResponseData($data){
 					$shipment_tbl->user_action = $_SESSION["USER_ID"];
 					$shipment_tbl->last_update   = $_POST['lastUpdate'];
 					$shipment_tbl->user_group  = $_SESSION["USER_GRUOP_NAME"];
-					//session_write_close();
 					ResponseData($shipment_tbl->refEmployeeCustody($_POST['type']));
 					break;
 	//&&&&&&&&&&&&&&&&&&&&
@@ -139,7 +134,6 @@ function ResponseData($data){
 					$shipment_tbl->branch_id   = $_SESSION["BRANCH_ID"];
 					$shipment_tbl->user_action = $_SESSION["USER_ID"];
 					$shipment_tbl->user_group  = $_SESSION["USER_GRUOP_NAME"];
-					//session_write_close();
 					// مندوب مربوط بشركة شحن: منع الاستلام المزدوج وتطبيق سياسة الشركة (إذن واحد / دفعات)
 					try {
 						$scRcpt = new ShippingCompanyReceipt($db);
@@ -220,7 +214,6 @@ function ResponseData($data){
 					$shipment_tbl->branch_id      = $_SESSION["BRANCH_ID"];
 					$shipment_tbl->user_action    = $_SESSION["USER_ID"];
 					$shipment_tbl->user_group     = $_POST['oshipp']['ptype'] == 1 ? $_SESSION["USER_GRUOP_NAME"] : 'موظف الشحن';
-					//session_write_close();
 					ResponseData($shipment_tbl->ShipmentDelivery('confirm'));
 					break;
 				case 'returnedOrderSales':
@@ -253,7 +246,6 @@ function ResponseData($data){
 					$RetrnSale->branch_id     = $_SESSION["BRANCH_ID"];
 					$RetrnSale->user_action   = $_SESSION["USER_ID"];
 					$RetrnSale->user_group    = $_POST['oshipp']['ptype'] == 1 ? $_SESSION["USER_GRUOP_NAME"] : 'موظف الشحن';
-					//session_write_close();
 					ResponseData($RetrnSale->CustomerReturnOfProducts($_POST['odata'],'confirm'));
 					break;
 					
@@ -267,7 +259,6 @@ function ResponseData($data){
 			        $DirectSale->user_action = $_SESSION["USER_ID"];
 			        $DirectSale->user_group  = $_SESSION["USER_GRUOP_NAME"];
 					$DirectSale->last_update = $_POST['olup'];
-					//session_write_close();
 					ResponseData($DirectSale->confirmOrderSales($_POST['oid']));
 	    			break;	
 				case 'reopenCourierOrder':
@@ -467,7 +458,6 @@ function ResponseData($data){
 				case 'custodySettlement':
 					$shipment_tbl->orderobj    = $_POST["orderobj"];
 	    			$shipment_tbl->delivery_id = $_POST["delivery_id"];
-	   				//session_write_close();
 	   				ResponseData($shipment_tbl->custodySettlement());
 	    			break;
 	    		case 'addRejectionReason':
@@ -499,8 +489,6 @@ function ResponseData($data){
 			        $shipment_tbl->user_group  = $_SESSION["USER_GRUOP_NAME"];
 					session_write_close();
 					ResponseData($shipment_tbl->ShipmentDelivery());
-	    			//$db = null;
-	    			//unset($shipment_tbl,$db,$http_RQM,$_POST,$DBconn);
 	    			break;
 				case 'DirectSaleDelivery':
 					$order_id = $_GET['order_id'];
@@ -524,8 +512,6 @@ function ResponseData($data){
 	    		default:
 	    			session_write_close();
 	    			ResponseData(array(type=>'error', title=>'Error', message=>'Your request is not available'));
-	    			//$db = null;
-	    			//unset($shipment_tbl,$db,$http_RQM,$_POST,$DBconn);
 	    			break;
 	    	}
     	}else{

@@ -77,7 +77,6 @@ class Invoices_tbl {
                 $rejectedOID[$row['order_id']] = $row;
             }
         }
-        //print_r($insertologtxt);
         // إزالة الفاصلة الزائدة في نهاية العبارة
         $sql2 = implode(", ", $insertologtxt);
         $returnarray = array('UNPRINT'=>$rejectedOID, 'PRO'=>$approvedPro,'PRINT'=>$approvedOID);
@@ -114,7 +113,6 @@ class Invoices_tbl {
             $title="حدث خطاء";
         }
         return array($retustat,$title,$retutext,$returnarray);
-        //echo "<pre>";
     }
     
 }

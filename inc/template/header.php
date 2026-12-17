@@ -151,8 +151,6 @@ window.APP_CONFIG = {
 
 <?php 
 
-//$perm->header_CSS();
-//$perm->array_CSS();
 
 $perm->header_JS();
 $perm->array_headr_js();

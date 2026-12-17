@@ -1,5 +1,4 @@
 <?php
-//echo $perm->user_permission_array (1);
 
 ?>
 <div class="card">

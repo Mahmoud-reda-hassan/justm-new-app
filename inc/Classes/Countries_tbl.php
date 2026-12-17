@@ -1,7 +1,5 @@
 <?php
 require_once __DIR__.'/secure/SqlSafe.php';
-//session_start();
-//$UserPerm = new user_permission();
 /*================================================
 **  Countries Table From Database
 **==============================================*/
@@ -26,7 +24,6 @@ class Countries_tbl {
         4 - $_POST['start'] 
 ===========================================*/ 
 	public function listCountries(){
-	    //if($this->UserScript['Admin']['Countries']['Me'] === true){
 		    $sqlQuery = 'SELECT A.CO_ID, A.CO_NAME, A.CO_NAME_EN, COUNT(B.GOV_ID) AS COUNTGOV  FROM ' . $this->countriesTbl . ' A LEFT JOIN GOV B  ON A.CO_ID = B.COUNTRY_ID  ';
 		    if(!empty($_GET["search"]["value"])){
 			    $sqlQuery .= ' where (CO_ID LIKE "%'.SqlSafe::str($_GET["search"]["value"]).'%" ';
@@ -82,7 +79,6 @@ class Countries_tbl {
 			    "data"	                => 	$records
 		    );
 		    echo json_encode($output);
-	    //}
 	}
 /*==============================================
  getoneCountries :
@@ -124,8 +120,6 @@ class Countries_tbl {
 	public function getdropCountries(){
 			$sqlQuery = "SELECT * FROM ".$this->countriesTbl. " ";
 			$stmt = $this->conn->prepare($sqlQuery);
-		//	$this->co_id = htmlspecialchars(strip_tags($this->co_id));
-		//	$stmt->bindValue(1, $this->co_id , PDO::PARAM_STR);
 			$stmt->execute();
 			$result = $stmt;
 			$records = array();
@@ -134,7 +128,6 @@ class Countries_tbl {
 			    $rows[] = $record['CO_ID']; 
 			    $rows[] = $record['CO_ID']; 
 			    $rows[] = $record['CO_NAME'];
-			    //$rows[] = $record['CO_NAME_EN'];
 			    $records[] = $rows;
 		    }
 		       

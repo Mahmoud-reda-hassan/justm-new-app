@@ -1,6 +1,5 @@
 <?php
 	include $_SERVER["DOCUMENT_ROOT"].'/inc/Forms/addressOptionForm.php';
-   // array_push($perm->js_page,"Countries.js");
 	$geturl = $_GET['Go'];
     $swl_js="$('.select2').select2({
 			    selectionCssClass:'form-control',

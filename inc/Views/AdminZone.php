@@ -17,7 +17,6 @@
   <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
   <!-- Vendor CSS Files -->
   <?php
-  //$dirRoot=$perm->furl();
   echo '
   <link href="../../libraries/aos/aos.css" rel="stylesheet">
   <link href="../../libraries/bootstrap/4.2.1/css/bootstrap-4.2.1.min.css" rel="stylesheet">

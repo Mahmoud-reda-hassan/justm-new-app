@@ -57,7 +57,6 @@ class Security2 {
 
     public static function encrypt($data, $fingerprint) {
 	    
-	    //$data['FINGERPRINT'] = $fingerprint;
 	    $jsonData = json_encode($data); // تحويل البيانات إلى JSON
 	    $compressedData = gzdeflate($jsonData, 9); // ضغط البيانات باستخدام Deflate
 	    $iv = random_bytes(self::$iv_length); // توليد IV عشوائي

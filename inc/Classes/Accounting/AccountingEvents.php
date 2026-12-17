@@ -1059,8 +1059,6 @@ class AccountingEvents {
 	    if ($trx['reference_type'] !== 'SALES')
 	        throw new Exception("Transaction is not sales.");
 	
-	    /*if ((int)$trx['ORDER_TYPE_ID'] !== 1)
-	        throw new Exception("Order is not direct sale.");*/
 	
 	    if (
 	        (int)$trx['ORDER_STATUS'] !== 6 &&

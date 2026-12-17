@@ -456,7 +456,6 @@ class inventory_BE {
 		    // قيد الأستاذ: مدين المخزون / دائن المورد
 		    include_once(ABSPATH.'/inc/Classes/Accounting/AccountingEvents.php');
 		    (new AccountingEvents($this->conn))->supplierReceipt((int)$resA, (int)$supplierId, (int)$store_id, (float)$totalPrice);
-			//processPurchaseOrder('receiving', $resA, $userActionId, $branch_id, );     
 		    		
 		    $this->conn->commit();
 		    return array('success', 'نجح', 'تم الحفظ بنجاح', []);
@@ -487,8 +486,6 @@ class inventory_BE {
 	    }
 		try {
 		    $this->conn->beginTransaction();
-		    //$finance  = new finance_BE($this->conn);
-		    //$purchase = new purchases_BE($this->conn);
 		
 		    $this->conn->exec("SET innodb_lock_wait_timeout = 0");
 		    $this->conn->exec("SAVEPOINT $startpoint");
@@ -505,15 +502,12 @@ class inventory_BE {
 		    $resA = $this->purchase->returnPurchaseOrder($supplierId, $reference, $totalPrice, 0, 'DEFERRED', '', $products, $returnOrderID = true);
 		    
 		    if (!$resA) throw new Exception("لم يتم تأكيد حفظ  مرتجع أمر الشراء.");
-			//$resB1 = $this->finance->addSupplierCredit($this->conn,$supplierId, $resA, $totalPrice);
 		    //if (!$resB1)  throw new Exception("حدث خطاء اثناء تحديث ارصدة المورد.");
 		    $resB2 = $this->finance->Add_invoice($resA, 'PURCHASES', $totalPrice, 0, 0, 0);
 		    if (!$resB2)  throw new Exception("لم يتم تأكيد حفظ فاتورة الشراء.");
 		    
 		
-		    //$resC = $finance->Add_transaction($resB, 'SUPPLIER', $supplierId, $totalPrice, 1, 10, 'deferred', $comment);
 		     
-		    //if($deliveryProduct)  $this->inventoryMovement($products, $resA, $supplierId, 'refundpurchises',$store_id):true;
 		   	if($deliveryProduct)  $this->InventoryManager->processInventory('refundpurchises', [$resA], $userActionId, $branchId, null, $store_id);
 		   	if($deliveryProduct) {
 		   		// قيد الأستاذ: مدين المورد / دائن المخزون
@@ -728,9 +722,7 @@ class inventory_BE {
 
 		        return array('success', 'نجح', 'تم الحفظ بنجاح', []);
 		    } else {
-		        //if ($this->conn->inTransaction()) {
 		            $this->conn->exec("ROLLBACK TO SAVEPOINT $startpoint");
-		        //}
 		        throw new Exception("لم يتم تنفيذ الاجراء .. حدث خطاء غير معروف.");
 		    }
 	 
@@ -849,7 +841,6 @@ class inventory_BE {
 			    $this->conn->beginTransaction();
 			    $isTransaction = true;
 			}
-		//	$this->conn->exec("SET innodb_lock_wait_timeout = 5");
 		    if (!isset($stoId) || empty($stoId) || $stoId <= 0) {
 		        throw new Exception("معرّف المخزون غير صالح.");
 		    }
@@ -971,7 +962,6 @@ class inventory_BE {
 				$this->conn->rollBack();
 				return ['error','خطاء','حدث خطاء غير معروف'];
 			}
-			//$this->InventoryManager->unlockStoreAfterCounting($stoid);
 		} catch (Exception $e) {
 		    if ($this->conn->inTransaction()) {
 		        $this->conn->rollBack();

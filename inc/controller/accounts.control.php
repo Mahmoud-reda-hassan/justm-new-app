@@ -62,7 +62,6 @@ if($http_RQM === "GET") {
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
 			case 'ListOrdersDelivery':
-			   // $backEnd          = new ordersList_BE($db);
 			    $_GET['ex'] = 0;
 				$backEnd->rq_parm = $_GET;
 				//http_response_code(200);
@@ -71,7 +70,6 @@ if($http_RQM === "GET") {
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
 			case 'ListOrdersDelivered':
-			  //  $backEnd          = new ordersList_BE($db);
 				$_GET['ex'] = 0;
 				$backEnd->rq_parm = $_GET;
 				//http_response_code(200);
@@ -80,7 +78,6 @@ if($http_RQM === "GET") {
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
 			case 'ListOrdersMarketer':
-			  //  $backEnd          = new ordersList_BE($db);
 				$_GET['ex'] = 0;
 				$backEnd->rq_parm = $_GET;
 				//http_response_code(200);
@@ -89,7 +86,6 @@ if($http_RQM === "GET") {
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
 			case 'Orderlist':
-			   // $backEnd          = new ordersList_BE($db);
 				$backEnd->rq_parm = $_GET;
 				//http_response_code(200);
 				echo gzencode(json_encode($backEnd->listOrders(),JSON_UNESCAPED_UNICODE),9);
@@ -99,15 +95,12 @@ if($http_RQM === "GET") {
 			    
 			//------------- default --------------------------
 			case 'OrdersCustody':
-			    //if(isset($_SESSION["USER_ID"])){
-			    //	$backEnd          = new ordersList_BE($db);
 				$backEnd->rq_parm = $_GET;
 				//http_response_code(200);
 				echo gzencode(json_encode($backEnd->listOrders(),JSON_UNESCAPED_UNICODE),9);
 				$db = null;
 				unset($backEnd,$db,$http_RQM,$DBconn,$_GET);
 			    break;
-			  //  }
 		}
 
 	}

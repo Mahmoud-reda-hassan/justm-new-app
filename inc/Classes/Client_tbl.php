@@ -36,10 +36,8 @@ class Client_tbl {
 		$query = "SELECT c.CLIENT_ID,c.CLIENT_NAME FROM client c LEFT JOIN telephones t ON t.CLIENT_ID is not null AND c.CLIENT_ID = t.CLIENT_ID WHERE t.TEL_NUMBER LIKE '".$serch."%' OR c.CLIENT_NAME LIKE '".$serch."%'";
 	
 		$stmt = $this->conn->prepare($query);
-		//$stmt->bindValue(1, $serch, PDO::PARAM_STR);
 		$stmt->execute();
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
 	
 
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
@@ -146,7 +144,6 @@ class Client_tbl {
                             $radio++;
                         }
                         $addSTR = '<div class="form-check col-auto">';
-                        //echo "------------------". $this->address_id . "-".$record["ADDRESS_ID"].'-'.$record["DEFAULTADD"]  ;
                         if((int)$this->address_id === 0 && $record["DEFAULTADD"] ==1 && $record["ZONE_ID"] != null ){
                             $addSTR .= '<input id="'.$record["ADDRESS_ID"].'" data-shilow="'.$record["SHIPPING_LOWEST"].'" data-shirat="'.$record["SHIPPING_RATE"].'" data-shitim="'.$record["SHIPPING_TIME_MAX"].'" date-stoid="'.$record["STORE_ID"].'" data-cityid="'.$record["CITY_ID"].'" class="form-check-input addradio" type="radio" name="radio'.$radio.'" checked>';
                             $addSTR .= '<label class="form-check-label text-success" style="margin-right:3px;">'.$record["ADDRESS"].' - '.$record["CI_NAME"].' - '.$record["GOV_NAME"].' - '.$record["CO_NAME"].'</label>';
@@ -157,7 +154,6 @@ class Client_tbl {
                             $addSTR .= '<input id="'.$record["ADDRESS_ID"].'" data-shilow="'.$record["SHIPPING_LOWEST"].'" data-shirat="'.$record["SHIPPING_RATE"].'" data-shitim="'.$record["SHIPPING_TIME_MAX"].'" date-stoid="'.$record["STORE_ID"].'" data-cityid="'.$record["CITY_ID"].'" class="form-check-input addradio" type="radio" name="radio'.$radio.'">';
                             $addSTR .= '<label class="form-check-label text-primary" style="margin-right:3px;">'.$record["ADDRESS"].' - '.$record["CI_NAME"].' - '.$record["GOV_NAME"].' - '.$record["CO_NAME"].'</label>';
                         } else {
-                        	//$addSTR .= '<input id="'.$record["ADDRESS_ID"].'" data-shilow="0" data-shirat="1000" data-shitim="15" date-stoid="'.$record["STORE_ID"].'" data-cityid="'.$record["CITY_ID"].'" class="form-check-input addradio" type="radio" name="radio'.$radio.'">';
                             $addSTR .= '<label class="form-check-label text-primary" style="margin-right:3px;">'.$record["ADDRESS"].' - '.$record["CI_NAME"].' - '.$record["GOV_NAME"].' - '.$record["CO_NAME"].'</label>';
                         }
                         $addSTR .= '</div>';
@@ -222,12 +218,10 @@ class Client_tbl {
                                       if($tel[$client_id[$i]][$x][1]==1){  
                                           $html .= '<a href="#" class="btn " style="color:#128c7e"><i class="fa-brands fa-whatsapp" style="font-size:20px"></i></a>';
                                       } else {
-                                          //$html .= '<a href="#" class="btn" style="color:#128c7e" disabled ><i class="fa-brands fa-whatsapp" style="font-size:20px"></i></a>';
                                       }
                                       if($tel[$client_id[$i]][$x][2] == 1){
                                           $html .= '<a href="#" class="btn" style="color:#0088cc"><i class="fa-brands fa-telegram" style="font-size:20px"></i></a>';
                                       } else {
-                                          //$html .= '<a href="#" class="btn" style="color:#0088cc" disabled ><i class="fa-brands fa-telegram" style="font-size:20px"></i></a>';
                                       }
                             $html .= '</div>
                                 </td>
@@ -297,10 +291,8 @@ class Client_tbl {
 				}
 				$html .='<button id="btnAddNewOrder" data-cli_id="'.$cli[$client_id[$i]][0].'" data-cli_name="'.$cli[$client_id[$i]][1].'" data-cli_mail="'.$cli[$client_id[$i]][3].'" class="btn  btn-success"><i class="fa-solid fa-cart-shopping"></i> استخدام البيانات وإنشاء الأمر</button></div></div></div></div>';
             }
-            //echo json_encode($tel[$client_id[0]][0]);
             echo json_encode($html);
         } catch (PDOException $e) {
-            //$this->conn->rollback();
             $arr = array("errorConn",$e->getCode() .' - '.$e->getMessage());
             echo json_encode($arr);
         } 
@@ -583,7 +575,6 @@ class Client_tbl {
             $stmt = $this->conn->prepare($sqlQuery);
             $stmt->bindValue(1,trim($this->tel_namber," "), PDO::PARAM_STR);
             $stmt->execute();
-            //$result = $stmt;
             if ($stmt->rowCount()<=0) {
                
                 if($this->defaulttel == 1){
@@ -680,7 +671,6 @@ class Client_tbl {
             $stmt->bindValue(1,trim($this->tel_namber," "), PDO::PARAM_STR);
             $stmt->bindValue(2,$this->tel_id, PDO::PARAM_INT);
             $stmt->execute();
-            //$result = $stmt;
             if ($stmt->rowCount()<=0) {
                
                 if($this->defaulttel == 1){
@@ -768,7 +758,6 @@ class Client_tbl {
                 $stmt->bindValue(1,$this->client_id,     PDO::PARAM_INT);
                 $stmt->bindValue(2,$this->city_id,       PDO::PARAM_INT);
                 $stmt->bindValue(3,$this->address_title, PDO::PARAM_STR);
-                //$stmt->bindValue(4,$this->defaultadd,    PDO::PARAM_INT);
                 $stmt->bindValue(4,trim($this->address," "), PDO::PARAM_STR);
                 if($stmt->execute() && $stmt->rowCount()>0) {
                     $this->conn->commit();

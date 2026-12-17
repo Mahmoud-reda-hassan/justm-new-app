@@ -262,7 +262,6 @@ class crmOrderLog {
 
         } catch (Exception $e) {
             if ($this->conn->inTransaction()) { $this->conn->rollBack(); }
-        	//error_log("AddCRMResult Error: " . $e->getMessage());
             return ['error','خطأ',$e->getMessage(),[]];
         } catch (PDOException $e) {
             if ($this->conn->inTransaction()) {

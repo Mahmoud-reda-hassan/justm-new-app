@@ -299,9 +299,6 @@ class reports_BE {
 
 	public function suppliersQtyReportIN(){
 		// استقبال المعلمات من DataTables
-		//$start  = $_POST['start'];
-		//$length = $_POST['length'];
-		//$search = $_POST['search']['value'];
 		$where = "";
 		$limit = "";
 		// الاستعلام الرئيسي
@@ -330,19 +327,9 @@ class reports_BE {
 		
 		$stmt = $this->conn->prepare($sql.$where.$GroupBy.$limit);
 	
-		//if(!empty($start) && !empty($length) && $length >0){
-		//	$stmt->bindValue(':start', (int)$start, PDO::PARAM_INT);
-		//	$stmt->bindValue(':length', (int)$length, PDO::PARAM_INT);
-		//}
 		$stmt->execute();
 		
 		// إرجاع البيانات إلى DataTables
-		/*$response = array(
-		    "draw" => intval($_POST['draw']),
-		    "iTotalRecords" => $stmt->rowCount(),
-		    "iTotalDisplayRecords" => $stmtAll->rowCount(),
-		    "data" => $stmt->fetchAll(PDO::FETCH_ASSOC),
-		);*/
 		
 		return $stmt->fetchAll(PDO::FETCH_ASSOC);
 		
@@ -603,18 +590,12 @@ class reports_BE {
 		   $where .= " WHERE (S.SUP_NAME LIKE '%".$search."%' OR POV.PRO_NAME LIKE '%".$search."%')";
 		}*/
 		
-	/*	$stmtAll = $this->conn->prepare($sql);
-		$stmtAll->execute();*/
 		
 		$stmt = $this->conn->prepare($sql);
 		$stmt->bindValue(':partnerType', $partnerType, PDO::PARAM_STR);
 		$stmt->bindValue(':partnerId', $partnerId, PDO::PARAM_INT);
 		$stmt->bindValue(':start', $start, PDO::PARAM_STR);
 		$stmt->bindValue(':end', $end, PDO::PARAM_STR);
-	/*	if(!empty($start) && !empty($length) && $length >0){
-			$stmt->bindValue(':start', (int)$start, PDO::PARAM_INT);
-			$stmt->bindValue(':length', (int)$length, PDO::PARAM_INT);
-		}*/
 		$stmt->execute();
 		
 		// إرجاع البيانات إلى DataTables
@@ -831,8 +812,7 @@ class reports_BE {
 
 		FROM latest_Orders 
 		". $where ." GROUP BY delivery_id ";
-		
-//echo $sqltemp.$sql.$orderBy.$limit;
+
 		$stmt = $this->conn->prepare($sqltemp.$sql.$orderBy.$limit);
 		if(isset($_POST['did']) && !empty($_POST['did']) && $_POST['did'] > 0){
 
@@ -845,7 +825,6 @@ class reports_BE {
 			$stmt->bindValue(':end', $end, PDO::PARAM_STR); 
 		}
 		if (!empty($search)) {
-			//$stmt->bindValue(':search', $search, PDO::PARAM_STR);
 		}
 		$stmt->execute();
 		

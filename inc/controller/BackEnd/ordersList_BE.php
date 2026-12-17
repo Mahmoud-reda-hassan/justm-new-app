@@ -2,7 +2,6 @@
 include_once __DIR__.'/../../Classes/OrderPhone.php';
 include_once __DIR__.'/../../Classes/OrderReceiver.php';
 require_once __DIR__.'/../../Classes/secure/SqlSafe.php';
-//include_once(__dir__.'/../../../config.php');
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/Classes/order_tbl.php');
 
@@ -1274,10 +1273,8 @@ class ordersList_BE {
 
 	        $stmt = $this->conn->prepare($Query_result);
 	        $stmt->execute();
-	        //$result = $stmt;
 	        
 	        
-	        //$allResult = $stmtTotal;
 
 	        $displayRecords = $stmt->rowCount();
 	        

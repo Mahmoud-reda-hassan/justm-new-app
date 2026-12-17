@@ -119,7 +119,6 @@ class Stores_tbl {
 				$this->sto_name  = htmlspecialchars(strip_tags(trim($this->sto_name	," ")));
 				$this->branch_id = htmlspecialchars(strip_tags(trim($this->branch_id," ")));
 				$this->stty_id   = htmlspecialchars(strip_tags(trim($this->stty_id	," ")));				
-				//$this->br_address  	= htmlspecialchars(strip_tags(trim($this->br_address	," ")));
 				try{
 					$this->conn->beginTransaction();
 					$stmt1 = $this->conn->prepare($sqlQuery1);
@@ -200,7 +199,6 @@ class Stores_tbl {
 			            $rows['ST_NORMAL'] = $record['ST_NORMAL'];
 			            $rows['ST_SELSE']  = $record['ST_SELSE'];
 			        }
-			        //echo $this->stty_id ."-".$rows['ST_SELSE'];
 					if(($this->stty_id == 2 && $rows['ST_SELSE'] == 0) || ($this->stty_id == 1 && $rows['ST_SELSE'] >=0) ){	
 					    $stmt1 = $this->conn->prepare($sqlQuery1);
     					$stmt1->bindValue(1,$this->sto_id, 	 PDO::PARAM_STR);

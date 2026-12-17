@@ -6,7 +6,6 @@ include_once __DIR__.'/OrderReceiver.php'; // لا نعتمد على autoload (�
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/purchases_BE.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/finance_BE.php');
-//include_once(__dir__.'/../controller/Databases/dbconn.php');
 
 /*================================================
 **  orders Database Table
@@ -118,7 +117,6 @@ class Order_tbl {
 		        if($request["st"] == 2 && $request['ex'] == 9){
 		        	$globalwhere[] = ' A.ORDER_STATUS = 2 ';
 		        	$globalwhere[] = ' A.ORDER_ID IN('.$this->getCustody()[0].') ' ;
-		        	//$globalwhere[] = ' A.ORDER_ID NOT IN('.$this->getCustody()[1].') ';
 		        }else if($request["st"] == 0 && $request['ex'] == 9){
 	            	$globalwhere[] = ' A.ORDER_STATUS in (3,4) ';
 	            }
@@ -546,7 +544,6 @@ class Order_tbl {
 		            WHERE A.ORDER_ID IN('.$placeholders.')  ORDER BY A.DATE_ACTION DESC LIMIT 50; ';
         //==========================================================================================================================
         $order = array();
-        //$this->order_id = htmlspecialchars(strip_tags(trim($this->order_id)));
         $stmt0 = $this->conn->prepare($sqlQuery0);
         $stmt0->execute($orderIds);
         $result = $stmt0;
@@ -654,7 +651,6 @@ class Order_tbl {
 	        $stmt2 = $this->conn->prepare($sqlQuery2);
 	        $stmt2->execute($orderIds);
 	        $result = $stmt2;
-	        //$order[$record['ORDER_ID']]['orderAction'] = array();
 	        while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
 	            $row = array();
 	            $row['order_id'] = $record['SUB_ORDER_ID'];
@@ -663,8 +659,6 @@ class Order_tbl {
 	            $row['date'] = date_format($this->dtz->setDateTime($record['DATE_ACTION']),"Y-m-d");
 	            $row['time'] = date_format($this->dtz->setDateTime($record['DATE_ACTION']),"h:i A");
 	            
-	            //$row['date'] = date_format(date_create($record['DATE_ACTION']), "Y/m/d");
-	            //$row['time'] = date_format(date_create($record['DATE_ACTION']), "h:i A");
 	            $row['log'] = $record['LOG_TEXT'];
 	            $order[$record['ORDER_ID']]['orderAction'][] = $row;
 	        }
@@ -727,7 +721,6 @@ class Order_tbl {
 		}
 
         //================================================================================
-        //$stoid                  = htmlspecialchars(strip_tags(trim($this->orderObj['stoid'])));
         if(!isset($this->orderObj['cliComment'])) $this->orderObj['cliComment']='';
         $this->sub_order_id = $code;
         $this->order_type_id = htmlspecialchars(strip_tags(trim($this->orderObj['oty'])));
@@ -749,7 +742,6 @@ class Order_tbl {
         if(isset($this->orderObj['orderExchange']) && $this->orderObj['orderExchange'] > 0){
         	$this->exchange = htmlspecialchars(strip_tags(trim($this->orderObj['orderExchange'])));
         }
-        //$this->last_update	    = htmlspecialchars(strip_tags(trim($this->orderObj['last_update'])));
         //================================================================================
         if (!empty($this->orderObj) && !empty($this->itemObj) && count($this->orderObj) > 0 && count(array($this->itemObj)) > 0) {
             try {
@@ -893,7 +885,6 @@ class Order_tbl {
                             $stmt3->bindValue(1, $orderid, PDO::PARAM_INT);
                             $stmt3->bindValue(2, $this->order_by, PDO::PARAM_INT);
                             $stmt3->bindValue(3, $this->logStr, PDO::PARAM_STR);
-                            //echo $sqlQuery3;
                             if ($stmt3->execute() && $stmt3->rowCount() > 0){
 	                           	$st3 = false;
 	                           	if(isset($this->orderObj['orderExchange'])){
@@ -908,7 +899,6 @@ class Order_tbl {
 	                           	}else{
 	                               $st3 = true;
 	                           	}
-	                        	//echo $sqlQuery_3;
 	                        	if ($st3) {
 	                            	$stmt4 = $this->conn->prepare('SELECT CLIENT_ID FROM addresses WHERE ADDRESS_ID = ?');
 	                            	$stmt4->bindValue(1, $this->address_id, PDO::PARAM_INT);
@@ -1075,13 +1065,6 @@ class Order_tbl {
 				
 				// ✅ نجح في أخذ القفل - ابدأ Transaction
 	            $this->conn->beginTransaction();
-				/*$lock->lockRows(
-			     *     'orders',
-			     *     'ORDER_ID',
-			     *     [100, 101, 105],
-			     *     'UPDATE',
-			     *     true
-			     * );*/
 		        $this->dblock->lockRows('orders','ORDER_ID', $lockedOrders, 'UPDATE', true);
 
 	            //==================check qty and discount======================
@@ -1203,7 +1186,6 @@ class Order_tbl {
 	                                   $utype = $_POST['ptype'] == 1 ? $_SESSION["USER_GRUOP_NAME"]:
 	                                   			($_POST['ptype'] == 2 && $this->orderObj['orderby'] == $_SESSION['USER_ID'] ? 'منشئ امر البيع' :
 	                                   			($_POST['ptype'] == 3 ? "مندوب الشحن" : 'مجهول'));
-	                                   // $_SESSION["USER_GRUOP_NAME"]
 	                                    $this->logStr = 'تم تحديث بيانات امر البيع من '.$utype.'';
 	                                    
 	                                    for ($f = 0; $f < count($this->logObj); $f++) {
@@ -1479,7 +1461,6 @@ class Order_tbl {
 		$stmt6 = $this->conn->prepare($sqlQuery6);
         $stmt6->execute();
         $result = $stmt6;
-	//	$option = '<div class="form-group text-nowrap m-2 text-left">';
 		$rowsArr = array();
         while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
 			$rowsArr[$record['OST_ID']] = $record['OST_TYPE'];
@@ -1491,7 +1472,6 @@ class Order_tbl {
         $stmt7->execute();
         $result = $stmt7;
 		$option = '<option value="" selected>اختار خط السير</option>';
-		//$rowsArr = array();
         while ($record = $result->fetch(PDO::FETCH_ASSOC)) {
 			$option .='<option class="catid" data-shtype='.$record['SHIPPING_TYPE'].'" value="'.$record['ZONE_ID'].'">'.$record['ZONE_NAME'].'</option>';
         }
@@ -1723,7 +1703,6 @@ class Order_tbl {
 			}
 
 			//=========التأكد من وجود رصيد لمتجات امر البيع بالمخزن============
-			//$oData = $this->orderObj[$record['ORDER_ID']];
 			if ($record['EXISTS_ID'] >= 0) {
 				$exi = 'orderlist_ex' . $record['EXISTS_ID'];
 			} else {
@@ -1784,7 +1763,6 @@ class Order_tbl {
     	$Orders_successful      = [];
         $ordersISNotConditions 	= [];
         $lockedOrders 			= [];
-		//$us  = unserialize($_SESSION['USER_SCRIPT']);
 		$allOrderIds 			= array_keys($this->orderObj);
 		$placeholders 			= implode(',', array_fill(0, count($allOrderIds), '?'));
 		

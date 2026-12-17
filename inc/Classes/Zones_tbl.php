@@ -65,11 +65,7 @@ class Zones_tbl {
 		$records = array();
 		while ($record = $result->fetch(PDO::FETCH_ASSOC)) { 
 			$rows = array();
-			//if($record['COUNTCITES'] <=0){
 			    $rows[] = '<input id="'.$record['ZONE_ID'].'" type="checkbox">';
-			//} else {
-			 //   $rows[] = '#';
-			//}
 			$rows[] = $record['ZONE_NAME'];
 			$rows[] = $record['ZONE_NAME_EN'];
 			$rows[] = $record['SHIPPING_RATE'].' - '.$record['SHIPPING_LOWEST'];

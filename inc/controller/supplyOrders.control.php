@@ -38,7 +38,6 @@ if($http_RQM === "GET") {
 	    }
 	} else {
 	    http_response_code(402);
-	    //echo json_encode(['error' => 'CONTROL is missing']);
 	}
 }else if($http_RQM === "POST") {
 	if (isset($_POST['CONTROL'])) {

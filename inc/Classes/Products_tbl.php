@@ -276,7 +276,6 @@ class Products_tbl {
         } catch (PDOException $e) {
             $this->conn->rollback();
             echo json_encode('error : '. $e->getCode() .' - '.$e->getMessage());
-            //print_r($this->conn->errorInfo());
         }
     }
     /*public function updateProduct() {
@@ -472,40 +471,6 @@ class Products_tbl {
 						    } */
 
 
-                           /* if ($done > 0 && $err == 0) {
-                            	$stmtSTP = $this->conn->prepare($sqlQuery4);
-						        if($stmtSTP->execute()){
-	                                $this->conn->commit();
-	                                echo json_encode($done);
-						        }else{
-						        	echo json_encode("ERROR_INSERT_STORES_PRODUCT");
-                                	$this->conn->rollback();
-						        }
-                            } else {
-                                echo json_encode("ERROR_INSERT_OPTION");
-                                $this->conn->rollback();
-                            }
-                        } else {
-                            echo json_encode("ERROR_INSERT_CODES");
-                            $this->conn->rollback();
-                        }
-                    } else {
-                        $this->conn->commit();
-                        echo json_encode($done);
-                    }
-                } else {
-                    echo json_encode("ERROR_UPDATE_CODES");
-                    $this->conn->rollback();
-                }
-            } else {
-                echo json_encode("ERROR_UPDATE_PRODUCT");
-                $this->conn->rollback();
-            }
-        } catch (PDOException $e) {
-            $this->conn->rollback();
-            echo json_encode('error'.$e->getCode() .' - '.$e->getMessage());
-        }
-    }*/
 	
 	public function updateProduct() {
 
@@ -919,8 +884,6 @@ class Products_tbl {
 		$stmt = $this->conn->prepare($query);
 		$stmt->execute();
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
-		//$returnData .= "<option></option>";
 
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
 			$returnData[] = [
@@ -930,7 +893,6 @@ class Products_tbl {
 				'OPTION_GROUP'=>json_decode($record['optionsId'])
 			];
 		}
-		// $returnData.='</select>';
 		return $returnData;
 	}
 	public function ProAttributes(&$productid) {
@@ -1222,46 +1184,6 @@ class Products_tbl {
                      ORDER BY A.PRO_CODE ";
         $this->pro_id = htmlspecialchars(strip_tags($this->pro_id));
         $this->sto_id = htmlspecialchars(strip_tags($this->sto_id));
-        /*$DataReturn = array();
-        try {
-            $stmt = $this->conn->prepare($sqlQuery);
-            $stmt->bindValue(1, $this->pro_id, PDO::PARAM_INT);
-            if ($stmt->execute()) {
-                while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                    if(!isset($DataReturn[$record['PRO_ID']])){
-                        $DataReturn[$record['PRO_ID']] = array(
-                            'PRO_ID'          => $record['PRO_ID'],
-                            'PRO_NAME'        => $record['PRO_NAME'],
-                            'CAT_ID'          => $record['CAT_ID'],
-                            'PRO_VISBLE'      => $record['PRO_VISBLE'],
-                            'PER_BOOKING'     => $record['PER_BOOKING'],
-                            'PRO_DESCRIPTION' => $record['PRO_DESCRIPTION'],
-                            'LENGTH'          => $record['LENGTH'],
-                            'WIDTH'           => $record['WIDTH'],
-                            'HEIGHT'          => $record['HEIGHT'],
-                            'WEIGHT'          => $record['WEIGHT'],
-                            'PRO_IMG_LINK'    => $record['PRO_IMG_LINK'],
-                            'CODES'           => array()
-                        );
-                    }
-                    $DataReturn[$record['PRO_ID']]['CODES'][$row['PRODUCT_CODE_ID']]  = array(
-                        'PRODUCT_CODE_ID' => $record['PRODUCT_CODE_ID'],
-                        'PRODUCT_ID'      => $record['PRODUCT_ID'],
-                        'PRO_CODE'        => $record['PRO_CODE'],
-                        'CODE_COST_PRICE' => $record['CODE_COST_PRICE'],
-                        'CODE_PRICE'      => $record['CODE_PRICE'],
-                        'CODE_MIN_STOCK'  => $record['CODE_MIN_STOCK'],
-                        'CODE_MAX_STOCK'  => $record['CODE_MAX_STOCK'],
-                        'STOCK_AVAILABLE' => $record['STO_QTY'],
-                        'OPTION'          => $record['OPTION'],
-                        'OPTION_VALUE_ID' => $record['OPTION_VALUE_ID']
-                    );
-                    
-                }
-            }
-        } catch (PDOException $e) {
-            echo json_encode('error'.$e->getCode() . ' - ' . $e->getMessage());
-        }*/
         
         $columans = '';
         $ids = '';
@@ -1367,7 +1289,6 @@ class Products_tbl {
             }
             $sqlQuery2 .= ";";
             
-            //echo $sqlQuery2;
             $stmt2 = $this->conn->prepare($sqlQuery2);
 			$stmt2->bindValue(1, $this->pro_id, PDO::PARAM_INT);
             if(!empty($this->sto_id)){
@@ -1416,7 +1337,6 @@ class Products_tbl {
 							}
 						}
                     }
-						//$row['OPTION_VALUE_ID'] = str_replace(" ",",",$row['OPTION_VALUE_ID']);
 						$DataReturn['CODES'][$record['PRODUCT_ID']][] = $row; 
 						
                 }
@@ -1424,7 +1344,6 @@ class Products_tbl {
                 $DataReturn['OPTION_VALUE'] = $op;
                 }
             }
-            //echo json_encode( $var);
             $stmt3 = $this->conn->prepare($sqlQuery3);
             $stmt3->bindValue(1, $this->pro_id, PDO::PARAM_STR);
             if ($stmt3->execute()) {
@@ -1556,10 +1475,6 @@ class Products_tbl {
                 $row['PRO_DESCRIPTION'] = $record['PRO_DESCRIPTION'];
                 $row['MINPRICE']        = $record['MINPRICE'];
                 $row['MAXPRICE']        = $record['MAXPRICE'];
-                //$row['LENGTH']          = $record['LENGTH'];
-                //$row['WIDTH']           = $record['WIDTH'];
-                //$row['HEIGHT']          = $record['HEIGHT'];
-                //$row['WEIGHT']          = $record['WEIGHT'];
                 $row['PRO_IMG_LINK']    = $record['PRO_IMG_LINK'];
                 $row['OPTION_GROUP']    = array();
                 

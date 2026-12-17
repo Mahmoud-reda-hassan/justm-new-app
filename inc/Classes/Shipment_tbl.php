@@ -3,12 +3,6 @@
 **  Consignment Database Table
 **==============================================*/
 class Shipment_tbl {
-  //  private $shipmentTbl       = "shipment";
-  //  private $orders_Tbl        = "orders";
-  //  private $order_exists_Tbl  = "order_exists";
-  //  private $order_product_Tbl = "order_product";
-  //  private $orders_log_Tbl    = 'ORDERS_LOG';
-    //private $usc 			   = unserialize($_SESSION['USER_SCRIPT']);
     private $store_id ;
     //==========tbl ORDERS_LOG============
     public $branch_id;
@@ -37,21 +31,16 @@ class Shipment_tbl {
         $this->user_action  = htmlspecialchars(strip_tags(trim($this->user_action)));
         $this->user_group   = htmlspecialchars(strip_tags(trim($this->user_group)));
         $query = array();
-       // $query['resetCustody_PRO'] = 'UPDATE custody_product AS CS LEFT JOIN order_product AS OP ON CS.PRO_CODE = OP.PRO_CODE
 		//								SET CS.QTY = CS.QTY + OP.DELIVERED_QTY
 		//								WHERE CS.USER_ID = :uid
- 		//								 AND OP.ORDER_ID = :oid ';
- 		//$query['resetOrder_PRO'] = "UPDATE order_product AS OP LEFT JOIN orders AS O ON OP.ORDER_ID = O.ORDER_ID
 		//							SET  OP.DELIVERED_QTY = 0,
 		//							 OP.PRO_STATUSE='waiting'
 		//							WHERE OP.ORDER_ID = :oid
-		//							 AND O.DELIVERY_ID = :deliveryid";
         $query['setORDER_PRO'] = 'UPDATE `order_product` SET `DELIVERED_QTY`=  :oapp , PRO_STATUSE = :pstat WHERE PRO_CODE = :procode AND ORDER_ID = :oid';
         $query['setOrderShipp'] = 'UPDATE `orders` SET EXISTS_ID = :exists , ORDER_STATUS  = :statuse , LAST_UPDATE    = now(3)
 	                                  WHERE ORDER_ID    = :oid ';
 	    
 	    $query['setCUST_PROD'] = 'UPDATE `custody_product` SET `DELIVERED_QTY`=  :oapp , PRO_STATUSE = :pstat WHERE PRO_CODE = :procode AND ORDER_ID = :oid';
-       // $query['setCUST_PROD'] = 'UPDATE `custody_product` SET `QTY`=`QTY` - :appQty WHERE PRO_CODE = :procode AND USER_ID = :deliveryid';
         $query['setCUST_STAT'] = 'UPDATE `custody_orders` SET `CUST_STAT`= :custstat WHERE ORDER_ID = :oid AND USER_ID = :deliveryid ';
 		$query['countProduct'] = 'SELECT SUM(QTY) AS proCount from order_product WHERE  FIND_IN_SET (ORDER_ID,:oid)';
 		$query['getOProducts'] = "SELECT OP.ORDER_ID,
@@ -77,7 +66,6 @@ class Shipment_tbl {
 										 LEFT JOIN ORDERS   AS OD ON OD.ORDER_ID = OP.ORDER_ID
 										WHERE OP.ORDER_ID = :oid ";
         $query['getEmployStoreId'] = 'SELECT STO_ID FROM STORES WHERE STTY_ID=2 AND BRANCH_ID = :branchid ';
-        //$query['getCustodyEmoplo'] = 'SELECT CUSTODY_STORE FROM users_delivery WHERE USER_ID = :deliveryid ';
         $query['getDataOrders']    = "SELECT  A.ORDER_ID,
 									  A.ORDER_BY,
 									  A.DELIVERY_ID,
@@ -147,29 +135,14 @@ class Shipment_tbl {
 									  A.PRINT,
 									  A.STO_ID
 									ORDER BY A.DATE_CREATED";
-/*		$query['checkOProductSTO'] = 'SELECT OP.ORDER_ID, OP.PRO_CODE, SP.STO_QTY, (SP.STO_QTY - SUM(OP.QTY)) AS NEWQTY
-										FROM  order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-										GROUP BY OP.ORDER_ID,OP.PRO_CODE
-										HAVING NEWQTY < 0 AND OP.ORDER_ID = :oid';*/
 										
         $query["getAllDataOrders"] = 'SELECT * FROM ORDERS WHERE ORDER_ID IN (:oids)';
    		$query['getStoreProducts'] = 'SELECT STO_ID, JSON_OBJECTAGG(PRO_CODE, STO_QTY)AS STO_PRO FROM STORES_PRODUCT WHERE STO_ID = :stoid AND  FIND_IN_SET (PRO_CODE,:procode)';
-/*		$query['checkOProductSTO'] = 'SELECT OP.ORDER_ID, OP.PRO_CODE, SP.STO_QTY, (SP.STO_QTY - SUM(OP.QTY)) AS NEWQTY
-									  FROM  order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-									  GROUP BY OP.ORDER_ID,OP.PRO_CODE
-									  HAVING NEWQTY < 0 AND OP.ORDER_ID = :oid';*/
 									  
         $query['setDataOrders']    = 'UPDATE `orders` SET EXISTS_ID      = :exists , SHIPPING_DATE  = :shipdate , DELIVERY_ID    = :deliveryid , LAST_UPDATE    = now(3)
 	                                  WHERE ORDER_ID    = :oid ';
         $query['add_Orders_log']   = "INSERT INTO `".$this->orders_log_Tbl."` (`ORDER_ID`, `USER_ACTION`, `LOG_TEXT`) VALUES (:oid , :uauction, :log) ";
-    //    $query['add_invetoreMove'] = "INSERT INTO `inventory_movement`(`IM_MOVE_TYPE`, `IM_USER`, `IM_BRANCH`, `STO_ID`, `IM_DETAILS`, `IM_APPROVAL_DISBURSED`, `IM_APPROVAL_RECEIVED`) VALUES (:typemove,:userid,:branchid,:stoid,:details,1,1)";
-       /* $query['setStoreProductM'] = 'UPDATE STORES_PRODUCT AS SP LEFT JOIN order_product AS OP ON SP.PRO_CODE = OP.PRO_CODE
-										SET  SP.STO_QTY = SP.STO_QTY - OP.QTY
-									  WHERE SP.STO_ID = :stoid AND OP.ORDER_ID = :oid';
-		$query['setStoreProductP'] = 'UPDATE STORES_PRODUCT AS SP LEFT JOIN order_product AS OP ON SP.PRO_CODE = OP.PRO_CODE
-										SET  SP.STO_QTY = SP.STO_QTY + OP.QTY
-										WHERE SP.STO_ID = :stoid AND OP.ORDER_ID = :oid';
-	*/	$query['setCustodyUnCode'] = 'INSERT INTO CUSTODY  SELECT OP.PRO_CODE AS OPC, :uidv AS USER_ID, 0 AS QTY
+	$query['setCustodyUnCode'] = 'INSERT INTO CUSTODY  SELECT OP.PRO_CODE AS OPC, :uidv AS USER_ID, 0 AS QTY
 										FROM  order_product AS OP LEFT JOIN custody AS CU ON CU.PRO_CODE = OP.PRO_CODE AND CU.USER_ID = :uid
 										WHERE CU.PRO_CODE IS NULL AND OP.ORDER_ID = :oid
 										GROUP BY OP.PRO_CODE';
@@ -178,13 +151,7 @@ class Shipment_tbl {
         $query['add_ShipMovement'] = 'INSERT INTO `shipping_movement`( `movement_type`, `delivery_id`, `user_id`, `shipment_orders`) VALUES (:type, :deliveryid, :userid, :shipmentdata)';
         
         
-       // $query['add_invetory_out'] = 'INSERT INTO `inventory_out`(`IM_ID`) VALUES (:imid)';
-        /*$query['add_inventorypro'] = 'INSERT INTO `inventory_product_movement` (`IM_ID`, IPM_TYPE_MOV,`IPM_CODE`,`IPM_STO_QTY`,`IPM_QTY`)
-										 SELECT  :imid ,:type ,OP.PRO_CODE,SP.STO_QTY,Sum(OP.QTY)
-										 FROM   order_product AS OP LEFT JOIN stores_product AS SP ON SP.PRO_CODE = OP.PRO_CODE AND SP.STO_ID = :stoid
-										 WHERE  OP.ORDER_ID = :oid
-										 GROUP BY OP.ORDER_ID,OP.PRO_CODE';
-     */   return $query;
+   return $query;
     }
 	//جلب بيانات مخزن الصرف
 	private function get_inventory_id($branch_id){
@@ -440,7 +407,6 @@ class Shipment_tbl {
 										 	:oid
 										 GROUP BY OP.ORDER_ID,OP.PRO_CODE';
 						$stInvPMov[$orderid] = $this->conn->prepare($query3);
-						//$stInvPMov[$orderid]->bindValue(':imid'    ,$imid               , PDO::PARAM_INT);
 						$stInvPMov[$orderid]->bindValue(':type'    ,$Movement_type 	  , PDO::PARAM_STR);
 						$stInvPMov[$orderid]->bindValue(':stoid'   ,$store_id     , PDO::PARAM_INT);
 						$stInvPMov[$orderid]->bindValue(':oid'     ,$orderid 			  , PDO::PARAM_INT);
@@ -476,7 +442,6 @@ class Shipment_tbl {
 	    	$stRE1Update[$orderid] = $this->conn->prepare($query1);
 			$stRE1Update[$orderid]->bindValue(':uid', $deliveryid	, PDO::PARAM_INT);
 			$stRE1Update[$orderid]->bindValue(':oid', $orderid 	, PDO::PARAM_INT);
-			//$stRE1Update[$orderid]->execute();
 		}
 		if($restType === "op" || $restType === "all"){
 			$stRE2Update[$orderid] = $this->conn->prepare($query2);
@@ -764,7 +729,6 @@ class Shipment_tbl {
 									3 = Returning استرداد العهده بالكتمل
 									4 = Returned
 								*/
-								//$shtype=1;
 								$stShMov[$xloop] = $this->conn->prepare($sql['add_ShipMovement']);
 								$stShMov[$xloop]->bindValue(':type'         , $shtype  			  , PDO::PARAM_INT);
 								$stShMov[$xloop]->bindValue(':deliveryid'   , $this->delivery_id  , PDO::PARAM_INT);
@@ -888,9 +852,6 @@ class Shipment_tbl {
 								<tbody>';
 		    while ($record = $stOP->fetch(PDO::FETCH_ASSOC)){
 		    	$deliveredQty = ((float) $record["QTY"]) - ((float) $record["DELIVERED_QTY"]);
-		    	/*if($record["ORDER_STATUS"] === 2){
-		    		$deliveredQty = (float) $record["QTY"] ;
-		    	}*/
 		    	$attr = explode(',',$record["OPTION"]);
 			    $data_return .= '<tr data-code="'.$record["PRO_CODE"].'">
 									<td class="text-nowrap productname text-left">

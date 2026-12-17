@@ -241,6 +241,6 @@ return [
         "view" => "AddPurchaseOrder",
         "title" => "طلب توريد",
         "js" => ["AddPurchaseOrder.js"],
-        "permission" => true//$perm['AddPurchaseOrder']['view']
+        "permission" => true
     ]
 ];

@@ -77,7 +77,6 @@ class Companies_tbl {
 			$rows[] = $record['COM_ID']; 
 			$rows[] = $record['COM_ID']; 
 			$rows[] = $record['COM_NAME'];
-			//$rows[] = $record['GOV_NAME_EN'];
 			$records[] = $rows;
 		}
 		echo json_encode($records);
@@ -101,7 +100,6 @@ class Companies_tbl {
 			$this->com_email		= htmlspecialchars(strip_tags($this->com_email));
 			$this->city_id			= htmlspecialchars(strip_tags($this->city_id));
 			$this->com_address		= htmlspecialchars(strip_tags($this->com_address));
-			//$this->com_logobrand	= htmlspecialchars(strip_tags($this->com_logobrand));
 			
             try{
                 $this->conn->beginTransaction();
@@ -113,7 +111,6 @@ class Companies_tbl {
 				$stmt->bindValue(5,$this->com_email,    PDO::PARAM_STR);
 				$stmt->bindValue(6,$this->city_id,      PDO::PARAM_INT);
 				$stmt->bindValue(7,$this->com_address,  PDO::PARAM_STR);
-				//$stmt->bindValue(8,$this->com_logobrand,PDO::PARAM_STR);
 			    if($stmt->execute()){
 		            echo json_encode(array('s','تم الحفظ بنجاح'));
 		            $this->conn->commit();

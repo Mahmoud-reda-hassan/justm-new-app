@@ -110,7 +110,6 @@ class Gov_tbl {
 			    $rows[] = $record['GOV_ID']; 
 			    $rows[] = $record['GOV_ID']; 
 			    $rows[] = $record['GOV_NAME'];
-			    //$rows[] = $record['GOV_NAME_EN'];
 			    $records[] = $rows;
 		    }
 			echo json_encode($records);
@@ -150,11 +149,8 @@ class Gov_tbl {
 			$records = array();
 			while ($record = $result->fetch(PDO::FETCH_ASSOC)) { 
 			    $rows = array();
-			   // $rows[] = $record['GOV_ID'];
 			    $rows[] = $record['GOV_NAME'];
 			    $rows[] = $record['GOV_NAME_EN'];
-			  //  $rows[] = $record['COUNTRY_ID'];
-			   // $rows[] = $record['REGIONAL_AREAS_ID'];
 			    $records[] = $rows;
 		    }
 			echo json_encode($records);

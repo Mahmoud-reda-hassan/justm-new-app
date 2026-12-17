@@ -1,7 +1,4 @@
 <?php
-//require_once '/../../config.php';
-//require_once(ABSPATH."/Languages/AR/SidebarMenu.lang.php");
-//session_start();
 
 class Router {
     private $routes = [];

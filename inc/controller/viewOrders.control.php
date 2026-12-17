@@ -98,7 +98,6 @@ if($http_RQM === "POST") {
 				ResponseData($order_tbl->listOrders_dt_server_side());
 				break;
 			case 'ListOrdersMarketer':
-			//  $order_tbl          = new ordersList_BE($db);
 				$_POST['ex'] = 0;
 				ResponseData($order_tbl->listOrders_dt_server_side());
 				break;

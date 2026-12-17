@@ -167,7 +167,6 @@ class Suppliers_tbl {
         try {
             $clientId = $this->sanitizeInput($clientId);
             $telNumber = $this->sanitizeInput($telNumber);
-            //$addressId = $this->sanitizeInput($addressId);
 
             // جلب البيانات
             $telephones = $this->fetchTelephones($clientId, $telNumber);
@@ -263,7 +262,6 @@ class Suppliers_tbl {
            		default :
            			$globalSearch[] = 'SUP_NAME		LIKE "%'.$str.'%" ';
 					$globalSearch[] = 'TEL_NUMBER    	LIKE "%'.$str.'%" ';
-					//$globalSearch[] = 'CLIENT_EMAIL 	LIKE "%'.$str.'%" ';
 					$globalSearch[] = 'ADDRESS  		LIKE "%'.$str.'%" ';
            			break;
             }
@@ -462,7 +460,6 @@ WHERE  C.TEL_NUMBER = ? OR A.SUP_EMAIL = ?';
             $stmt = $this->conn->prepare($sqlQuery);
             $stmt->bindValue(1,trim($this->tel_namber," "), PDO::PARAM_STR);
             $stmt->execute();
-            //$result = $stmt;
             if ($stmt->rowCount()<=0) {
                
                 if($this->defaulttel == 1){
@@ -522,7 +519,6 @@ WHERE  C.TEL_NUMBER = ? OR A.SUP_EMAIL = ?';
             $stmt->bindValue(1,trim($this->tel_namber," "), PDO::PARAM_STR);
             $stmt->bindValue(2,$this->tel_id, PDO::PARAM_INT);
             $stmt->execute();
-            //$result = $stmt;
             if ($stmt->rowCount()<=0) {
                
                 if($this->defaulttel == 1){
@@ -609,7 +605,6 @@ WHERE  C.TEL_NUMBER = ? OR A.SUP_EMAIL = ?';
                 $stmt->bindValue(1,$this->client_id,     PDO::PARAM_INT);
                 $stmt->bindValue(2,$this->city_id,       PDO::PARAM_INT);
                 $stmt->bindValue(3,$this->address_title, PDO::PARAM_STR);
-                //$stmt->bindValue(4,$this->defaultadd,    PDO::PARAM_INT);
                 $stmt->bindValue(4,trim($this->address," "), PDO::PARAM_STR);
                 if($stmt->execute() && $stmt->rowCount()>0) {
                     $this->conn->commit();

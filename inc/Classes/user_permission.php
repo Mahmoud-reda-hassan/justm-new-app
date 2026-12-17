@@ -1,6 +1,4 @@
 <?php
-//require_once ABSPATH . "/config.php";
-//require_once ABSPATH . "/inc/security.php";
 
 //session_set_cookie_params(0); // الجلسة تنتهي عند إغلاق المتصفح
 session_start();
@@ -13,88 +11,12 @@ class user_permission {
     public  $js_header  =array();
     public  $js_footer  =array();
     public  $privetjs   = "";
-    public  $js_page    = array();//"hnl.mobileConsole.js");
+    public  $js_page    = array();
     private $furldir;
-    //public $usSc  = unserialize($_SESSION['USER_SCRIPT']);
 
-/*public function checkSession() {
-if(!isset($_COOKIE['fpId'],$_COOKIE['USER_AUTH'])){
-	$data = Security::getUserFromCookie($_COOKIE['fpId']);
-	$remember= isset($_COOKIE['rem']) ? $_COOKIE['rem'] : false;
-//	if(!isset($data["FINGERPRINT"],$_COOKIE['fpId']) || $data["FINGERPRINT"] !== $_COOKIE['fpId']) return false;
-	
-   	if(!isset($_SESSION["USER_ID"])) {
-   	
-		if (isset($_COOKIE['fpId']) && $_COOKIE['fpId']) {
-	        $_SESSION["USER_ID"] = $data["USER_ID"];
-		    $_SESSION["FNAME"] = $data["FNAME"];
-		    $_SESSION["LNAME"] = $data["LNAME"];
-		    $_SESSION["GENDER"] = $data["GENDER"];
-		    $_SESSION["SUSPENDED"] = $data["SUSPENDED"];
-		    $_SESSION["USER_GRUOP_NAME"] = $data["USER_GRUOP_NAME"];
-		    $_SESSION["USER_IMG_LINK"] = $data["USER_IMG_LINK"];
-		    $_SESSION["COMPANY_LOGO"] = $data["COMPANY_LOGO"];
-		    $_SESSION["COMPANY_NAME"] = $data["COMPANY_NAME"];
-		    $_SESSION["ADMIN_TYPE"] = $data["ADMIN_TYPE"];
-		    $_SESSION["MERCHANT_TYPE"] = $data["MERCHANT_TYPE"];
-		    $_SESSION["AFFILIATE_TYPE"] = $data["AFFILIATE_TYPE"];
-		    $_SESSION["INTERMEDIARY_TYPE"] = $data["INTERMEDIARY_TYPE"];
-		    $_SESSION["DELIVERY_TYPE"] = $data["DELIVERY_TYPE"];
-		    $_SESSION["USER_SCRIPT"] = $data["USER_SCRIPT"];
-		    $_SESSION["COMPANY_ID"] = $data["COMPANY_ID"];
-		    $_SESSION["BRANCH_ID"] = $data["BRANCH_ID"];
-		    $_SESSION["BRANCH_NAME"] = $data["BRANCH_NAME"];
-		    $_SESSION["CITY_ID"] = $data["CITY_ID"];
-		    $_SESSION["GOV_ID"] = $data["GOV_ID"];
-		    $_SESSION["COUNTRY_ID"] = $data["COUNTRY_ID"];
-		    $_SESSION["LOGIN_TIME"] = $data["LOGIN_TIME"];
-		    $_SESSION["FINGERPRINT"] = $data["FINGERPRINT"];
-		    //Security::saveUserCookie($_SESSION, $_COOKIE['fpId']);
-		}
-   	}
-    //--------------------Check login----------------------
-        
-        if (
-            isset(  
-                $_SESSION["USER_ID"],
-                $_SESSION["FNAME"],
-                $_SESSION["LNAME"],
-                $_SESSION["GENDER"],
-                $_SESSION["SUSPENDED"],
-                $_SESSION["USER_IMG_LINK"],
-                $_SESSION["COMPANY_LOGO"],
-                $_SESSION["COMPANY_NAME"],
-                $_SESSION["BRANCH_NAME"],
-                $_SESSION["ADMIN_TYPE"],
-                $_SESSION["MERCHANT_TYPE"],
-                $_SESSION["AFFILIATE_TYPE"],
-                $_SESSION["INTERMEDIARY_TYPE"],
-                $_SESSION["DELIVERY_TYPE"],
-                $_SESSION["BRANCH_ID"],
-                $_SESSION["FINGERPRINT"],
-                $data["FINGERPRINT"],
-                $_COOKIE['fpId'],
-                
-            ) && $_SESSION["FINGERPRINT"] === $_COOKIE['fpId'] && $_SESSION["FINGERPRINT"] === $data["FINGERPRINT"]
-        ){ 
-        	
-        	Security::saveUserCookie($_SESSION, $_COOKIE['fpId'], $remember);
-        	if(!isset($_COOKIE['fpId'], $_SESSION["FINGERPRINT"]) ||  $_COOKIE['fpId'] != $_SESSION["FINGERPRINT"] ){
-				return false;
-			}
-        	return "true";
-        } else {
-            return "false";
-        }
-} else {
-	return "false";
-}
-    //session_write_close();
-}*/
 public function PageNotFound(){
 	
 	$this->Pagelink = "404";
-	//header("Location:PageNotFound");
 }
 
 public function getcheck($tyv = array('1','2','3')){
@@ -361,7 +283,6 @@ public function app_request($loginType = 0,$pageType = 0){
 	            					exit();
 	            				}
 	            			}
-	            			//array_push($this->js_footer,"filterOrderList.js","viewOrders.js","viewOrderData.js","DatatablesFromObject.js");
 	            		} else if (
 						    isset($_GET["ex"], $_GET["Go"]) &&
 						    $_GET["Go"] === "Orderlist" &&
@@ -486,12 +407,10 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$usc['Admin']['DelegatesShipmentReport']['view'] == "true" && $_GET["Go"] === "DelegatesShipmentReport"){
 	            				$this->title 	= "تقرير حركة عهدة المندوبين";
 	            				$this->Pagelink = "DelegatesReport";
-	            				//array_push($this->js_footer,"reports.js");
 	            		} else if (isset($usc['Admin']['DelegatesInventoryReport']['view']) && 
 	            				$usc['Admin']['DelegatesInventoryReport']['view'] == "true" && $_GET["Go"] === "DelegatesInventoryReport"){
 	            				$this->title 	= "يومية حركة المخزون";
 	            				$this->Pagelink = "InventoryMovement-report";
-	            				//array_push($this->js_footer,"reports.js");
 	            		} else if (isset($usc['Admin']['DelegatesInventoryReport']['view']) && 
 	            				$usc['Admin']['DelegatesInventoryReport']['view'] == "true" && $_GET["Go"] === "WarehouseDashboard"){
 	            				$this->title 	= "لوحة أمين المخزن";
@@ -501,7 +420,6 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$usc['Admin']['suppliersQtyReport']['view'] == "true" && $_GET["Go"] === "SuppliersQtyReport"){
 	            				$this->title 	= "تقرير استلامات الموردين";
 	            				$this->Pagelink = "PurchasesReports";
-	            				//array_push($this->js_footer,"reports.js");
 	            				
 	            			//.........................................................
 	            		
@@ -538,25 +456,21 @@ public function app_request($loginType = 0,$pageType = 0){
 	            				$usc['Admin']['AccountStatementSupplier']['view'] == "true" && $_GET["Go"] === "AccountStatement" && $_GET['ptr'] == 'SUPPLIER'){
 	            				$this->title 	= "كشف حساب الموردين";
 	            				$this->Pagelink = "AccountStatementReport";
-	            				//array_push($this->js_footer,"reports.js");
 	            				
 	            		} else if (isset($usc['Admin']['AccountStatementClient']['view']) && 
 	            				$usc['Admin']['AccountStatementClient']['view'] == "true" && $_GET["Go"] === "AccountStatement" && $_GET['ptr'] == 'CLIENT'){
 	            				$this->title 	= "كشف حساب العملاء";
 	            				$this->Pagelink = "AccountStatementReport";
-	            				//array_push($this->js_footer,"reports.js");
 	            				
 	            		} else if (isset($usc['Admin']['AccountStatementMarketer']['view']) && 
 	            				$usc['Admin']['AccountStatementMarketer']['view'] == "true" && $_GET["Go"] === "AccountStatement" && $_GET['ptr'] == 'MARKETER'){
 	            				$this->title 	= "كشف حساب المسوقين";
 	            				$this->Pagelink = "AccountStatementReport";
-	            				//array_push($this->js_footer,"reports.js");
 	            				
 	            		} else if (isset($usc['Admin']['AccountStatementDelivery']['view']) && 
 	            				$usc['Admin']['AccountStatementDelivery']['view'] == "true" && $_GET["Go"] === "AccountStatement" && $_GET['ptr'] == 'DELIVERY'){
 	            				$this->title 	= "كشف حساب المندوبين";
 	            				$this->Pagelink = "AccountStatementReport";
-	            				//array_push($this->js_footer,"reports.js");
 						//.........................................................
 						
 	            		} else if ($_GET["Go"] === "EditOrder"  && $_GET["ty"]==1){
@@ -836,14 +750,11 @@ public function array_CSS(){
     $dirRoot=$this->furl();
     $dr ="";
     foreach($this->css as $val){
-       // $dr .= '<link rel="stylesheet" href="'.realpath($val).'?v='.filemtime(realpath($val)).'">';
         $dr .= '<link rel="stylesheet" href="/dist/css/'.$val.'?ver='.filemtime('dist/css/'.$val).'">';
     }
     echo $dr;
 }
 public function array_headr_js(){
-    //$rd = $_SERVER["DOCUMENT_ROOT"];
-    //$dirRoot=$this->furl();
     $dr ="";
     foreach ($this->js_header as $val){
         $dr .= '<script src="/dist/js/'.$val.'?v='.filemtime('dist/js/'.$val).'"></script>';
@@ -851,8 +762,6 @@ public function array_headr_js(){
     echo $dr;
 }
 public function array_body_JS(){
-    //$rd = $_SERVER["DOCUMENT_ROOT"];
-//    $dirRoot=$perm->furl();  
     $debug = false;
     $dr ='
     <!------------ body_JS() ------------>

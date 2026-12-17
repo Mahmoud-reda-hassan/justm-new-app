@@ -138,7 +138,6 @@ class Branches_tbl {
             !empty($this->city_id) &&
             !empty($this->br_name) &&
             !empty($this->br_address)) {
-            //!empty($this->br_main)) {
             if ($this->br_main > 0) {
                 $sqlQuery1 = " UPDATE ".$this->branchesTbl." SET BR_MAIN = 0 WHERE BR_MAIN > 0 ; ";
             } else {

@@ -215,7 +215,6 @@ class PurchaseOrderDAO {
 		$stmtTotal = $this->pdo->prepare($queryCount . $totalWhereClause['where']);
 		$stmtTotal->execute();
 		$totalRows = $stmtTotal->fetch(PDO::FETCH_ASSOC);
-		//$totalRows = $totalRows['trow'];
 		$stmtTotal->closeCursor();
 
 		// تجهيز البيانات للعرض

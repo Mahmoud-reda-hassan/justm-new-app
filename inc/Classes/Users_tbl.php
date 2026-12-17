@@ -301,7 +301,7 @@ class Users_tbl {
         if (!empty($_GET['start']) && !empty($_GET['length'])) {
             $limit .= " LIMIT " . SqlSafe::int($_GET['start']) . ", ".SqlSafe::int($_GET['length'])." ";
         }
-        $stmtTotal = $this->conn->prepare("SELECT USER_ID FROM " . $this->TableUser); //. " WHERE ADMIN_TYPE = 1 ");
+        $stmtTotal = $this->conn->prepare("SELECT USER_ID FROM " . $this->TableUser);
         $stmtTotal->execute();
         $allRecords = $stmtTotal->rowCount();
         $stmt = $this->conn->prepare($sql[0] . $query . $sql[1] . $limit);
@@ -1462,10 +1462,8 @@ class Users_tbl {
 		$query = "SELECT * FROM (SELECT ua.user_id,CONCAT(FORENAME,' ',LASTNAME) as uname FROM users_delivery ua LEFT JOIN users u on ua.USER_ID = u.USER_ID) TBL WHERE uname LIKE '%".$serch."%'";
 	
 		$stmt = $this->conn->prepare($query);
-		//$stmt->bindValue(1, $serch, PDO::PARAM_STR);
 		$stmt->execute();
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
 	
 
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {
@@ -1478,10 +1476,8 @@ class Users_tbl {
 		$query = "SELECT * FROM (SELECT ua.user_id,CONCAT(FORENAME,' ',LASTNAME) as uname FROM users_affiliate ua LEFT JOIN users u on ua.USER_ID = u.USER_ID) TBL WHERE uname LIKE '%".$serch."%'";
 	
 		$stmt = $this->conn->prepare($query);
-		//$stmt->bindValue(1, $serch, PDO::PARAM_STR);
 		$stmt->execute();
 		$returnData = [];
-		//$returnData .="<select id='itemName' class='form-control p-1 sw2'>";
 	
 
 		while ($record = $stmt->fetch(PDO::FETCH_ASSOC)) {

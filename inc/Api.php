@@ -103,8 +103,6 @@ function ResponseData($data){
 	    $trafficContext,
 	    $statusCode
 	);
-	//$db = null;
-	//unset($order_tbl,$db,$http_RQM,$DBconn,$_GET,$_POST);
 				
 };
 
@@ -329,7 +327,7 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	    $arr  =array('','','');
 	    if(isset($_SESSION) && isset($_SESSION["USER_ID"])){
 	        $Users_tbl = new Users_tbl($db);
-	        $Users_tbl->USER_ID = $_SESSION["USER_ID"]; //password_verify($_SESSION["USER_ID"]);
+	        $Users_tbl->USER_ID = $_SESSION["USER_ID"];
 	        $res = $Users_tbl->getScript();
 			if(
 			    !($res['ADMIN_TYPE'] == $_SESSION["ADMIN_TYPE"] && 
@@ -381,25 +379,13 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
     
     
     if($uTAdmin == 1 && $http_RQM == 'GET'  && isset($_GET['CONTROL'])  && $_GET['CONTROL']  == 'getDeliveryList') {
-	   // if($UserScript['Admin']['Users']['View'] == "true"){
 	        $Users_tbl = new Users_tbl($db);
-	       // if(isset($_GET['start']) ){
 		        ResponseData($Users_tbl->getDeliveryList());
-	       // }else{
-		   //     ResponseData(['e','Failure_params']);
-	       // }
-	   // }
     }
     
     if($uTAdmin == 1 && $http_RQM == 'GET'  && isset($_GET['CONTROL'])  && $_GET['CONTROL']  == 'getMarketerList') {
-	    //if($UserScript['Admin']['Users']['View'] == "true"){
 	        $Users_tbl = new Users_tbl($db);
-	        //if(isset($_GET['start']) ){
 		        ResponseData($Users_tbl->getMarketerList());
-	       // }else{
-		   //     ResponseData(['e','Failure_params']);
-	       // }
-	   // }
     }
    
     if($uTAdmin == 1 && $http_RQM == 'GET'  && isset($_GET['CONTROL'])  && $_GET['CONTROL']  == 'UserListForType') {
@@ -434,7 +420,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 			if(!isset($x['USER_IMG_LINK'])){
 				$x['USER_IMG_LINK'] = "";
 			}
-	        //$Users_tbl->USER_ID            = '';
 		    $Users_tbl->USER_GRUOP_ID      = $x['USER_GRUOP_ID'];
 		    $Users_tbl->BRANCH_ID          = $x['BRANCH_ID'];
 		    $Users_tbl->FORENAME           = $x['FORENAME'];
@@ -443,8 +428,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 		    $Users_tbl->SUSPENDED          = $x['SUSPENDED'];
 		    $Users_tbl->USER_LOGIN         = $x['USER_LOGIN'];
 		    $Users_tbl->USER_PASSWORD      = $x['USER_PASSWORD'];
-		    //$Users_tbl->RE_PASSCODE        = $x['RE_PASSCODE'];
-		    //$Users_tbl->RE_PASS_EXPIRE     = $x['RE_PASS_EXPIRE'];
 		    $Users_tbl->ADMIN_TYPE         = $x['ADMIN_TYPE'];
 		    $Users_tbl->MERCHANT_TYPE      = $x['MERCHANT_TYPE'];
 		    $Users_tbl->AFFILIATE_TYPE     = $x['AFFILIATE_TYPE'];
@@ -827,7 +810,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	        if(!empty($_POST['ZONE_NAME']) &&
 			!empty($_POST['ZONE_NAME_EN']) &&
 	        !empty($_POST["SHIPPING_RATE"]) &&
-	        //!empty($_POST["SHIPPING_LOWEST"]) &&
 	        !empty($_POST["SHIPPING_TIME_MAX"]) &&
 	        !empty($_POST["SHIPPING_T_ID"]) &&
 			!empty($_POST["STO_ID"]) &&
@@ -1091,7 +1073,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	            $Procut_tbl      	= new Product_category_tbl($db);
 	            $Procut_tbl->cat_parent  = $_POST["CAT_PARENT"];
 			    $Procut_tbl->cat_name    = $_POST["CAT_NAME"];
-			    //$Procut_tbl->cat_id      = $_POST["CAT_ID"];
                 $Procut_tbl->addProductCategories();
 	        } else {
 	            ResponseData('Failure_params');
@@ -1147,7 +1128,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	   
 	    if($UserScript['Admin']['ProductOption']["View"] == "true"){
 			$ProductOption_tbl	= new ProductOption_tbl($db);
-			//$Procut_tbl->cat_id = $_POST['CAT_ID'];
 		    $ProductOption_tbl->listProductOption();
 	    } else {
 	        echo 'not_permission_view';
@@ -1268,7 +1248,6 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	if($uTAdmin ==1 && $http_RQM == 'POST'  && isset($_GET['CONTROL'])  && $_GET['CONTROL'] == 'getlistProducts') {
 	    if($UserScript['Admin']['Products']["View"] == "true"){
 			$Products_tbl		= new Products_tbl($db);
-			//$Procut_tbl->cat_id = $_GET['CAT_ID'];
 		    $Products_tbl->listProducts();
 	    } else {
 	        echo 'not_permission_view';
@@ -2389,11 +2368,9 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
 	}
 	if(isset($_POST['CONTROL']) && $_POST['CONTROL']  == 'checkCAPTCHA'){
 	    if(isset($_POST['inputCaptcha']) && $_POST['inputCaptcha'] === $_SESSION['captcha_token'] ){
-	       // header('Content-Type: text/plain');
 	        ResponseData('ok');
 	        
 	    }else{
-	       // header('Content-Type: text/plain');
 	        ResponseData('no');
 	    }
 	    
@@ -2408,23 +2385,18 @@ if (in_array($__ctl, array('getlistUserGroup', 'permissionArray', 'getdropUserGr
         
         // إضافة باركود
         //$barcodeText = '1234567890'; // النص الذي سيتم ترميزه في الباركود
-        //$barcode = new TCPDFBarcode($barcodeText, 'C128');
-        //$pdf->write1DBarcode($barcodeText, 'C128', '', '', '', 18, 0.4, $barcode, 'N');
         
         // إضافة رمز QR
         //$qrText = 'https://www.example.com'; // النص الذي سيتم ترميزه في رمز QR
-        //$pdf->write2DBarcode($qrText, 'QRCODE,H', '', '', 30, 30);
         
         // حفظ الملف PDF
         $pdf->Output('file.pdf', 'D');
 	    
 	    
 	    if(isset($_POST['inputCaptcha']) && $_POST['inputCaptcha'] === $_SESSION['captcha_token'] ){
-	        //header('Content-Type: text/plain');
 	        echo( json_encode('ok'));
 	        
 	    }else{
-	        //header('Content-Type: text/plain');
 	        echo( json_encode('no'));
 	    }
 

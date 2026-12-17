@@ -13,7 +13,6 @@ public function sendEmail($email,$code){
 	
 	try {
 	    //Server settings
-	    //$mail->SMTPDebug = SMTP::DEBUG_SERVER;                      //Enable verbose debug output
 	    $mail->isSMTP();                                            //Send using SMTP
 	    $mail->Host       = 'smtp.gmail.com';                     //Set the SMTP server to send through
 	    $mail->SMTPAuth   = true;                                   //Enable SMTP authentication
@@ -26,13 +25,8 @@ public function sendEmail($email,$code){
 	    $mail->setFrom('m.reda.01225133341@gmail.com', 'JustM - ادارة الشحن');
 	    $mail->addAddress('elmesawy.co@gmail.com', 'Joe User');     //Add a recipient
 	    $mail->addAddress('elmesawy.co@gmail.com');               //Name is optional
-	   	//$mail->addReplyTo('elmesawy.co@gmail.com', 'Information');
-	    //$mail->addCC('cc@example.com');
-	    //$mail->addBCC('bcc@example.com');
 	
 	    //Attachments
-	    //$mail->addAttachment('/var/tmp/file.tar.gz');         //Add attachments
-	    //$mail->addAttachment('/tmp/image.jpg', 'new.jpg');    //Optional name
 	
 	    //Content
 	    $mail->isHTML(true);                                  //Set email format to HTML
