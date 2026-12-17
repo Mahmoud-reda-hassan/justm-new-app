@@ -43,7 +43,7 @@ class Auth {
             'rem',
             $remember,
             time() + (86400 * 365),
-            "/",
+            "/; samesite=Lax",
             "",
             true,
             true
@@ -218,7 +218,7 @@ class Security {
             'USER_AUTH',
             $encryptedData,
             time() + $expire,
-            "/",
+            "/; samesite=Lax",
             "",
             true,
             true

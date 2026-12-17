@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/../inc/security_headers.php';
 /* تهيئة المتجر: نفس الاتصال بقاعدة بيانات البرنامج، والتأكد من التفعيل. */
 require_once dirname(__DIR__) . '/config.php';
 require_once ABSPATH . 'inc/Databases/dbconn.php';

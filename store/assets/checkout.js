@@ -2,7 +2,7 @@
 (function () {
 	'use strict';
 	var $ = function (id) { return document.getElementById(id); };
-	var esc = function (v) { var d = document.createElement('div'); d.textContent = v == null ? '' : v; return d.innerHTML; };
+	var esc = function (v) { var d = document.createElement('div'); d.textContent = v == null ? '' : v; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
 	var money = function (v) { return (Math.round(v * 100) / 100).toLocaleString('en-US') + ' ج'; };
 	var post = function (data) {
 		var b = new URLSearchParams(data);
