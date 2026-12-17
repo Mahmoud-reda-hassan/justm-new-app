@@ -9,7 +9,7 @@ require_once __DIR__ . '/StoreSettings.php';
  */
 class DatabaseUpdater {
     /** الملفات بالترتيب. أي ملف جديد يُضاف هنا. */
-    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql', 'PHASE1K_ORDER_TEL2.sql', 'PHASE1L_CS_ABSENCE.sql', 'PHASE1M_CUSTOMER_RETURN_REASONS.sql'];
+    const FILES = ['ACCOUNTING_COMPLETE_MIGRATION.sql', 'SUPPORT_CASE_WORKSPACE.sql', 'PHASE1I_SCRAP_MOVEMENT_TYPE.sql', 'PHASE1J_ORDER_ATTEMPT.sql', 'PHASE1K_ORDER_TEL2.sql', 'PHASE1L_CS_ABSENCE.sql', 'PHASE1M_CUSTOMER_RETURN_REASONS.sql', 'PHASE1O_ORDER_RECEIVER_NAME.sql'];
     /** ملفات خاصة بالمتجر الإلكتروني: بتظهر وتتنفّذ بس لما المتجر يكون مفعّل (store/settings.php). */
     const STORE_FILES = ['PHASE1N_STORE_ORDER_TYPE.sql'];
 

@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__.'/secure/SqlSafe.php';
 require_once __DIR__ . '/StoreSettings.php';
-include_once __DIR__.'/OrderPhone.php'; // لا نعتمد على autoload (بعض نقاط الدخول لا تسجله)
+include_once __DIR__.'/OrderPhone.php';
+include_once __DIR__.'/OrderReceiver.php'; // لا نعتمد على autoload (بعض نقاط الدخول لا تسجله)
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/purchases_BE.php');
 include_once(ABSPATH.'/inc/controller/BackEnd/finance_BE.php');
@@ -161,7 +162,8 @@ class Order_tbl {
             $globalSearch[] = ' A.TELEPHONE    						LIKE "%'.$str.'%" ';
             if (OrderPhone::ready($this->conn)) { $globalSearch[] = ' A.TELEPHONE2   						LIKE "%'.$str.'%" '; }
             $globalSearch[] = ' A.ADDRESS      						LIKE "%'.$str.'%" ';
-            $globalSearch[] = ' H.CLIENT_NAME  						LIKE "%'.$str.'%" ';
+            $globalSearch[] = ' '.OrderReceiver::expr($this->conn, 'A', 'H').' LIKE "%'.$str.'%" ';
+            if (OrderReceiver::ready($this->conn)) { $globalSearch[] = ' H.CLIENT_NAME LIKE "%'.$str.'%" '; }
             $globalSearch[] = ' H.CLIENT_EMAIL 						LIKE "%'.$str.'%" ';
         }
 
@@ -356,7 +358,7 @@ class Order_tbl {
 							Concat(E.FORENAME,' ',E.LASTNAME) AS ORDERBY,
 							CASE WHEN Concat(F.FORENAME,' ',F.LASTNAME) <> '' THEN Concat(F.FORENAME,' ',F.LASTNAME) ELSE '' END AS DELIVERYBY,
 							H.CLIENT_ID,
-							H.CLIENT_NAME,
+							".OrderReceiver::expr($this->conn, 'A', 'H')." AS CLIENT_NAME,
 							H.CLIENT_EMAIL,
 							A.TEL_ID,
     						A.TELEPHONE,
@@ -871,6 +873,7 @@ class Order_tbl {
                         //=======================Save Items=====================================
                         $orderid = $this->conn->lastInsertId(); // orderid last Inserted
                         $this->saveSecondPhone($orderid);
+                        $this->saveReceiverName($orderid);
                         $sql1 = ' SELECT '.$orderid.' AS ORDER_ID,
 							 A.PRO_CODE,
 							 D.QTY,
@@ -1952,6 +1955,13 @@ class Order_tbl {
 		}
 		$u = $this->conn->prepare("UPDATE orders SET TEL_ID2 = ?, TELEPHONE2 = ?, LAST_UPDATE = LAST_UPDATE WHERE ORDER_ID = ?");
 		$u->execute(array($id2, $num, (int)$orderId));
+	}
+
+	/** اسم المستلم (اختياري): يُحفظ فقط لو المفتاح receiver موجود في الطلب والعمود متاح. فاضي = يُمسح. */
+	private function saveReceiverName($orderId) {
+		if (!array_key_exists('receiver', $this->orderObj) || !OrderReceiver::ready($this->conn)) { return; }
+		$u = $this->conn->prepare("UPDATE orders SET RECEIVER_NAME = ?, LAST_UPDATE = LAST_UPDATE WHERE ORDER_ID = ?");
+		$u->execute(array(OrderReceiver::clean($this->orderObj['receiver']), (int)$orderId));
 	}
 
 	private function attemptColumnsReady(): bool {

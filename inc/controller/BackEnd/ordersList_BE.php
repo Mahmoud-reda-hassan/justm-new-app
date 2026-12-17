@@ -1,5 +1,6 @@
 <?php
 include_once __DIR__.'/../../Classes/OrderPhone.php';
+include_once __DIR__.'/../../Classes/OrderReceiver.php';
 require_once __DIR__.'/../../Classes/secure/SqlSafe.php';
 //include_once(__dir__.'/../../../config.php');
 include_once(ABSPATH.'/inc/configDateTimeFN.php');
@@ -492,7 +493,7 @@ class ordersList_BE {
                     G.DEFAULTADD,
                     G.ADDRESS_TITLE,
                     H.CLIENT_EMAIL,
-                    H.CLIENT_NAME,
+                    ".OrderReceiver::expr($this->conn, 'A', 'H')." AS CLIENT_NAME,
                     H.CLIENT_ID,
                     L.SHIPPING_TIME_MAX,
                     L.ZONE_NAME,
@@ -627,7 +628,7 @@ class ordersList_BE {
                     A.TELEPHONE".OrderPhone::cols($this->conn, 'A').",
                     A.ADDRESS,
                     A.STO_ID,
-                    H.CLIENT_NAME,
+                    ".OrderReceiver::expr($this->conn, 'A', 'H')." AS CLIENT_NAME,
                     H.CLIENT_EMAIL,
                     A.ORDER_SUCCESS,
                     A.EXISTS_ID,
@@ -1132,7 +1133,7 @@ class ordersList_BE {
 	                    G.DEFAULTADD,
 	                    G.ADDRESS_TITLE,
 	                    H.CLIENT_EMAIL,
-	                    H.CLIENT_NAME,
+	                    ".OrderReceiver::expr($this->conn, 'A', 'H')." AS CLIENT_NAME,
 	                    H.CLIENT_ID,
 	                    L.SHIPPING_TIME_MAX,
 	                    L.ZONE_NAME,
@@ -1624,7 +1625,7 @@ class ordersList_BE {
                 D.ORDER_TYPE_NAME,
                 
                 CONCAT(E.FORENAME,' ',E.LASTNAME) AS ORDERBY,
-                H.CLIENT_NAME, H.CLIENT_EMAIL,
+                ".OrderReceiver::expr($this->conn, 'A', 'H')." AS CLIENT_NAME, H.CLIENT_EMAIL,
                 L.SHIPPING_TIME_MAX,
                 SUM((M.PRICE - M.DISCOUNT) * M.QTY) AS PRICE,
                 K.CI_NAME, R.GOV_NAME,
