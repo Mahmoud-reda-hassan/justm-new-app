@@ -177,26 +177,6 @@ class City_tbl {
 		    }
 			echo json_encode($records);
 	}
-	public function getAddressDataUse_old(){
-		header('Content-Type: application/json');
-		$query = "SELECT gov.GOV_ID, 
-				  GOV_NAME, 
-				  CI_ID, 
-				  CI_NAME 
-				 FROM city 
-				  JOIN gov ON city.GOV_ID = gov.GOV_ID";
-		$result = $this->conn->query($query);
-		$data = [];
-		while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-		    $data[] = [
-		        "GOV_ID" => $row["GOV_ID"],
-		        "GOV_NAME" => $row["GOV_NAME"],
-		        "CI_ID" => $row["CI_ID"],
-		        "CI_NAME" => $row["CI_NAME"]
-		    ];
-		}
-		echo json_encode($data);
-	}
 
 	public function getAddressDataUse() {
 	    header('Content-Type: application/json');

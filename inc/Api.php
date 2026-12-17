@@ -126,34 +126,6 @@ function load_class($class) {
     include_once ABSPATH.'/inc/Classes/'.$class . '.php';
 }
 
-function injectionSession2($data, $fingerprint){
-	$_SESSION["FINGERPRINT"] = $fingerprint;  // 🔥 إضافة بصمة المتصفح لحماية الجلسة
-    $_SESSION["LOGIN_TIME"] = time();
-    $_SESSION["USER_ID"] = $data["USER_ID"];
-    $_SESSION["FNAME"] = $data["FORENAME"];
-    $_SESSION["LNAME"] = $data["LASTNAME"];
-    $_SESSION["GENDER"] = $data["GENDER"];
-    $_SESSION["SUSPENDED"] = $data["SUSPENDED"];
-    $_SESSION["USER_GRUOP_NAME"] = $data["USER_GRUOP_NAME"];
-    $_SESSION["USER_IMG_LINK"] = empty($data["USER_IMG_LINK"]) ? 
-                                 ($data["GENDER"] == "male" || $data["GENDER"] == "ذكر" ? "img/usericon-male.png" : 
-                                 ($data["GENDER"] == "female" || $data["GENDER"] == "أنثى" ? "img/usericon-female.png" : "img/usericon.png")) 
-                                 : $data["USER_IMG_LINK"];
-    $_SESSION["COMPANY_LOGO"] = empty($data["COMPANY_LOGO"]) ? "img/logo.png" : $data["COMPANY_LOGO"];
-    $_SESSION["COMPANY_NAME"] = $data["COMPANY_NAME"];
-    $_SESSION["ADMIN_TYPE"] = $data["ADMIN_TYPE"];
-    $_SESSION["MERCHANT_TYPE"] = $data["MERCHANT_TYPE"];
-    $_SESSION["AFFILIATE_TYPE"] = $data["AFFILIATE_TYPE"];
-    $_SESSION["INTERMEDIARY_TYPE"] = $data["INTERMEDIARY_TYPE"];
-    $_SESSION["DELIVERY_TYPE"] = $data["DELIVERY_TYPE"];
-    $_SESSION["USER_SCRIPT"] = $data["USER_SCRIPT"];
-    $_SESSION["COMPANY_ID"] = $data["COMPANY_ID"];
-    $_SESSION["BRANCH_ID"] = $data["BRANCH_ID"];
-    $_SESSION["BRANCH_NAME"] = $data["BRANCH_NAME"];
-    $_SESSION["CITY_ID"] = $data["CITY_ID"];
-    $_SESSION["GOV_ID"] = $data["GOV_ID"];
-    $_SESSION["COUNTRY_ID"] = $data["COUNTRY_ID"];
-}
 
 
 
