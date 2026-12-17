@@ -39,15 +39,14 @@ class Auth {
 
         $remember = $_POST['remember'] ?? false;
 
-        setcookie(
-            'rem',
-            $remember,
-            time() + (86400 * 365),
-            "/; samesite=Lax",
-            "",
-            true,
-            true
-        );
+        setcookie('rem', (string)$remember, [
+            'expires'  => time() + (86400 * 365),
+            'path'     => '/',
+            'domain'   => '',
+            'secure'   => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
 
         Security::saveUserCookie($user, $_COOKIE['fpId'], $remember);
 
@@ -214,15 +213,14 @@ class Security {
 
         $expire = $remember ? 604800 : 3600;
 
-        setcookie(
-            'USER_AUTH',
-            $encryptedData,
-            time() + $expire,
-            "/; samesite=Lax",
-            "",
-            true,
-            true
-        );
+        setcookie('USER_AUTH', $encryptedData, [
+            'expires'  => time() + $expire,
+            'path'     => '/',
+            'domain'   => '',
+            'secure'   => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     }
 
     public static function getUserFromCookie($fingerprint) {
