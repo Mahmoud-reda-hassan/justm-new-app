@@ -98,10 +98,14 @@ class StoreCheckout {
         if ((float)$this->cfg['min_order'] > 0 && $sub < (float)$this->cfg['min_order']) throw new Exception('أقل قيمة للطلب ' . (float)$this->cfg['min_order'] . ' ج.');
         $ship = (float)$c['SHIPPING_RATE'];
         list($cid, $aid, $tid) = $this->client($name, $phone, $city, $addr);
+        // اسم مختلف عن المسجّل بالرقم => يتحفظ كاسم مستلم على الأمر فقط (سجل العميل ما بيتغيّرش)
+        $cn = $this->db->prepare("SELECT CLIENT_NAME FROM CLIENT WHERE CLIENT_ID = ?"); $cn->execute([$cid]);
+        $regName = trim((string)$cn->fetchColumn());
+        $receiver = (mb_strtolower($regName) === mb_strtolower($name)) ? '' : $name;
 
         $o = new Order_tbl($this->db);
         $o->orderObj = ['oty' => (int)$this->cfg['order_type'], 'orderby' => (int)$this->cfg['user_id'], 'coupon_code' => null,
-            'cityid' => $city, 'addid' => $aid, 'addstr' => $addr . ' - ' . $c['CI_NAME'] . ' - ' . $c['GOV_NAME'], 'cliComment' => $note,
+            'cityid' => $city, 'addid' => $aid, 'addstr' => $addr . ' - ' . $c['CI_NAME'] . ' - ' . $c['GOV_NAME'], 'cliComment' => $note, 'receiver' => $receiver,
             'telid' => $tid, 'telstr' => $phone, 'shipDate' => date('Y-m-d H:i:s', strtotime('+' . max(1, (int)$c['SHIPPING_TIME_MAX']) . ' day')),
             'shipWaiting' => 1, 'shipval' => $ship, 'stoid' => $this->sto];
         $o->itemObj = [];
