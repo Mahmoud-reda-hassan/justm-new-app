@@ -73,7 +73,6 @@ async function qrCodeExchangeCallback (decodedText, decodedResult) {
 			        let lastResult ='',
 			        countResults = 0,
 			        index = od[decodedText];
-			        //orderidarr.Exchange ={};
 	                //countResults++;
 	                //updateOdata();
 	                stopScanner(qrCodeExchangeCallback);
@@ -139,7 +138,6 @@ async function qrCodeShippingCallback (decodedText, decodedResult) {
 	                stopScanner(qrCodeShippingCallback);
 	                if(decodedText !== lastResult){
 	                    lastResult = decodedText;
-	                    //console.log(odata);
 	                    if(odata[index]){
 	                    	
 	                        if(odata[index]['OPrint']){
@@ -462,7 +460,6 @@ async function deliveryConfirmation (order) {
                             return obj;
                         }
                     }).then((result) => {
-                        //console.log(obj)
                         if (result.isConfirmed) {
                             done(obj).then((rq)=>{
                                 
@@ -510,7 +507,6 @@ async function refundEmployeeCustody (order) {
 
                 // تأخير تفعيل الزر 10 ثوانٍ
                 setTimeout(() => {
-                    //confirmButton.disabled = false;
                 }, 3000);
             }
         });
@@ -632,7 +628,6 @@ async function ShipmentApproved	(order) {
 			        	if(response.type==="success"){
 			        		let trHtml = '';
 				        	$(".swal2-title").html("هل تريد انشاء اذن استلام للمرتجعات التاليه؟")
-				            //$('.swal2-html-container').html(response[1]);
 				            renderProductsTable(response);
 							$('.swal2-html-container .btn-success').hide();
 				            $('.swal2-html-container .btn-danger').hide();
@@ -797,7 +792,6 @@ function startScanner (success) {
 		    } else {
 		    	$(".DOV .DIRC").hide();
 		    	$(".DOL").show();
-		    	//$(".DIRC").hide();
 		        Toast_fire(['e',"المتصفح لا يدعم الوصول إلى الكاميرا."]);
 		    }
 		
@@ -875,7 +869,6 @@ function increaseQty (productId,index) {
 	  var d = document.getElementById('difference-qty-'+ index + '-'+productId);
 	  var e = document.getElementById('approved-qty-'+ index + '-' + productId);
 	  var currentValue = parseFloat(e.innerHTML);
-	  //var carrentdvalue= parseFloat(d.innerHTML);
 	  var max = parseInt(maxqty.dataset.maxqty);
 	  if (currentValue < max) {
 	    e.innerHTML = parseFloat(currentValue + 1);
@@ -1008,7 +1001,6 @@ function actionSupport (allOrdeDataObj,osid=0) {
             	Swal.showLoading(); 
             },
         }).then((result) => {
-        	//console.log(allOrdeDataObj)
             if(result.isConfirmed){
                 inputOptions.then((sTrue) => { 
                 	const ordersobj ={};
@@ -1241,7 +1233,6 @@ function loadRejectionReasons() {
 }
 function processOrderExchange (oid) {
     const result = oSelect(oid, 'Exchange');
-    //if (result === 'osOpen') {
         $(this).children('span').remove();
    /* } else {
         showWarning("انتبه", "!لايمكن تحويل اوامر البيع قبل طباعتها");
@@ -1853,7 +1844,6 @@ function parseShipmentTable() {
 };
 function createShipmentObject(orderId, parsed) {
     let { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, shipp_products, total_price, shipVal} = parsed;
-    // const { , , ,  } = parsed;
     let stat_rejected = true;
     let reapp = "رفض امر البيع بالكامل";
     let qty_rejected = 0;
@@ -1880,7 +1870,6 @@ function createShipmentObject(orderId, parsed) {
         reapp += "مرتجع جزئى لمنتجات امر الاستبدال";
         qty_returned++;
     } else if(ExqtyDef > 0){
-    	//reapp +='<p>';
 	   // reapp += " و ";
     	reapp +='رفض العميل تسليم مرتجعات امر الاستبدال'
         
@@ -2053,7 +2042,6 @@ function ShipmentDelivery(orderId) {
 				    
 				    
 				    const amountCard = document.getElementById('amountCard');
-					//const totalVal = document.getElementById('totalVal');
 					const amountBadge = document.getElementById('amountBadge');
 					
 					function updateAmount(withShipping) {
@@ -2108,7 +2096,6 @@ function ShipmentDelivery(orderId) {
 			
 			        const confirmBtn = Swal.getConfirmButton();
 			        const chkReturn = document.getElementById("chkReturn");
-					//const chkShipping = document.getElementById("chkShipping");
 					
 			        confirmBtn.style.backgroundColor = "#7066e0";
 			        confirmBtn.style.borderColor = "#7066e0";
@@ -2175,8 +2162,6 @@ function ShipmentDelivery(orderId) {
                             allowOutsideClick: false,
                             didOpen: () => {
                 				Swal.showLoading();
-                				//const key = Object.keys(orderId)[0];
-                				//oid = orderId[key]['oid'];
 	                            saveShipApproved(finalData).done(response => { 
 								    Swal.hideLoading();
 	                            	responseMsg(response);
@@ -2195,7 +2180,6 @@ function ShipmentDelivery(orderId) {
 									        }).then(resp => {
 									        	if (resp.isDenied) {
 									        		
-									        	//	const ordata =  odata[oid];
 													//ShipmentApproved(ordata);
 									        	}
 									        	updateOrders(true);
@@ -2711,7 +2695,6 @@ function startCall() {
 }
 
 function Contact_result(phone,order) {
-	//var timerInterval;
     // افتح SweetAlert2
     Swal.fire({
         title: '📞 تم الاتصال بالعميل؟',
@@ -3151,7 +3134,6 @@ document.addEventListener("DOMContentLoaded", function() {
 	        const oid = $(this).attr('data-id');
 	        const orderdata = odata[oid];
 	        let last_update = orderdata['olup'];
-			//console.log(orderdata)
 	        // إنشاء محتوى SweetAlert مع Checkbox
 	        let swalContent = `
 	            <p>يرجى العلم أنه في حال الموافقة سيتم حذف أمر البيع بجميع بياناته ولا يمكن الرجوع إليها مرة أخرى!</p>
@@ -3392,10 +3374,8 @@ document.addEventListener("DOMContentLoaded", function() {
 	            const dt = odata
 	            const dtoid = dt;
 	            for(let x in dtoid){
-	               // if(dtoid[x]['OPrint'] == 0){
 	                	var {subOid,ZName,OSMsgCS,olup}=dtoid[x]
 	                    orderidarr.Print[x] = {"subOid":subOid , "ZName":ZName ,"OSMsgCS":OSMsgCS,'olup':olup};
-	               // }
 	            }
 	        }
 	        
@@ -3771,7 +3751,6 @@ document.addEventListener("DOMContentLoaded", function() {
 	                for(const key in orderidarr.Shipp){
 	                	
 	                    if(odata[key]['OPrint']){
-	                        //dtoid[key] = orderidarr.Shipp[key];
 	                        let {olup} = orderidarr.Shipp[key];
 	                        dtoid[key] = {'olup':olup};
 	                    } else {
@@ -4058,7 +4037,6 @@ document.addEventListener("DOMContentLoaded", function() {
 	$(document).off("click", "#btnShipConfirmation").on("click", "#btnShipConfirmation", function () {
 		const id = $(this).attr('data-id');
 	    const oidData = {[odata[id]['oid']]:odata[id]}; //{ [rowData.oid]: rowData };
-		//let rowData = oidData[id];//table.row($(this).closest('table').closest('td').closest('tr')).data();
 		// احصل على البيانات من الصف
 		let rowData = table.row($(this).closest('table').closest('td').closest('tr')).data();
 		

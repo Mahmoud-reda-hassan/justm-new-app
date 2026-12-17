@@ -14,8 +14,6 @@ $('#SelectUserDelivery').select2({
 	dir: 'rtl',
 });
 	
-//$('#SelectUserDelivery').next('.select2-container').addClass('position-static');
-//$('#SelectUserDelivery').css('z-index', 'auto');
 const urlVORP	= `../../inc/controller/accounts.control.php?CONTROL=ReceivePayments&ptype=${ptype}&st=${ost}&url=${wls}`,
 urlfinance		= `../../inc/controller/finance.control.php`,
 orderPayArr		= {};
@@ -542,7 +540,6 @@ custodyTotal	= ()  => {
 			console.log(orderPayArr)
 			$('.custodyTotal .sup').html(supTotal());
 			$('.onumBtnPay').html(Object.keys(orderPayArr).length);
-			//$(this).removeClass('bg-info').addClass('bg-secondary').prop('disabled', true);
 		} else {
 			Toast_fire(['i', 'من فضلك اختر المندوب أولاً.']);
 		}
@@ -562,7 +559,6 @@ custodyTotal	= ()  => {
 			}else{
 				$('.onumBtnPay').html('');
 			}
-			//$(this).removeClass('bg-info').addClass('bg-secondary').prop('disabled', true);
 
 	});
 	
@@ -710,8 +706,6 @@ custodyTotal	= ()  => {
 			        $(this).removeClass('bg-secondary').addClass('bg-info');
 			    });
 			} else {
-				//$("#btnCancelAllPayment").click();
-				//$("#btnSelectAllPayment").prop('disabled', true);
 			    $('.btnPayment').each(function() {
 			        
 			        $(this).removeClass('bg-info').addClass('bg-secondary');

@@ -1067,7 +1067,6 @@
 
             // Ensure no animation is running
             //elem.mapElem.stop();
-            //if (elem.textElem) elem.textElem.stop();
 
             // If final opacity is not null, ensure element is shown before proceeding
             if (opacity > 0) {
@@ -1109,7 +1108,6 @@
             var i = 0;
             var animDuration = (opt.animDuration) ? opt.animDuration : 0;
 
-            // This function remove an element using animation (or not, depending on animDuration)
             // Used for deletePlotKeys and deleteLinkKeys
             var fnRemoveElement = function (elem) {
 
@@ -1472,16 +1470,12 @@
             var xc = (xa + xb) / 2;
             var yc = (ya + yb) / 2;
 
-            // Equation for (cd) : y = acd * x + bcd (d is the cure point)
             var acd = -1 / ((yb - ya) / (xb - xa));
             var bcd = yc - acd * xc;
 
-            // dist(c,d) = dist(a,b) (=abDist)
             var abDist = Math.sqrt((xb - xa) * (xb - xa) + (yb - ya) * (yb - ya));
 
-            // Solution for equation dist(cd) = sqrt((xd - xc)² + (yd - yc)²)
             // dist(c,d)² = (xd - xc)² + (yd - yc)²
-            // We assume that dist(c,d) = dist(a,b)
             // so : (xd - xc)² + (yd - yc)² - dist(a,b)² = 0
             // With the factor : (xd - xc)² + (yd - yc)² - (factor*dist(a,b))² = 0
             // (xd - xc)² + (acd*xd + bcd - yc)² - (factor*dist(a,b))² = 0
@@ -2322,8 +2316,6 @@
                     var x, y, w, h;
 
                     // There are two ways to compute the next ViewBox size
-                    //  1. If the target ViewBox has changed between steps (=> ADAPTATION step)
-                    //  2. Or if the target ViewBox is the same (=> NORMAL step)
                     //
                     // A change of ViewBox target between steps means the user is triggering
                     // the zoom fast (like a big scroll with its mousewheel)
@@ -2771,7 +2763,6 @@
                 $.data(this, pluginName).destroy();
             }
             // Create Mapael and save it as jQuery data
-            // This allow external access to Mapael using $(".mapcontainer").data("mapael")
             $.data(this, pluginName, new Mapael(this, options));
         });
     };

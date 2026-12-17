@@ -47,13 +47,11 @@ $('#metro-container').hide();
 
 	if( $(`#form-mandob`).is(':visible')) {
 		
-		//if ($("#crv").hasClass("container-fluid")) {
 		    $(".crv").removeClass('container-fluid');
 
 		    $('.btnPay').show();
 		    $("#btnCancelAllPayment").click();
 		    $('#SelectUserDelivery').val(null).trigger('change');
-		//} 
 	}
 	
 }

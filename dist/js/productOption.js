@@ -113,7 +113,6 @@ $(document).ready(function () {
 					if (v>0){
 						msgerr += 'جميع الحقول مطلوبة برجاء ملئ جميع الحقول';
 					} else {
-						//console.log(ajaxpar);
 						objreq =  sendRequest(urlControl,ajaxpar);
 						if(objreq === 'error23000'){
 							$('.required').addClass('border-danger');

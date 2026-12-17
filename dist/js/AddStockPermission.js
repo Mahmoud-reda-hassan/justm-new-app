@@ -62,7 +62,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	 urlpurchase	= `../../inc/controller/purchases.control.php`,
 	 urlinv	= `../../inc/controller/inventory.control.php`,
 	 urlship = "../../inc/controller/shipment.control.php",
-	 //urlApi    		= `../../inc/Api.php`,
 	 datatableObj	= {'CONTROL':'listPurchasesDT'},
 
 	 // اخفاء كل الاقسام واظهار القسم المطلوب
@@ -100,7 +99,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			$('.btnSaveAddStock, .btnCancel').show();
 			$('#PurchaseList').hide();
 			$('#addnewstock').show();
-			//$('.btn-app-pade .btnCancel').attr('onclick',viewPurchaseList) ;
 			
 		}
 	
@@ -250,7 +248,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		};
 		if(Object.keys(waitingQty).length<=0){
 			Toast_fire(['w','هذا الامر تم استلامه بالكامل مسبقاً']);
-			//return false;
 		}
 		let textClass = 'danger';
 		let textClass1 = 'danger';
@@ -324,7 +321,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	    tableuppu.rows().every(function() {
 	        var data = this.data();
 	        var receivedQty= parseInt(data["RECEIVE_QTY"]);
-		//	var costPrice = data["2"];
 	        // التحقق من أن الكمية صالحة
 	        if (isNaN(receivedQty) || receivedQty <= 0) {
 	            Toast_fire([
@@ -496,7 +492,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	    var x = newItemArray;
 	    var quantity = parseInt($('#itemForm #quantity').val(), 10);
 		var unitprice = parseInt($('#itemForm #unitprice').val(), 10);
-	    //var totalprice = (unitprice * quantity)
 	    // التحقق من أن الحقول غير فارغة
 	    if (x.itemCode && x.itemName && x.costPrice && quantity) {
 	        var addtable = $('#dtbl').DataTable();
@@ -691,7 +686,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 		  var d = document.getElementById('difference-qty-'+ index + '-'+productId);
 		  var e = document.getElementById('approved-qty-'+ index + '-' + productId);
 		  var currentValue = parseFloat(e.innerHTML);
-		  //var carrentdvalue= parseFloat(d.innerHTML);
 		  var max = parseInt(maxqty.dataset.maxqty);
 		  if (currentValue < max) {
 			e.innerHTML = parseFloat(currentValue + 1);
@@ -816,7 +810,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 							if(response.type==="success"){
 								let trHtml = '';
 								$(".swal2-title").html("هل تريد انشاء اذن استلام للمرتجعات التاليه؟")
-								//$('.swal2-html-container').html(response[1]);
 								renderProductsTable(response);
 								$('.swal2-html-container .btn-success').hide();
 								$('.swal2-html-container .btn-danger').hide();
@@ -897,7 +890,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 	 };
 	function createShipmentObject(orderId, parsed) {
 		let { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, shipp_products} = parsed;
-		// const { , , ,  } = parsed;
 		let approvedBTN = true;
 		let reapp = "";
 		let qty_rejected = 0;
@@ -912,7 +904,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			//qty_rejected++;
 		}
 		if(ExqtyDef>0){
-			//reapp +='<p>';
 			//reapp += " و ";
 		}
 		if (ExqtyApp > 0 && ExqtyApp === ExqtyDef) {
@@ -922,7 +913,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 			reapp += "مرتجع جزئي لمنتجات امر البيع";
 			qty_returned++;
 		} else if(ExqtyDef > 0){
-			//reapp +='<p>';
 		   // reapp += " و ";
 		    approvedBTN = false;
 			reapp +='رفض العميل تسليم المرتجعات';
@@ -1191,7 +1181,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 					if (response.type == "success") {
 						
 						$(".swal2-title").html("تأكيد تسليم امر البيع");
-						//$(".swal2-html-container").html(response[1]).show();
 						renderProductsTable(response);
 						$(".swal2-cancel").show();
 						Swal.hideLoading();
@@ -1273,8 +1262,6 @@ const urlcontrol	= `../../inc/controller/inventory.control.php`,
 								allowOutsideClick: false,
 								didOpen: () => {
 									Swal.showLoading();
-									//const key = Object.keys(orderId)[0];
-									//oid = orderId[key]['oid'];
 									saveShipApproved(finalData).done(response => { 
 										Swal.hideLoading();
 										if (response[0] === 'success') {
@@ -1583,7 +1570,6 @@ try {
 	
 	            // تحديث البيانات في DataTable
 	            rowData['RECEIVE_QTY'] = parseInt(newQty);
-	            //rowData['WAITING_QTY'] -= newQty;
 	
 	            // إعادة رسم الجدول لعرض التعديلات
 	            tableROPU.row($(this).closest('tr')).data(rowData).draw();
@@ -1796,9 +1782,7 @@ try {
 			}
 	    },1);
 	});
-	//$(document).on('click','#returnProduct',function(){
 	//	alert('هذا الاجراء قيد الانشاء')
-	//});
 	$(document).on('click', '.returnProduct', function () {
 		if ($(this).hasClass('text-secondary')) {
 		    return;

@@ -199,9 +199,7 @@ function createModernOrderDesign(order, btnapp) {
 
 function setupModernButtons(btnapp) {
    
-    //if (!btnapp) return;
     
-   //$('#btnhead').remove();
     
     $('#btnfilter').after('<div id="btnhead" class="btnhead btn-group">' + btnapp + '<button id="btnback" type="button" class="btn btn-app-row w-100 h-100 f-5 btn-primary btn-xs btnback"><i class="fas fa-arrow-left"></i></button></div>');
     //btnapp.appendTo("#btnhead");
@@ -210,7 +208,6 @@ function setupModernButtons(btnapp) {
     const btnGroupHtml = $('.btnhead .btn-group-vertical').html();
     $('.btnhead .btn-group-vertical').remove();
     $('.btnhead .btnOedit').after(btnGroupHtml);
-    //$('.btnhead .lastbtn').after('<button id="btnback" type="button" class="btn btn-primary btn-xs badge btnback"><i class="fas fa-arrow-left"></i></button>');
     $('.btnhead .btn-xs').attr('style', 'margin-right:3px');
     $('.btnh').hide();
     
@@ -219,7 +216,6 @@ function setupModernButtons(btnapp) {
     $(document).off('click', '#btnback').on('click', '#btnback', function() {
         $('.DOV').hide();
         $('.DOL').show();
-        //$('.btnh, #fiinfo').show();
         $('#btnhead').remove();
     });
 }
@@ -913,7 +909,6 @@ function createRecentActionsSection(actions) {
             </div>
         `;
     }
-   // const reversedKeys = Object.keys(obj);
     const actionKeys = Object.keys(actions);//.reverse();
     const actionCount = actionKeys.length;
     let actionsHtml = '';
@@ -1147,7 +1142,6 @@ $(document).ready(function() {
     $(document).on('click', '#btnback', function() {
         $('.DOV').hide();
         $('.DOL').show();
-        //$('.btnh, #fiinfo').show();
         $('#btnhead').remove();
     });
 });

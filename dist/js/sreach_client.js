@@ -331,29 +331,22 @@ if(Go ==="NewOrder" ){
 	drop += '<div id="btn_drop" class="order-drop dropdown-menu" style="z-index: 99999; ">';
 	if(ordertype == 2 || ordertype == 3 || ordertype == 4 || ordertype == 5){
 		drop += '<a id="btnSave_order" data-exid="sav" data-vid="sav" class="dropdown-item"  onclick="return false;">حفظ</a>';
-	//	drop += '<div class="dropdown-divider"></div>';
 	//	drop += '<a id="btnSave_order" data-exid="ser" data-vid="ser" class="dropdown-item" onclick="return false;">خدمة العملاء</a>';
     }else if(ordertype == 1 ){
 		for(i=0;i<rqFil[1][1].length;i++){
 			if (Array.isArray(ordercook)) {
 				if(ordercook.length && ordercook['exists_id'] != rqFil[1][1][i][0]){
 					if(userlogin_data['uScript']['Admin']['orderlist_ex'+ordercook['exists_id']]['transformation'] == "true" && userlogin_data['uScript']['Admin']['orderlist_ex'+ordercook['exists_id']][rqFil[1][1][i][3]] == "true"){
-				//		existsArr+='<a id="btnSave_order" data-exid="'+rqFil[1][1][i][0]+'" data-vid="'+rqFil[1][1][i][1]+'" class="dropdown-item btnSave_order" onclick="return false;">'+rqFil[1][1][i][2]+'</a>';
 					}
 				}
 			}
 		}
 				
 		drop += '<a id="btnSave_order" data-exid="sav" data-vid="sav" class="dropdown-item" href="/" onclick="return false;">حفظ</a>';
-	//	drop += '<div class="dropdown-divider"></div>';
 	//	drop += '<a id="btnSave_order" data-exid="ser" data-vid="ser" class="dropdown-item" onclick="return false;">حفظ وتحويل الى .. </a>';
-	//	drop += existsArr;
-		//forech (){}
 	}
     drop += '</div>';
     //
-    //$(this).attr("data-toggle","dropdown");
-    //$('.order-drop').remove();
     
 }
 $('.order-foot').html(drop);
@@ -593,7 +586,6 @@ function editAdd(add_id, country_id, gov_id, city_id, address_type, address, def
                 ajaxpar['defultAdd'] = '0';
             }
             $(".req").each(function() {
-                // alert($(this).attr('id')+"-"+$(this).val());
                 $(this).removeClass('is-invalid');
                 if ($(this).val() === "" || $(this).val() === null) {
                     $(this).addClass('is-invalid');
@@ -1009,7 +1001,6 @@ $(document).on("click","#btnAddClient",function (){
 	    $('#cli_tel').val(valnum).change();
 	}
 	
-    //$(this).hide();
     $('#btnSearchClient').show();
 	$("#btnSave").show();
 	$('#btnCancel').show();
@@ -1034,7 +1025,6 @@ $(document).on("click","#btnAddClient",function (){
 	    placeholder: "اختر المدينة",
 	    allowClear: true,
 	    dir: 'rtl',
-	    //dropdownParent: $('.swal2-popup'),
 	    matcher: function(params, data) {
 	        
 	        // لو مفيش بحث
@@ -1059,13 +1049,11 @@ $(document).on("click","#btnAddClient",function (){
 		placeholder: "اختر المحافظة", 
 		allowClear: true ,
 		dir : 'rtl',
-		//dropdownParent: $('.swal2-popup')
 	});
 	$(".addressCountry").select2({
 		placeholder: "اختر الدولة", 
 		allowClear: true ,
 		dir : 'rtl',
-		//dropdownParent: $('.swal2-popup')
 	});
 	$("#cli_address").blur(function(){
 		$("#cli_name").focus();
@@ -1207,7 +1195,6 @@ $(document).on("click",".newAdd",function (){
 	                    ajaxpar['defultAdd'] = '0';
 	                }
 	                $(".req").each(function(){
-	                   // alert($(this).attr('id')+"-"+$(this).val());
 	                   $(this).removeClass('is-invalid');
 	                   if( $(this).val()==="" ||  $(this).val()===null){
 	                       $(this).addClass('is-invalid');
@@ -1480,7 +1467,6 @@ $(document).on("click",function(event){
 	},50)
 })
 $(document).on("click","#btnAddNewOrder",function(){
-	    //$('.btn-app-pade .btnInvetPro').show();
 	    $('.orderOv').hide();
 	    $('.btnSave_order').attr('disabled',false);
 	    let z ="",
@@ -1519,7 +1505,6 @@ $(document).on("click","#btnAddNewOrder",function(){
 				cookArr["stoid"]   =$(this).attr("date-stoid");
 				cookArr["cityid"]  =$(this).attr("data-cityid");
 				cookArr["cliComment"] ="";
-				//cookArr["existis"]  =$(this).attr("data-cityid");
 				
 				if(localStorage.getItem('newOrder') && typeof JSON.parse(localStorage.getItem('newOrder')) =="object"){
 					let b = JSON.parse(localStorage.getItem('newOrder'));
@@ -1767,13 +1752,11 @@ $(document).on("click",".edit_shippingDate",function (){
 }).then((result) => {
 
     if (result.value == true) {
-        // console.log(new_order);
     } else {
         // $.removeCookie('newOrder')
     }
 
 });
-	    //new_order["shipmax"]=$("#swel_shippingDate").val()
 	}); 
 $(document).on("click",".edit_clientComment",function (){
 	    let new_order = JSON.parse(localStorage.getItem('newOrder'));
@@ -1852,7 +1835,6 @@ $(document).on("click","#btnProDele",function (){
         localStorage.setItem('orderlog',JSON.stringify(olog));
         setTimeout(function (){
             e.remove();
-		    //x = addPorductcook();
 		    $("#addPorduct").before(x);
         },510);
         

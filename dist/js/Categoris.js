@@ -28,7 +28,6 @@ function treeviewdata(treeData) {
 	    let mode;
         let SwalTitle;
         var data =$(this);
-        //var up = $(this).attr('data-id');
         let obj={};
         var msg ='';
         let objreq;
@@ -93,13 +92,11 @@ function treeviewdata(treeData) {
 					if (x>0){
 						msgerr += 'برجاء اختيار القسم';
 					} else {
-						//console.log(ajaxpar);
 					}
 					if(msgerr!== ''){
 						Swal.showValidationMessage(msgerr);
 					}
 					let datareturn = sendRequestGET(urlApi+'?CONTROL=getlistProduct-Categories&CAT_ID='+ajaxpar['CAT_ID'])
-					//console.log(datareturn[0]);
 				return datareturn;
 				
 				}
@@ -173,8 +170,6 @@ function treeviewdata(treeData) {
 					if(msgerr!== ''){
 						Swal.showValidationMessage(msgerr);
 					}
-					//$('#CAT_PARENT').hide();
-					//$('.form-group label').hide();
 				return objreq;
 				}
 			}).then((result) => {

@@ -28,8 +28,6 @@ let totalRequests = 0;
 let sort = 'desc';
 let store_available = 0;
 const retryCount = 3;
-//const urlvo = `../../inc/controller/viewOrders.control.php`;
-//const urlship = `../../inc/controller/shipment.control.php`;
 
 /*DatatablesFromObject*/
 /**
@@ -281,7 +279,6 @@ function updateProgressBar(progress) {
  * -----------------------------------------------------------------------------
  */
 function getLastUpdate(/*data*/) {
-    //return data.reduce((max, row) => (row.olup > max ? row.olup : max), lastUpdate);
 	    const now = new Date();
 	const utcDateTime = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')} ` +
 	                    `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}:${String(now.getUTCSeconds()).padStart(2, '0')}`;
@@ -885,7 +882,6 @@ async function updateOrders(loding = true) {
 				table.draw(false);
 	
 	            lastUpdate = getLastUpdate(data.data); // تحديث `lastUpdate` بعد التعديلات.
-				//odata = convertOrdersListToOData(orderslist);
 				
 	        }
 	        if(data.dataDelete.length > 0){
@@ -1560,7 +1556,6 @@ document.addEventListener("DOMContentLoaded", function() {
 		        }
 		    });
 			
-			//$('.table-overlay1').fadeOut(200); 
 			// هذه سيتم تشغيله بعد اكتمال عرض البيانات
 			$('#hid').show();
 			$('#ovarlay').hide();
@@ -1751,7 +1746,6 @@ document.addEventListener("DOMContentLoaded", function() {
 		// حالة فلتر الطلبات بدون أسباب رفض، مستقل عن فلتر حالة الطلب.
 		var includeMissingRejectionReason = false;
 		$('[id="missingRejectionReasonFilter"]').hide();
-		//$('.table-overlay1').fadeOut(50);
 		table = $('#tbl').DataTable({
 				scrollX: true, // تفعيل التمرير الأفقي لتجنب ضغط الجدول
 			    autoWidth: true, // تعطيل التحكم التلقائي في عرض الأعمدة
@@ -2033,7 +2027,6 @@ document.addEventListener("DOMContentLoaded", function() {
 			            text: 'تحديث البيانات',
 			            action: function ( e, dt, node, config ) {
 			                $('.table-overlay1').fadeIn(200); 
-			                //store_available = 0;
 			                updateOrders();
 			            }
 			        },
@@ -2072,7 +2065,6 @@ document.addEventListener("DOMContentLoaded", function() {
 			// استخدم jQuery لإخفاء الزر مباشرة
 			$('.dt-buttons .btn:contains("عرض الكل")').hide();
 			$('.dt-buttons .btn:contains("متوفر بالمخزن")').hide();
-			//table.button(2).hide();
 			
 			// إظهارها عند تحقق الشرط
 			if (Exists >0 && Exists<6 && ptype == 1) {
@@ -2114,7 +2106,6 @@ document.addEventListener("DOMContentLoaded", function() {
 		        }
 		    });
 			
-			//$('.table-overlay1').fadeOut(200); 
 			// هذه سيتم تشغيله بعد اكتمال عرض البيانات
 			$('#hid').show();
 			$('#ovarlay').hide();
@@ -2233,7 +2224,6 @@ document.addEventListener("DOMContentLoaded", function() {
 			filterCookie['dateRange']['id'] =  startDate +' - '+ endDate;
 			updateFilterDataInCookie(filterCookie);
 			
-			//let data = getDateFilter();
 			filterOrderlist(false);
 			setTimeout(function (){
 				$('#dateRange .badge-danger').each(function () {

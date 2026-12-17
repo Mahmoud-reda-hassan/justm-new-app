@@ -72,7 +72,6 @@ async function initializeProductSelection() {
 }
 
 async function products_list_view(element) {
-//	alert($('#product_option_stock').length)
     if(!$('#productslistView li').length){
     	
 	    const toolsTemplate = `
@@ -304,7 +303,6 @@ function updateExistingProduct(items, selectedProduct, productCode, ulog) {
                 ulog.push(
                     `* تم تغيير ${existingProduct["OPTION_TEXT"][i]} إلى ${selectedProduct["OPTION_TEXT"][i]} لـ ${existingProduct["PRO_NAME"]}`
                 );
-                //console.log(ulog)
             }
         }
     }
@@ -584,7 +582,6 @@ function enableProductSelection(productData) {
 	});
 	
 	$("#swl-productes .price").keyup(function(){
-	//	console.log(productData)
 		$('.swal2-confirm').attr('disabled', false);
 		$('#swl-productes #chPrice').html('');
 		if(parseInt(productData.CODE_PRICE) < parseInt($(this).val())){

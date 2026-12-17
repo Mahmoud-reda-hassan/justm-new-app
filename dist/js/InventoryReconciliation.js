@@ -280,7 +280,6 @@ $(document).ready(function () {
 	$('.btn-app-pade').append('<button id="btnBack"         class="btn btn-app-tools btnh text-dark btnBack" style="display:none" onclick="btnBack();" ><i class="fas fa-arrow-left"></i><span class="btnname">الرجوع</span><span class="badge badge-danger navbar-badge onumBtnPay mr-2" ></span></button>');
 	$('.btn-app-pade').append('<button id="btnCancel"       class="btn btn-app-tools btnh text-dark btnCancel" style="display:none" onclick="btnCancel();" ><i class="fas fa-times"></i><span class="btnname">الغاء</span><span class="badge badge-danger navbar-badge onumBtnPay mr-2" ></span></button>');
 
-	//document.getElementById('by-location').addEventListener('click', () => showSection('form-location'));
 	document.getElementById('by-category').addEventListener('click', () => showSection('form-category'));
 	document.getElementById('by-product').addEventListener('click', () => showSection('form-product'));
 
@@ -399,7 +398,6 @@ $(document).ready(function () {
 	
 	            // تحديث البيانات في DataTable
 	            rowData['SETQTY'] = parseInt(newQty);
-	            //rowData['WAITING_QTY'] -= newQty;
 	
 	            // إعادة رسم الجدول لعرض التعديلات
 	            table.row($(this).closest('tr')).data(rowData).draw();

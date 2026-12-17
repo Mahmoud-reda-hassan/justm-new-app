@@ -82,11 +82,6 @@
 			};
 
 			// لو فيه تاريخ، ضيفه للريكوست (لو الـ backend بيدعم)
-			// if (dateRange) {
-			//     const dates = dateRange.split(' - ');
-			//     requestData.from_date = dates[0];
-			//     requestData.to_date = dates[1];
-			// }
 
 			$.ajax({
 				url: '/inc/controller/reports.control.php',

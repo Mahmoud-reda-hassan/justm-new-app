@@ -143,7 +143,6 @@ function openProductInputDialog() {
 			
 			
 			
-           // return { costPrice, wholesalePrice, salePrice, minStock, maxStock };
         }
     })
 }
@@ -290,7 +289,6 @@ $(function () {
 	});
 	//============ select-type chenge ============================
 	$('#ProductType').change(function() {
-		// let option = $();
 		if ($(this).val() == 2) {
 			$(this).parent().removeClass('col-sm-6');
 			$(this).parent().addClass('col-sm-12');
@@ -327,8 +325,6 @@ $(function () {
 //function elmentoption chenge
 function elmentoption(x) {
 	let a = [], b, c = {}, d = [], tdarr = [], data = '', elmentoption = $('#fpop');
-	//elmentoption.html('');
-	//$('.btntbl15').remove();
 	function dataarr(c) {
 		b = sendRequest(urlControl, {CONTROL: 'getdropProductOptionValue', ID: c})
 	}
@@ -347,7 +343,6 @@ function elmentoption(x) {
 		d[row] = b;
 		data += '</select>';
 	}
-	//data += '</div>';
 	data += '<div id="tblcontant1" class="form-group text-center mt-3 option">'
 	data += '<button id="addtbl" onclick="btnCreateTbl()" type="button" class="btn btn-block btn-info">انشاء جدول بالبيانات المحدده</button>';
 	//data += '<button id="addtble" onclick="btnCreateTbl()" type="button" class="btn btn-block btn-info">انشاء جدول بالبيانات المحدده</button>';
@@ -480,7 +475,6 @@ function btnAddRowTbl() {
 				}
 			}
 
-			//alert($('#addtbl').parents('tr'));
 			$('#addtbl').parents('tr').before(vf);
 			checkProductCodeAndName();
 		}
@@ -515,7 +509,6 @@ function btnCreateTbl() {
 		}
 		data_array = row_select_option; // set data in var all rows
 	});
-	//$('#tblcard').remove();
 	datatbl = `<div class="form-group text-center mt-3">
 				    <button id="btnGenerateCodes" class="btn btn-pulse m-2" onclick="getlistProCodes()">
 				        <i class="fas fa-barcode"></i> تكويد تلقائى
@@ -551,7 +544,6 @@ function btnCreateTbl() {
 	}
 	datatbl += '</tbody></table></div></div>';
 	$('#selectoption').append(datatbl);
-	//$('.dataoption').hide();
 	$('.btnhide').hide();
 	$('.item').hide();
 	$('#addtbl').addClass('btn-danger');
@@ -579,7 +571,6 @@ function btnCancelTbl() {
 	$('#tblcard').remove();
 	$('#btnSave').attr('disabled',
 		true);
-	//$('.note-editable').html('');
 }
 //=================Save btn function==============
 // دالة لإعادة ضبط حالة الزر
@@ -807,7 +798,6 @@ $(document).ready(function () {
 			$('#ProductView').removeClass('show');
 			$('#ProductAdd').show();
 			$('#ProductAdd').addClass('show');
-			//$('#ProductAdd').children('.nav-link').removeClass('active');
 			$('custom-tabs-three-productdata-tab').addClass('active')
 
 			$('.note-editable').html('');
@@ -857,7 +847,6 @@ $(document).ready(function () {
 				$('#ProductHeight').val(getProduct['PRODUCT'][Proid]['HEIGHT']);
 				$('#ProductWeight').val(getProduct['PRODUCT'][Proid]['WEIGHT']);
 				piSet(getProduct['PRODUCT'][Proid]['PRO_IMG_LINK'] || '');
-				//alert(getProduct['CODES'][$(this).attr('data-id')][0]['OPTION']);
 				if (getProduct['CODES'][Proid].length === 1 && getProduct['CODES'][Proid][0]['OPTION'] === null && getProduct['CODES'][Proid]['OPTION'] == null) {
 					// this edit view one item in product
 					$('.one_product').show()
@@ -1038,7 +1027,6 @@ $(document).ready(function () {
 				if ($(this).is(':checked') && $(this).attr('id') !== 'select-all') {
 					id.push($(this).attr('id'));
 					el += '<li class=text-left>' +$(this).parents('tr').children().eq(2).text() +'</li>';
-					// el += ' - ' + $(this).parents('tr').children().eq(2).text() + '</li>';
 				};
 			});
 			var delParams = {}
@@ -1194,7 +1182,6 @@ $(document).ready(function () {
 					confirmButtonText: 'إغلاق',
 				});
 			} else {
-				// const element = $(this).parents('tbody');
 				if ($(this).attr('data-id') == 'new') {
 					$(this).parents('tr').remove();
 

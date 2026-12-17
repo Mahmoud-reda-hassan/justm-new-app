@@ -5,7 +5,6 @@ function sendRequest(url_target, params_obj, method_req, data_type, sync){
     method_req = method_req || 'POST';
     sync               = sync || false;
     data_type     = data_type || "";
-    //console.log(data_obj);
     //alert(url_target +' - ' +method_req + ' - ' + sync +' -' +data_type);
     $.ajax({
         method : method_req,

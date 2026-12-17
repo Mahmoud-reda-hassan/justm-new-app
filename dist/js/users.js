@@ -398,13 +398,10 @@ $(document).ready(function(){
 				$('#SHIPP_PERCENT').val(u['PERCENT']).change(); 
 				$('#USER_LOGIN').val(u['USER_LOGIN']).change();
 				
-			//	$('#USER_PASSWORD').val('*************').change();
 				$('#AFFILIATEED_WITH').val(u['AFFILIATEED_WITH']).change(); 
 				$('#COMMISSION_TYPE').val(u['COMMISSION_TYPE'] || 'PER_PIECE').change();
 				$('#COMMISSION_SALES').val(u['COMMISSION_SALES']).change(); 
 				$('#TEAM_COMMISSION').val(u['TEAM_COMMISSION']).change(); 
-                //$('#USER_LOGIN').attr('disabled',true);
-			    //$('#USER_PASSWORD').removeClass('req');
                 $('#USER_LOGIN').attr('disabled',true);
 			    $('#USER_PASSWORD').parent('div').hide();
 				$('.btnPass').show();
@@ -469,7 +466,6 @@ $(document).ready(function(){
 					Swal.showLoading()
 					const b = Swal.getHtmlContainer().querySelector('b')
 					timerInterval = setInterval(() => {
-					 // b.textContent = Swal.getTimerLeft()
 					}, 1000)
 				  },
 				  willClose: () => {

@@ -331,7 +331,6 @@ const urlcontrol		= `../../inc/controller/inventory.control.php`,
 		            		let selectors = '';
 						    for (const groupKey in iGroup) {
 						        let group = typeof iGroup[groupKey] === 'string' ? JSON.parse(iGroup[groupKey]):iGroup[groupKey];
-						       // group = JSON.parse(group);
 						        selectors += `
 						            <div class="form-group">
 						                <label>${group.oName}</label>
@@ -411,7 +410,6 @@ const urlcontrol		= `../../inc/controller/inventory.control.php`,
 	    var x = newItemArray;
 	    var quantity = parseInt($('#itemForm #quantity').val(), 10);
 		var unitprice = parseInt($('#itemForm #unitprice').val(), 10);
-	    //var totalprice = (unitprice * quantity)
 	    // التحقق من أن الحقول غير فارغة
 	    if (x.itemCode && x.itemName && x.costPrice && quantity) {
 	        var addtable = $('#dtbl').DataTable();
@@ -949,7 +947,6 @@ try {
 	
 	            // تحديث البيانات في DataTable
 	            rowData['RECEIVE_QTY'] = parseInt(newQty);
-	            //rowData['WAITING_QTY'] -= newQty;
 	
 	            // إعادة رسم الجدول لعرض التعديلات
 	            tableROPU.row($(this).closest('tr')).data(rowData).draw();

@@ -7,7 +7,6 @@ const obj = {
     catid: [],
     proData: []
 };
-//var table = $('#table').DataTable();
 let inventoriesData = sendRequestGET(`${urlApi}?CONTROL=getdropWarehouse`);
 let title = document.title;
 var groupColumn1 = 0; // العمود الأول BR_NAME
@@ -348,7 +347,6 @@ $('#product').select2({
     }
 });
 function btnBack () {
-	//if ($('#selectType').is(':visible')) {
 		obj.catid = [];
 		obj.proid = [];
 		$('.btn-app-pade .btnBack').hide();
@@ -358,7 +356,6 @@ function btnBack () {
 		$('#addTransferPro').hide();
 		var addtable = $('#dtbl').DataTable();
 		addtable.clear().draw();
-//	}
 }
 function btnCancel () {
 	obj.catid = '';
@@ -368,7 +365,6 @@ function btnCancel () {
 	$('.btn-app-pade .btnBack').show();
 	$('.btn-app-pade .btnSave').hide();
 	$('.btn-app-pade .btnCancel').hide();
-//	$('#PurchaseList').hide();
 	$('.TransferList').hide();
 }
 
@@ -541,7 +537,6 @@ const handleProductOptions = async function (product) {
 	    var x = newItemArray;
 	    var quantity = parseInt($('#itemForm #quantity').val(), 10);
 		var unitprice = parseInt($('#itemForm #unitprice').val(), 10);
-	    //var totalprice = (unitprice * quantity)
 	    // التحقق من أن الحقول غير فارغة
 	    if (x.itemCode && x.itemName && x.costPrice && quantity) {
 	        var addtable = $('#dtbl').DataTable();
@@ -791,7 +786,6 @@ $(document).ready(function () {
 	    	newItemArray = result;
 	    	setTimeout(function(){
 				focusNext('quantity');
-	    		//$('#itemForm .unitprice').val(result.costPrice).trigger('change');
 			},400)
 	    }
 	    return 

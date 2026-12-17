@@ -169,7 +169,6 @@ export function shippingDateStr(shippDate,shipWaiting){
 };
 export function actionSupport(oid,osid=0){
  const x = new Promise((resolve,error)=>{
-      //console.log(userlogin_data['uScript']);
       if(userlogin_data['uScript']['Admin'][orderlestDir]['transformation'] == "true"){
           
           let olog = [oid],returnolog;
@@ -197,7 +196,6 @@ export function actionSupport(oid,osid=0){
               }
             },
           }).then((result) => {
-              //console.log(inputOptions);
             if (result.isConfirmed) {
                 rqData['orderData']['exists_id'] = result.value;
                 inputOptions.then((sTrue) => {  

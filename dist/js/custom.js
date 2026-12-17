@@ -301,7 +301,6 @@ const oService       = urlParams.get('os'),
 	urlprint       = '../../inc/generatPdf.php',
 	urlApi 	       = urlControl,/////////////
 	date           = new Date(),
-	//userlogin_data = sendRequestGET(`${urlApi}?CONTROL=valSess`),
 	rqof           = sendRequestGET(`${urlApi}?CONTROL=filterOrder`, false),
     
     userlogin_data = rqof[2],
@@ -774,9 +773,7 @@ function order and product
         table.scrollToRow(row);
     },
     openTiketSupport        = async (orderid,orderlastupdate,OStat)=>{
-        //const dt = table.ajax.json();
 
-       // const data = dt.odata[orderid];
         const obj ={'CONTROL':'addOrderServeiceOS','orderid':orderid,'lu':orderlastupdate,'ptype':ptype,'ostid':0,'ostxmsg':''};
         let retunRQ = '';
         const inputOpions = orderfilter['oservice'];
@@ -827,7 +824,6 @@ function order and product
                       showClass: { backdrop: 'swal2-noanimation' }
                     }).then((result) => {
                         if(result.isConfirmed){
-                        //	console.log(retunRQ)
                             if(retunRQ[0] == 's'){
 	                            Swal.fire({
 	                                icon: 'success',
@@ -1918,7 +1914,6 @@ function  sendRequest(url = urlControl, params = {}, sync=false) {
 	} catch (error) {
     	console.error(error.message);
         //Toast_fire(['e', error.message]);
-        //return false;
     }
 };
 
@@ -1983,8 +1978,6 @@ function htmlel( {el = '', val = '', lbl = '', id = '', name = '', place = '', o
   addressOption function
 ===============================================*/
 function addressOption() {
-    //let Country = dropdownData({datatbl:'getdropGov', selected:1});
-    //let City    = dropdownData('getCityList',0);
     let address = '';
     address = '<div class="form-group text-left">';
     address += '<label>الدولة</label>';
@@ -2001,7 +1994,6 @@ function addressOption() {
     return address;
 }
 $(document).ready(function () {
-    //$('.disabledCheckboxes').removeAttr("disabled");
     /*$('#addressCountry').change( function () {
         let Gov     = dropdownData('getGovList',1);
         $('#addressGov').attr();
@@ -2373,9 +2365,6 @@ function addressclient(el, css = '', co = '', go = '', ci = '') {
         }*/
 
         // تحديث الدولة
-        //if (selectedCountryId) {
-            //$('#addressCountry').val(selectedCountryId).change();
-        //}
     /*});
 
 	//$('#addressCountry').val(co).change();

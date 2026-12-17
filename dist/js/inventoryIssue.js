@@ -44,7 +44,6 @@ function displayStores(stores,elementID) {
 	$('#'+elementID+' .inv-select').remove();
 	$('.btn-app-pade .btnBack').show();
 	showSection(elementID)
-	//$('#SelectOrderType').hide();
 	//انشاء عرض المخازن
 	Object.keys(stores).forEach((key, index) => {
 		const [id, nun, name] = stores[key];
@@ -639,7 +638,6 @@ async function ShipmentApproved	(order) {
 			        	if(response.type==="success"){
 			        		let trHtml = '';
 				        	$(".swal2-title").html("هل تريد انشاء اذن استلام للمرتجعات التاليه؟")
-				            //$('.swal2-html-container').html(response[1]);
 				            renderProductsTable(response);
 							$('.swal2-html-container .btn-success').hide();
 				            $('.swal2-html-container .btn-danger').hide();
@@ -731,7 +729,6 @@ function saveShipApproved(parmm) {
 
 function createShipmentObject(orderId, parsed) {
     let { objApprov, objExApprov, objReject, objExReject, qtyApp, ExqtyApp, qtyDef, ExqtyDef, shipp_products} = parsed;
-    // const { , , ,  } = parsed;
     
     let reapp = "رفض امر البيع بالكامل";
     let qty_rejected = 0;
@@ -756,7 +753,6 @@ function createShipmentObject(orderId, parsed) {
         reapp += "مرتجع جزئى لمنتجات امر الاستبدال";
         qty_returned++;
     } else if(ExqtyDef > 0){
-    	//reapp +='<p>';
 	   // reapp += " و ";
     	reapp +='رفض العميل تسليم مرتجعات امر الاستبدال'
         
@@ -880,7 +876,6 @@ function ShipmentDelivery(orderId) {
                 if (response.type == "success") {
 					
                     $(".swal2-title").html("تأكيد تسليم امر البيع المباشر");
-                    //$(".swal2-html-container").html(response[1]).show();
 					renderProductsTable(response);
                     $(".swal2-cancel").show();
                     Swal.hideLoading();
@@ -936,8 +931,6 @@ function ShipmentDelivery(orderId) {
                             allowOutsideClick: false,
                             didOpen: () => {
                 				Swal.showLoading();
-                				//const key = Object.keys(orderId)[0];
-                				//oid = orderId[key]['oid'];
 	                            saveShipApproved(finalData).done(response => { 
 								    Swal.hideLoading();
 	                            	responseMsg(response);
@@ -956,7 +949,6 @@ function ShipmentDelivery(orderId) {
 									        }).then(resp => {
 									        	if (resp.isDenied) {
 									        		
-									        	//	const ordata =  odata[oid];
 													//ShipmentApproved(ordata);
 									        	}
 									        	updateOrders(true);
@@ -1105,7 +1097,6 @@ const handleProductOptions = async function (product) {
 	    var x = newItemArray;
 	    var quantity = parseInt($('#itemForm #quantity').val(), 10);
 		var unitprice = parseInt($('#itemForm #unitprice').val(), 10);
-	    //var totalprice = (unitprice * quantity)
 	    // التحقق من أن الحقول غير فارغة
 	    if (x.itemCode && x.itemName && x.costPrice && quantity) {
 	        var addtable = $('#dtbl').DataTable();
@@ -1221,7 +1212,6 @@ const handleProductOptions = async function (product) {
 	    addtable.rows().every(function() {
 	        var data = this.data();
 	        var quantity = parseInt(data[2]);
-			//var costPrice = data[2];
 			var qtySupp = 0;
 	        // التحقق من أن الكمية صالحة
 	        if (isNaN(quantity) || quantity <= 0) {
@@ -1439,7 +1429,6 @@ $(document).ready(function () {
 			            var newQty = result.value;
 			            // تحديث البيانات في DataTable
 			            rowData['RETURN_QTY'] = parseInt(newQty);
-			            //rowData['WAITING_QTY'] -= newQty;
 			            // إعادة رسم الجدول لعرض التعديلات
 			            tableROPU.row($(this).closest('tr')).data(rowData).draw();
 			            // تحديث البيانات في الخادم (مثال)
@@ -1523,7 +1512,6 @@ $(document).ready(function () {
 	    	newItemArray = result;
 	    	setTimeout(function(){
 				focusNext('quantity');
-	    		//$('#itemForm .unitprice').val(result.costPrice).trigger('change');
 			},400)
 	    }
 	    return 

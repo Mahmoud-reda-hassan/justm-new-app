@@ -195,7 +195,6 @@ function editAdd(add_id, country_id, gov_id, city_id, address_type, address, def
                 ajaxpar['defultAdd'] = '0';
             }
             $(".req").each(function() {
-                // alert($(this).attr('id')+"-"+$(this).val());
                 $(this).removeClass('is-invalid');
                 if ($(this).val() === "" || $(this).val() === null) {
                     $(this).addClass('is-invalid');
@@ -276,8 +275,6 @@ function validateField(selector, validateFunc, invalidClass = 'is-invalid', vali
 }
 
 $(document).ready(function () {
-    //$('.order-foot').html(drop);
-	///const rq = sendRequest(urlControl,params={'CONTROL':'getSelectOptionCountries'});
 	$('#btnSave').hide();
 	$('#btnNew, #btnDelete, #ClientDataTables').fadeIn()
 	
@@ -413,7 +410,6 @@ $(document).ready(function () {
 		                    ajaxpar['defultAdd'] = '0';
 		                }
 		                $(".req").each(function(){
-		                   // alert($(this).attr('id')+"-"+$(this).val());
 		                   $(this).removeClass('is-invalid');
 		                   if( $(this).val()==="" ||  $(this).val()===null){
 		                       $(this).addClass('is-invalid');
@@ -648,7 +644,6 @@ $(document).ready(function () {
         $('#btnNew, #btnDelete ,#ClientDataTables').hide();
         $("#editClientData ,#btnCancel").fadeIn();
 	});
-//	$('#btnSave, #btnEdit, #btnCancel, #btnNew, #btnDelete, #addClientform, #addorderform').hide();
 	/*=========================================================
 	 عرض بيانات اوامر البيع بالجدول
 	=========================================================*/
