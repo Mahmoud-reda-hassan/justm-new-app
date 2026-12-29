@@ -1927,8 +1927,27 @@ function jmLoadProducts(cb) {
 		$.getJSON(urlApi, { CONTROL: 'ProductsData', start: 0 }).done(function (r) { done(pick(r) || []); }).fail(function () { jmProdCacheReq = null; cb([]); });
 	}
 }
+function jmGridInfo(vs) {
+	if (vs.length < 2) return { ok: false, why: 'باركود واحد فقط — الجدول مش مفيد' };
+	var parts = [], seen = {}, i;
+	for (i = 0; i < vs.length; i++) {
+		var v = vs[i], a = [];
+		if (v.OPTION_TEXT && typeof v.OPTION_TEXT === 'object') { a = $.map(v.OPTION_TEXT, function (t) { return String(t).trim(); }); }
+		else if (v.OPTIONS) { a = String(v.OPTIONS).split('|').map(function (t) { return t.trim(); }); }
+		if (a.length !== 2 || !a[0] || !a[1]) return { ok: false, why: 'غير متاح: الباركود لازم يكون من صفتين بالظبط (مثلًا مقاس ولون)' };
+		var key = a[0] + '\u0001' + a[1]; if (seen[key]) return { ok: false, why: 'غير متاح: في باركودات مكررة الصفات' };
+		seen[key] = 1; parts.push(a);
+	}
+	var p0 = parseFloat(vs[0].PURCHASE_PRICE) || 0;
+	for (i = 1; i < vs.length; i++) { if ((parseFloat(vs[i].PURCHASE_PRICE) || 0) !== p0) return { ok: false, why: 'غير متاح: أسعار الباركودات مختلفة — استخدم القايمة' }; }
+	function uniq(k) { var o = [], m = {}; parts.forEach(function (a) { if (!m[a[k]]) { m[a[k]] = 1; o.push(a[k]); } }); if (o.every(function (x) { return /^\d+(\.\d+)?$/.test(x); })) o.sort(function (x, y) { return x - y; }); return o; }
+	var u0 = uniq(0), u1 = uniq(1), ci = u1.length > u0.length ? 1 : 0;
+	var cols = ci ? u1 : u0, rows = ci ? u0 : u1, map = {};
+	parts.forEach(function (a, n) { map[a[1 - ci] + '\u0001' + a[ci]] = n; });
+	return { ok: true, price: p0, cols: cols, rows: rows, map: map };
+}
 function jmOpenProductSheet(demoList) {
-	var all = [], cur = null, picks = {}, prices = {}, cat = '', added = 0, $ov = null;
+	var all = [], cur = null, picks = {}, prices = {}, cat = '', added = 0, $ov = null, mode = 'list', gp = '';
 	var $w = $('<div class="jm-ps"></div>');
 	var $bar = $('<div class="jm-ps-bar"></div>');
 	var $cat = $('<select class="jm-ps-cat"><option value="">كل الفئات</option></select>');
@@ -1941,6 +1960,24 @@ function jmOpenProductSheet(demoList) {
 		$vars.empty(); if (!cur) return;
 		var vs = jmVariantsOf({ product: { CODES: cur.CODES } });
 		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
+		var gi = jmGridInfo(vs); if (!gi.ok) mode = 'list';
+		var $vm = $('<div class="jm-vm"><span>طريقة العرض:</span><button type="button" data-m="list">قائمة</button><button type="button" data-m="grid">جدول</button></div>');
+		$vm.find('[data-m="' + mode + '"]').addClass('on');
+		if (!gi.ok) { $vm.find('[data-m="grid"]').prop('disabled', true).addClass('jm-off'); }
+		$vm.on('click', 'button:not(:disabled)', function () {
+			var m = $(this).attr('data-m'); if (m === mode) return;
+			if (m === 'grid') {
+				var first = null; vs.forEach(function (v, i) { if (first === null && picks[i] > 0) first = prices[i]; });
+				gp = (first !== null ? first : (gi.price > 0 ? String(gi.price) : '')) || '';
+				var differ = false; vs.forEach(function (v, i) { if (picks[i] > 0 && String(prices[i]) !== String(gp)) differ = true; });
+				vs.forEach(function (v, i) { prices[i] = gp; });
+				if (differ) { try { Toast_fire(['w', 'تم توحيد السعر على كل الباركودات في وضع الجدول']); } catch (e) {} }
+			}
+			mode = m; renderVars();
+		});
+		$vars.append($vm);
+		if (!gi.ok) $vars.append($('<div class="jm-vm-why"></div>').text(gi.why));
+		if (mode === 'grid') { renderGrid(vs, gi); return; }
 		$vars.append($('<div class="jm-vq-hint">اكتب الكمية والسعر لكل باركود ثم اضغط «إضافة للفاتورة» — الباركود اللي كميته فاضية مش هيتضاف</div>'));
 		var $hd = $('<div class="jm-vq-h"><span>الباركود</span><span>الكمية</span><span>السعر</span></div>');
 		$vars.append($hd);
@@ -1956,6 +1993,32 @@ function jmOpenProductSheet(demoList) {
 			$pr.toggleClass('jm-bad', picks[i] > 0 && !(parseFloat(prices[i]) > 0));
 			$vars.append($r);
 		});
+		$vars.append($('<div class="jm-vq-sum" aria-live="polite"></div>')); sum();
+	}
+	function renderGrid(vs, gi) {
+		$vars.append($('<div class="jm-vq-hint">اكتب الكمية في الخانة المطلوبة، والسعر واحد لكل المنتج — الخانة الفاضية مش هتتضاف</div>'));
+		var $pb = $('<div class="jm-gp"><label>سعر الشراء</label><input type="text" inputmode="decimal" class="jm-gpr" placeholder="0" autocomplete="off" aria-label="سعر الشراء"></div>');
+		var $pi = $pb.find('input'); $pi.val(gp).toggleClass('jm-bad', false);
+		$pi.on('input', function () {
+			var t = String(this.value).replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); this.value = t; gp = t;
+			vs.forEach(function (v, i) { prices[i] = t; });
+			if (parseFloat(t) > 0) { $pi.removeClass('jm-bad'); $vars.find('.jm-vq-msg').remove(); }
+			sum();
+		});
+		$vars.append($pb);
+		var $wrap = $('<div class="jm-mxw"></div>'), $g = $('<div class="jm-mx"></div>').css('grid-template-columns', '78px repeat(' + gi.cols.length + ',minmax(58px,1fr))');
+		$g.append('<span></span>'); gi.cols.forEach(function (c) { $g.append($('<span class="jm-mh"></span>').text(c)); });
+		gi.rows.forEach(function (r) {
+			$g.append($('<span class="jm-mr"></span>').text(r));
+			gi.cols.forEach(function (c) {
+				var n = gi.map[r + '\u0001' + c];
+				if (n === undefined) { $g.append('<div class="jm-mz">غير موجود</div>'); return; }
+				var $c = $('<input type="text" inputmode="numeric" pattern="[0-9]*" class="jm-mq" placeholder="0" autocomplete="off">').attr('aria-label', r + ' ' + c).val(picks[n] > 0 ? picks[n] : '').toggleClass('on', picks[n] > 0);
+				$c.on('input', function () { var q = parseInt(String(this.value).replace(/[^0-9]/g, ''), 10) || 0; this.value = q > 0 ? q : ''; picks[n] = q; $(this).toggleClass('on', q > 0); sum(); });
+				$g.append($c);
+			});
+		});
+		$wrap.append($g); $vars.append($wrap);
 		$vars.append($('<div class="jm-vq-sum" aria-live="polite"></div>')); sum();
 	}
 	function sum() {
@@ -1976,7 +2039,7 @@ function jmOpenProductSheet(demoList) {
 			if (cat && String(p.CAT_NAME) !== cat) return;
 			if (t && String(p.PRO_NAME).toLowerCase().indexOf(t) < 0) return;
 			if (n++ >= 60) return;
-			$('<li class="jm-ps-it"></li>').append(jmItemHtml(p, false)).on('click', function () { cur = p; picks = {}; prices = {}; renderList(); renderVars(); }).appendTo($list);
+			$('<li class="jm-ps-it"></li>').append(jmItemHtml(p, false)).on('click', function () { cur = p; picks = {}; prices = {}; mode = 'list'; gp = ''; renderList(); renderVars(); }).appendTo($list);
 		});
 		if (!n) $list.append($('<li class="jm-ps-empty"></li>').text('لا يوجد منتج مطابق'));
 	}
@@ -2005,6 +2068,13 @@ function jmOpenProductSheet(demoList) {
 			if (!(parseFloat(prices[i]) > 0)) { bad.push(v.PRO_CODE); return; }
 			v.__q = picks[i]; v.__p = parseFloat(prices[i]); sel.push(v);
 		});
+		if (bad.length && mode === 'grid') {
+			var $pi = $vars.find('.jm-gpr').addClass('jm-bad'); $vars.find('.jm-vq-msg').remove();
+			$('<div class="jm-vq-msg" role="alert">ادخل السعر</div>').insertAfter($pi.parent());
+			try { $pi.parent()[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+			setTimeout(function () { try { $pi.trigger('focus'); } catch (e) {} }, 350);
+			return;
+		}
 		if (bad.length) {
 			var $first = null;
 			$vars.find('.jm-vq-r').each(function (k) {
