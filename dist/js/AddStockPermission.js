@@ -1950,8 +1950,8 @@ function jmOpenProductSheet(demoList) {
 			var $q = $r.find('.jm-vq'), $pr = $r.find('.jm-vpr');
 			$q.val(picks[i] > 0 ? picks[i] : ''); $pr.val(prices[i]);
 			function refresh() { $r.toggleClass('jm-vq-on', picks[i] > 0); $pr.toggleClass('jm-bad', picks[i] > 0 && !(parseFloat(prices[i]) > 0)); sum(); }
-			$q.on('input', function () { var q = parseInt(String(this.value).replace(/[^0-9]/g, ''), 10) || 0; this.value = q > 0 ? q : ''; picks[i] = q; $vars.next('.jm-vq-err').remove(); refresh(); });
-			$pr.on('input', function () { var t = String(this.value).replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); this.value = t; prices[i] = t; refresh(); });
+			$q.on('input', function () { var q = parseInt(String(this.value).replace(/[^0-9]/g, ''), 10) || 0; this.value = q > 0 ? q : ''; picks[i] = q; if (!(q > 0)) $r.find('.jm-vq-msg').remove(); refresh(); });
+			$pr.on('input', function () { var t = String(this.value).replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); this.value = t; prices[i] = t; if (parseFloat(t) > 0) $r.find('.jm-vq-msg').remove(); refresh(); });
 			$r.toggleClass('jm-vq-on', picks[i] > 0);
 			$pr.toggleClass('jm-bad', picks[i] > 0 && !(parseFloat(prices[i]) > 0));
 			$vars.append($r);
@@ -2006,9 +2006,19 @@ function jmOpenProductSheet(demoList) {
 			v.__q = picks[i]; v.__p = parseFloat(prices[i]); sel.push(v);
 		});
 		if (bad.length) {
-			$vars.find('.jm-vq-r').each(function (k) { var $x = $(this); if ($x.hasClass('jm-vq-on') && !(parseFloat(prices[k]) > 0)) $x.find('.jm-vpr').addClass('jm-bad'); });
-			$vars.next('.jm-vq-err').remove();
-			$('<div class="jm-vq-err" role="alert"></div>').text('اكتب سعر الباركود: ' + bad.join('، ') + ' عشان يتضاف').insertAfter($vars);
+			var $first = null;
+			$vars.find('.jm-vq-r').each(function (k) {
+				var $x = $(this); $x.find('.jm-vq-msg').remove();
+				if (picks[k] > 0 && !(parseFloat(prices[k]) > 0)) {
+					$x.find('.jm-vpr').addClass('jm-bad');
+					$('<div class="jm-vq-msg" role="alert">ادخل السعر</div>').appendTo($x);
+					if (!$first) $first = $x;
+				}
+			});
+			if ($first) {
+				try { $first[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { $first[0].scrollIntoView(); }
+				setTimeout(function () { try { $first.find('.jm-vpr').trigger('focus'); } catch (e) {} }, 350);
+			}
 			return;
 		}
 		if (!sel.length) { try { Toast_fire(['w', 'اكتب كمية لباركود واحد على الأقل']); } catch (e) {} return; }

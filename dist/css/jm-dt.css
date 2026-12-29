@@ -335,6 +335,7 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-vpr.jm-bad{ border-color:#ef4444; background:#fef2f2; }
 .jm-vq-sum{ margin:8px 0 0; padding:10px 12px; border-radius:10px; background:#f1f5f9; font-size:14px; color:#0f172a; }
 .jm-vq-warn{ color:#dc2626; font-weight:800; }
+.jm-vq-msg{ grid-column:1 / -1; margin:-2px 0 0; color:#dc2626; font-size:13px; font-weight:800; }
 .jm-vq-err{ margin:8px 0 0; padding:8px 12px; border-radius:10px; background:#fef2f2; color:#b91c1c; font-size:13px; font-weight:800; }
 .jm-vq{ width:100%; flex:0 0 auto; height:40px; border:1.5px solid #c7d2fe; border-radius:10px; text-align:center; font-weight:800; font-size:16px; background:#fff; }
 .jm-vq:focus{ outline:0; border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.2); }
