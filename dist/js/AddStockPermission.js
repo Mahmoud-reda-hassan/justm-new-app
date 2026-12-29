@@ -2011,7 +2011,7 @@ function jmOpenProductSheet(demoList) {
 			sum();
 		});
 		$vars.append($pb);
-		var $wrap = $('<div class="jm-mxw"></div>'), $g = $('<div class="jm-mx"></div>').css('grid-template-columns', 'minmax(70px,max-content) repeat(' + gi.cols.length + ',minmax(58px,1fr))');
+		var $wrap = $('<div class="jm-mxw"></div>'), $g = $('<div class="jm-mx"></div>').css('grid-template-columns', 'minmax(72px,max-content) repeat(' + gi.cols.length + ',minmax(60px,1fr))');
 		$g.append($('<span class="jm-mc"></span>').html((gi.rowName ? '<b>' + jmEsc(gi.rowName) + '</b>' : '') + (gi.rowName && gi.colName ? ' ↓ &nbsp;' : '') + (gi.colName ? '<b>' + jmEsc(gi.colName) + '</b> →' : ''))); gi.cols.forEach(function (c) { $g.append($('<span class="jm-mh"></span>').text(c)); });
 		gi.rows.forEach(function (r) {
 			$g.append($('<span class="jm-mr"></span>').text(r));

@@ -625,3 +625,17 @@ body:is(.jm-dt,.jm-ui) .select2-results__options{ max-height:260px; }
 .jm-mh{ display:flex; align-items:center; justify-content:center; }
 .jm-mc{ font-size:11px; color:#475569; line-height:1.4; flex-wrap:wrap; align-content:center; }
 .jm-mr{ white-space:nowrap; }
+
+/* ===== جدول الكميات: شبكة بخطوط واضحة، أول صف وأول عمود بلون مميّز ===== */
+.jm-mxw{ border:2px solid #4f46e5 !important; border-radius:10px !important; background:#fff !important; padding:0 !important; }
+.jm-mx{ gap:0 !important; }
+.jm-mx>*{ margin:0 !important; border-radius:0 !important; box-sizing:border-box; border-bottom:1px solid #cbd5e1; border-inline-end:1px solid #cbd5e1; }
+.jm-mh{ background:#4f46e5 !important; color:#fff !important; font-size:14px !important; font-weight:800 !important; padding:10px 4px !important; border-color:#6366f1 !important; }
+.jm-mr{ background:#7c3aed !important; color:#fff !important; font-size:14px !important; font-weight:800 !important; padding:0 10px !important; min-height:46px !important; border-color:#8b5cf6 !important; justify-content:center; }
+.jm-mc{ background:#3730a3 !important; color:#e0e7ff !important; font-size:11px !important; border-color:#4f46e5 !important; justify-content:center; text-align:center; }
+.jm-mc b{ color:#fff; }
+.jm-mq{ height:46px !important; border:0 !important; border-bottom:1px solid #cbd5e1 !important; border-inline-end:1px solid #cbd5e1 !important; border-radius:0 !important; background:#fff !important; font-size:17px !important; color:#0f172a !important; }
+.jm-mq::placeholder{ color:#cbd5e1; font-weight:600; }
+.jm-mq:focus{ outline:2px solid #4f46e5 !important; outline-offset:-2px; box-shadow:none !important; background:#eef2ff !important; }
+.jm-mq.on{ background:#dcfce7 !important; color:#166534 !important; }
+.jm-mz{ height:46px !important; border:0 !important; border-bottom:1px solid #cbd5e1 !important; border-inline-end:1px solid #cbd5e1 !important; border-radius:0 !important; background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 6px,#e2e8f0 6px,#e2e8f0 7px) !important; color:#94a3b8 !important; font-size:11px !important; }
