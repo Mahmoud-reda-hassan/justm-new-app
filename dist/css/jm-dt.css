@@ -620,3 +620,8 @@ body:is(.jm-dt,.jm-ui) .select2-results__options{ max-height:260px; }
 .jm-mh,.jm-mc{ position:sticky; top:0; z-index:3; background:#f1f5f9; margin:0 !important; padding:10px 4px; border-bottom:1px solid #e2e8f0; }
 .jm-mr,.jm-mc{ position:sticky; inset-inline-start:0; z-index:2; background:#f1f5f9; margin:0 !important; padding:0 8px; min-height:50px; display:flex; align-items:center; border-inline-end:1px solid #e2e8f0; }
 .jm-mc{ z-index:4; min-height:0; padding:10px 4px; }
+
+.jm-mh,.jm-mr,.jm-mc{ align-self:stretch; }
+.jm-mh{ display:flex; align-items:center; justify-content:center; }
+.jm-mc{ font-size:11px; color:#475569; line-height:1.4; flex-wrap:wrap; align-content:center; }
+.jm-mr{ white-space:nowrap; }

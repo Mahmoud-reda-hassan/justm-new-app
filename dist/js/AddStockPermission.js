@@ -1929,12 +1929,17 @@ function jmLoadProducts(cb) {
 }
 function jmGridInfo(vs) {
 	if (vs.length < 2) return { ok: false, why: 'باركود واحد فقط — الجدول مش مفيد' };
-	var parts = [], seen = {}, i;
+	var parts = [], seen = {}, i, names = ['', ''];
 	for (i = 0; i < vs.length; i++) {
 		var v = vs[i], a = [];
 		if (v.OPTION_TEXT && typeof v.OPTION_TEXT === 'object') { a = $.map(v.OPTION_TEXT, function (t) { return String(t).trim(); }); }
 		else if (v.OPTIONS) { a = String(v.OPTIONS).split('|').map(function (t) { return t.trim(); }); }
 		if (a.length !== 2 || !a[0] || !a[1]) return { ok: false, why: 'غير متاح: الباركود لازم يكون من صفتين بالظبط (مثلًا مقاس ولون)' };
+		// كل صفة قد تأتي بالشكل «المقاس : 28» — نفصل اسم الصفة عن قيمتها
+		var nm = ['', ''];
+		for (var k = 0; k < 2; k++) { var ix = a[k].indexOf(':'); if (ix > 0) { nm[k] = a[k].slice(0, ix).trim(); a[k] = a[k].slice(ix + 1).trim(); } }
+		if (!a[0] || !a[1]) return { ok: false, why: 'غير متاح: الباركود لازم يكون من صفتين بالظبط (مثلًا مقاس ولون)' };
+		if (i === 0) names = nm; else if (nm[0] !== names[0] || nm[1] !== names[1]) return { ok: false, why: 'غير متاح: ترتيب الصفات مش واحد في كل الباركودات' };
 		var key = a[0] + '\u0001' + a[1]; if (seen[key]) return { ok: false, why: 'غير متاح: في باركودات مكررة الصفات' };
 		seen[key] = 1; parts.push(a);
 	}
@@ -1944,7 +1949,7 @@ function jmGridInfo(vs) {
 	var u0 = uniq(0), u1 = uniq(1), ci = u1.length > u0.length ? 1 : 0;
 	var cols = ci ? u1 : u0, rows = ci ? u0 : u1, map = {};
 	parts.forEach(function (a, n) { map[a[1 - ci] + '\u0001' + a[ci]] = n; });
-	return { ok: true, price: p0, cols: cols, rows: rows, map: map };
+	return { ok: true, price: p0, cols: cols, rows: rows, map: map, colName: names[ci], rowName: names[1 - ci] };
 }
 function jmOpenProductSheet(demoList) {
 	var all = [], cur = null, picks = {}, prices = {}, cat = '', added = 0, $ov = null, mode = 'list', gp = '';
@@ -2006,8 +2011,8 @@ function jmOpenProductSheet(demoList) {
 			sum();
 		});
 		$vars.append($pb);
-		var $wrap = $('<div class="jm-mxw"></div>'), $g = $('<div class="jm-mx"></div>').css('grid-template-columns', '78px repeat(' + gi.cols.length + ',minmax(58px,1fr))');
-		$g.append('<span class="jm-mc"></span>'); gi.cols.forEach(function (c) { $g.append($('<span class="jm-mh"></span>').text(c)); });
+		var $wrap = $('<div class="jm-mxw"></div>'), $g = $('<div class="jm-mx"></div>').css('grid-template-columns', 'minmax(70px,max-content) repeat(' + gi.cols.length + ',minmax(58px,1fr))');
+		$g.append($('<span class="jm-mc"></span>').html((gi.rowName ? '<b>' + jmEsc(gi.rowName) + '</b>' : '') + (gi.rowName && gi.colName ? ' ↓ &nbsp;' : '') + (gi.colName ? '<b>' + jmEsc(gi.colName) + '</b> →' : ''))); gi.cols.forEach(function (c) { $g.append($('<span class="jm-mh"></span>').text(c)); });
 		gi.rows.forEach(function (r) {
 			$g.append($('<span class="jm-mr"></span>').text(r));
 			gi.cols.forEach(function (c) {
