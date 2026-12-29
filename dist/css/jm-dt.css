@@ -326,6 +326,10 @@ body:is(.jm-dt,.jm-ui) .swal2-popup.swal2-toast .swal2-title{ font-size:14px; fo
 .jm-vp-all{ display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0 0 6px; background:var(--jm-primary-l,#eef2ff); border-radius:12px; font-weight:800; color:#3730a3; }
 .jm-vp-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0 0 6px; border:1px solid #e2e8f0; border-radius:12px; cursor:pointer; }
 .jm-vp-row:has(input:checked){ border-color:#6366f1; background:#eef2ff; }
+.jm-vq{ width:84px; flex:0 0 auto; height:40px; border:1.5px solid #c7d2fe; border-radius:10px; text-align:center; font-weight:800; font-size:16px; background:#fff; }
+.jm-vq:focus{ outline:0; border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+.jm-vp-row.jm-vq-on{ border-color:#6366f1; background:#eef2ff; }
+.jm-vq-hint{ margin:0 0 8px; padding:8px 12px; border-radius:10px; background:#f8fafc; color:#475569; font-size:12.5px; font-weight:700; }
 .jm-vp input[type=checkbox]{ width:20px; height:20px; flex:0 0 auto; }
 .jm-vp-t{ flex:1; min-width:0; display:flex; flex-direction:column; }
 .jm-vp-t b{ font-size:14.5px; color:#0f172a; }

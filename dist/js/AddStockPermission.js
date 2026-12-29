@@ -1860,11 +1860,11 @@ function jmAddRows(name, list) {
 	t.rows().every(function () { have[String(this.data()['0'])] = 1; });
 	list.forEach(function (v) {
 		if (have[String(v.PRO_CODE)]) { dup++; return; }
-		var price = parseFloat(v.PURCHASE_PRICE) || 0;
+		var price = parseFloat(v.PURCHASE_PRICE) || 0, qty = parseInt(v.__q, 10) || 0;
 		t.row.add({
 			'0': v.PRO_CODE,
 			'1': "<div class='text-nowrap text-left'><div class=''>" + jmEsc(name) + "</div>" + (v.OPTIONS ? '<a class="badge text-info">' + jmEsc(v.OPTIONS) + '</a>' : '') + "</div>",
-			'2': price, '3': 0, '4': 0,
+			'2': price, '3': qty, '4': Math.round(price * qty * 100) / 100,
 			'5': '<button onclick="removeItem(this)" class="btn btn-app-row btn-xs bg-danger w-100 h-100 f-5"><i class="fas fa-trash"></i></button>'
 		}); added++;
 	});
@@ -1941,12 +1941,14 @@ function jmOpenProductSheet(demoList) {
 		$vars.empty(); if (!cur) return;
 		var vs = jmVariantsOf({ product: { CODES: cur.CODES } });
 		if (!vs.length) { $vars.append($('<div class="jm-ps-empty"></div>').text('لا توجد باركودات لهذا المنتج')); return; }
-		var $all = $('<label class="jm-vp-all"><input type="checkbox"> تحديد الكل (' + vs.length + ')</label>');
-		$all.find('input').on('change', function () { var c = this.checked; $vars.find('.jm-vp-cb').prop('checked', c).each(function () { picks[$(this).attr('data-i')] = c; }); });
-		$vars.append($all);
+		$vars.append($('<div class="jm-vq-hint">اكتب الكمية لكل باركود ثم اضغط «إضافة للفاتورة» — اللي كميته فاضية أو 0 مش هيتضاف</div>'));
 		vs.forEach(function (v, i) {
-			var $r = $('<label class="jm-vp-row"><input type="checkbox" class="jm-vp-cb" data-i="' + i + '"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span></label>');
-			$r.find('input').prop('checked', !!picks[i]).on('change', function () { picks[i] = this.checked; });
+			var $r = $('<label class="jm-vp-row"><span class="jm-vp-t"><b>' + jmEsc(v.OPTIONS || 'بدون صفات') + '</b><small>' + jmEsc(v.PRO_CODE) + '</small></span><span class="jm-vp-p">' + jmEsc(v.PURCHASE_PRICE || 0) + '</span><input type="text" inputmode="numeric" pattern="[0-9]*" class="jm-vq" data-i="' + i + '" placeholder="0" autocomplete="off"></label>');
+			$r.find('input').val(picks[i] > 0 ? picks[i] : '').on('input', function () {
+				var q = parseInt(String(this.value).replace(/[^0-9]/g, ''), 10) || 0;
+				this.value = q > 0 ? q : ''; picks[i] = q; $r.toggleClass('jm-vq-on', q > 0);
+			});
+			$r.toggleClass('jm-vq-on', picks[i] > 0);
 			$vars.append($r);
 		});
 	}
@@ -1976,7 +1978,7 @@ function jmOpenProductSheet(demoList) {
 	$q.on('input', function () { cur = null; picks = {}; renderVars(); renderList(); });
 	$cat.on('change', function () { cat = this.value; cur = null; picks = {}; renderVars(); renderList(); });
 	// نافذة مستقلة (بدون SweetAlert): شاشة كاملة على الموبايل وصندوق كبير على الكمبيوتر
-	$ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-bk" style="display:none">→ رجوع للمنتجات</button><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة المحدد</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
+	$ov = $('<div class="jm-pv" dir="rtl"><div class="jm-pv-box"><div class="jm-pv-hd"><b>اختيار المنتج</b><button type="button" class="jm-pv-bk" style="display:none">→ رجوع للمنتجات</button><button type="button" class="jm-pv-x" aria-label="إغلاق">&times;</button></div><div class="jm-pv-bd"></div><div class="jm-pv-ft"><button type="button" class="jm-pv-add">إضافة للفاتورة</button><button type="button" class="jm-pv-cl">إغلاق</button></div></div></div>');
 	$ov.find('.jm-pv-bd').append($w);
 	function close() { $('body').removeClass('jm-pv-open'); $ov.remove(); $(document).off('keydown.jmpv'); }
 	$ov.on('click', function (e) { if (e.target === this) close(); });
@@ -1986,8 +1988,8 @@ function jmOpenProductSheet(demoList) {
 	$ov.find('.jm-pv-add').on('click', function () {
 		if (!cur) { try { Toast_fire(['w', 'اختر منتجًا أولًا']); } catch (e) {} return; }
 		var vs = jmVariantsOf({ product: { CODES: cur.CODES } }), sel = [];
-		vs.forEach(function (v, i) { if (picks[i]) sel.push(v); });
-		if (!sel.length) { try { Toast_fire(['w', 'حدد باركودًا واحدًا على الأقل']); } catch (e) {} return; }
+		vs.forEach(function (v, i) { if (picks[i] > 0) { v.__q = picks[i]; sel.push(v); } });
+		if (!sel.length) { try { Toast_fire(['w', 'اكتب كمية لباركود واحد على الأقل']); } catch (e) {} return; }
 		var n = jmAddRows(cur.PRO_NAME, sel); added += n;
 		// الرجوع لاختيار منتج تاني (النافذة تفضل مفتوحة)
 		cur = null; picks = {}; renderVars(); renderList();
